@@ -37,9 +37,11 @@ App APK、客户端 JAR、交付 ZIP、中英文 Word 接入指南和 SHA-256 �
 
 晨检 SDK 的当前默认[下载入口](http://f.huoyan.cc/apk/morningcheck_sdk_lastest.apk)也已集成在 App 安装引导中。下载前通过[官网](https://www.huoyan.cc)联系火眼，确认设备、芯片、包名登记、激活和模型支持。下载入口沿用既有文件名 `lastest`，不表示任意版本都配套；版本关系见[兼容说明](docs/version-compatibility.md)。
 
+系统设置提供“获取 SDK”和“获取客户端”，分别使用 `http://f.huoyan.cc/apk/morningcheck_sdk_lastest.apk` 和 `http://f.huoyan.cc/apk/morningcheck_app_lastest.apk`。下载后按系统提示授权安装；已安装 SDK 也可从此入口重新获取安装包。
+
 连接成功、初始化成功和激活成功都不能单独证明模型可用。客户端以 `client.isReady()` 检查连接、`READY` / `OFFLINE` 状态、模型就绪、证书有效及密钥未丢失；命令能否执行仍以 SDK 回执为准。`OFFLINE` 满足这些条件时可本地晨检，不代表云端功能可用，完整步骤见[快速开始](QUICKSTART.md)。
 
-晨检规则决定是否测温和检查口罩、工作帽；关闭测温会记录“未测”。记录与照片目前仅保存在本机，暂不提供记录上传、补充照片、人工复核或 App 在线更新。
+晨检规则决定是否测温和检查口罩、工作帽；关闭测温会记录“未测”。记录与照片目前仅保存在本机，暂不提供记录上传、补充照片或人工复核。
 
 ## 构建与测试
 

@@ -70,6 +70,7 @@ import okio.Buffer;
 public final class SdkInstallUiTest {
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final AtomicInteger downloads = new AtomicInteger();
+    private final AtomicInteger clientDownloads = new AtomicInteger();
     private final AtomicInteger reconnects = new AtomicInteger();
     private final AtomicInteger connections = new AtomicInteger();
     private final FakePlatform platform = new FakePlatform();
@@ -86,6 +87,7 @@ public final class SdkInstallUiTest {
     private byte[] sdkApk;
     private volatile int responseCode = 200;
     private volatile byte[] responseBody;
+    private volatile byte[] clientApk;
     private volatile CountDownLatch responseRelease;
     private boolean isolated;
 
@@ -119,6 +121,11 @@ public final class SdkInstallUiTest {
         endpoint.setDispatcher(new Dispatcher() {
             @Override
             public MockResponse dispatch(RecordedRequest request) throws InterruptedException {
+                if ("/morningcheck_app_lastest.apk".equals(request.getPath())) {
+                    clientDownloads.incrementAndGet();
+                    return new MockResponse().setHeader("Content-Type", "application/vnd.android.package-archive")
+                            .setBody(new Buffer().write(clientApk));
+                }
                 if (!"/morningcheck_sdk_lastest.apk".equals(request.getPath()))
                     return new MockResponse().setResponseCode(503);
                 downloads.incrementAndGet();
@@ -257,6 +264,227 @@ public final class SdkInstallUiTest {
         assertEquals(1, downloads.get());
         assertEquals("重复恢复不能再拉起系统安装器", 1, platform.installs.get());
         assertEquals(1, platform.permissions.get());
+    }
+
+    @Test
+    public void installedShellMaintenanceSurvivesPermissionRecreationAndCanceledInstaller() {
+        platform.installed = true;
+        platform.allowPackages = false;
+        scenario.onActivity(activity -> {
+            controller.onDestroy();
+            controller = new SdkInstallController(activity, null,
+                    reconnects::incrementAndGet, connections::incrementAndGet,
+                    endpoint.url("/morningcheck_sdk_lastest.apk").toString(), platform);
+        });
+        resume(true);
+        startDownload();
+        assertEquals("已有 SDK 时缺壳入口不能开始下载", 0, downloads.get());
+        assertFalse(onMain(() -> showing(prompt())));
+
+        responseRelease = new CountDownLatch(1);
+        onMain(() -> {
+            controller.downloadAndInstallForMaintenance();
+            return null;
+        });
+        await(() -> downloads.get() == 1, "系统维护应允许已安装设备获取 SDK");
+        onMain(() -> {
+            controller.onPause();
+            return null;
+        });
+        responseRelease.countDown();
+        await(() -> onMain(() -> read(controller, "pendingApk") != null
+                && read(controller, "download") == null), "维护下载在后台完成后应保留安装包");
+        assertEquals("后台维护下载不能打开系统授权", 0, platform.permissions.get());
+        assertEquals(0, platform.installs.get());
+        resume(false);
+        await(() -> platform.permissions.get() == 1, "恢复维护页应继续申请安装授权");
+
+        Bundle state = new Bundle();
+        File pending = onMain(() -> {
+            File file = rememberPending();
+            controller.onPause();
+            controller.saveState(state);
+            controller.onDestroy();
+            controller = null;
+            return file;
+        });
+        assertNotNull(pending);
+        scenario.recreate();
+        scenario.onActivity(activity -> controller = new SdkInstallController(activity, state,
+                reconnects::incrementAndGet, connections::incrementAndGet,
+                endpoint.url("/morningcheck_sdk_lastest.apk").toString(), platform));
+        platform.allowPackages = true;
+        resume(false);
+        await(() -> platform.installs.get() == 1, "授权返回和重建后即使 SDK 已安装也应继续覆盖安装");
+        assertEquals(pending, platform.installedFiles.get(0));
+        assertEquals(1, downloads.get());
+        assertEquals(1, platform.permissions.get());
+        assertEquals("已有 SDK 不能当作本次覆盖安装已经成功", 0, reconnects.get());
+        assertDownloadedPackage();
+
+        onMain(() -> {
+            controller.onPause();
+            return null;
+        });
+        resume(false);
+        await(() -> onMain(() -> showing(prompt())), "覆盖安装取消后应允许继续安装");
+        retryPrompt();
+        await(() -> platform.installs.get() == 2, "维护安装取消后重试不能因已有 SDK 而失效");
+        assertEquals(pending, platform.installedFiles.get(1));
+        assertEquals("取消后继续安装不得重新下载", 1, downloads.get());
+
+        platform.installedAt++;
+        onMain(() -> {
+            controller.onPause();
+            return null;
+        });
+        resume(false);
+        resume(false);
+        assertEquals("覆盖安装真正更新后只通知宿主一次", 1, reconnects.get());
+        assertFalse(onMain(() -> showing(prompt())));
+        assertNull(onMain(() -> read(controller, "pendingApk")));
+        assertFalse("覆盖成功后应清理本次安装包", pending.exists());
+    }
+
+    @Test
+    public void installedShellMaintenanceRestartsAnInterruptedDownloadAfterRecreation() {
+        platform.installed = true;
+        scenario.onActivity(activity -> {
+            controller.onDestroy();
+            controller = new SdkInstallController(activity, null,
+                    reconnects::incrementAndGet, connections::incrementAndGet,
+                    endpoint.url("/morningcheck_sdk_lastest.apk").toString(), platform);
+        });
+        resume(false);
+        responseRelease = new CountDownLatch(1);
+        onMain(() -> {
+            controller.downloadAndInstallForMaintenance();
+            return null;
+        });
+        await(() -> downloads.get() == 1, "重建前用户应已发起维护下载");
+        Bundle state = new Bundle();
+        onMain(() -> {
+            controller.onPause();
+            controller.saveState(state);
+            controller.onDestroy();
+            controller = null;
+            return null;
+        });
+        scenario.recreate();
+        CountDownLatch canceledResponse = responseRelease;
+        responseRelease = null;
+        canceledResponse.countDown();
+        scenario.onActivity(activity -> controller = new SdkInstallController(activity, state,
+                reconnects::incrementAndGet, connections::incrementAndGet,
+                endpoint.url("/morningcheck_sdk_lastest.apk").toString(), platform));
+        resume(false);
+        await(() -> platform.installs.get() == 1, "维护页重建应恢复此前明确发起的下载和安装");
+        assertEquals("重建只重启被取消的下载一次", 2, downloads.get());
+        assertEquals("旧页面下载的迟到回执不能重复打开安装器", 1, platform.installs.get());
+        assertEquals(0, reconnects.get());
+        assertDownloadedPackage();
+    }
+
+    @Test
+    public void clientDownloadKeepsItsOwnPackageStateAndApkThroughPermissionRecreation() throws Exception {
+        try (InputStream input = new FileInputStream(app.getApplicationInfo().sourceDir)) {
+            clientApk = readBytes(input);
+        }
+        platform.installed = true;
+        platform.allowPackages = false;
+        scenario.onActivity(activity -> {
+            controller.onDestroy();
+            controller = SdkInstallController.forClient(activity, null,
+                    endpoint.url("/morningcheck_app_lastest.apk").toString(), platform);
+        });
+        resume(false);
+        onMain(() -> {
+            controller.downloadAndInstallForMaintenance();
+            return null;
+        });
+        await(() -> platform.permissions.get() == 1, "客户端下载校验通过后应申请安装授权");
+        File pending = onMain(this::rememberPending);
+        assertNotNull(pending);
+        assertEquals("客户端安装只接受本应用包名", app.getPackageName(),
+                app.getPackageManager().getPackageArchiveInfo(pending.getAbsolutePath(), 0).packageName);
+        assertEquals("客户端使用独立缓存目录", "client", pending.getParentFile().getName());
+        Bundle state = new Bundle();
+        state.putBoolean("sdkInstall.permission", false);
+        onMain(() -> {
+            controller.onPause();
+            controller.saveState(state);
+            controller.onDestroy();
+            controller = null;
+            return null;
+        });
+        assertEquals(pending.getAbsolutePath(), state.getString("clientInstall.apk"));
+        assertNull("客户端状态不能写入 SDK 待安装文件", state.getString("sdkInstall.apk"));
+        assertFalse("客户端授权状态不能覆盖 SDK 授权状态", state.getBoolean("sdkInstall.permission"));
+        scenario.recreate();
+        scenario.onActivity(activity -> {
+            controller = SdkInstallController.forClient(activity, state,
+                    endpoint.url("/morningcheck_app_lastest.apk").toString(), platform);
+            SdkInstallController sdkPeer = new SdkInstallController(activity, state, () -> {
+            }, null, endpoint.url("/morningcheck_sdk_lastest.apk").toString(), platform);
+            peerControllers.add(sdkPeer);
+            assertNull("SDK 控制器不能恢复客户端安装文件", read(sdkPeer, "pendingApk"));
+        });
+        platform.allowPackages = true;
+        resume(false);
+        await(() -> platform.installs.get() == 1, "授权返回及重建后应继续安装客户端");
+        assertEquals(pending, platform.installedFiles.get(0));
+        assertEquals(1, clientDownloads.get());
+        assertEquals(0, downloads.get());
+        onMain(() -> {
+            controller.onPause();
+            return null;
+        });
+        resume(false);
+        await(() -> onMain(() -> showing(prompt())), "客户端安装取消后应保留继续安装入口");
+        onMain(() -> {
+            assertEquals(app.getString(R.string.client_install_pending),
+                    ((TextView) prompt().findViewById(R.id.confirmation_message)).getText().toString());
+            return null;
+        });
+        retryPrompt();
+        await(() -> platform.installs.get() == 2, "客户端安装取消后应能复用原安装包重试");
+        assertEquals(pending, platform.installedFiles.get(1));
+        scenario.onActivity(activity -> {
+            activity.finish();
+            controller.onDestroy();
+        });
+        assertTrue("客户端自身更新结束页面时必须保留安装器正在读取的 APK", pending.isFile());
+        assertEquals(1, clientDownloads.get());
+        assertEquals("客户端更新不能触发 SDK 重连", 0, reconnects.get());
+    }
+
+    @Test
+    public void clientDownloadRejectsSdkApkAndCanRetryTheClientEndpoint() throws Exception {
+        clientApk = sdkApk;
+        platform.installed = true;
+        scenario.onActivity(activity -> {
+            controller.onDestroy();
+            controller = SdkInstallController.forClient(activity, null,
+                    endpoint.url("/morningcheck_app_lastest.apk").toString(), platform);
+        });
+        resume(false);
+        onMain(() -> {
+            controller.downloadAndInstallForMaintenance();
+            return null;
+        });
+        await(() -> clientDownloads.get() == 1 && onMain(() -> showing(prompt())),
+                "SDK 安装包不能作为客户端安装，必须允许重试");
+        assertEquals(0, platform.installs.get());
+        assertEquals(0, platform.permissions.get());
+        try (InputStream input = new FileInputStream(app.getApplicationInfo().sourceDir)) {
+            clientApk = readBytes(input);
+        }
+        retryPrompt();
+        await(() -> platform.installs.get() == 1, "重试后真正的客户端 APK 应进入安装器");
+        assertEquals(2, clientDownloads.get());
+        assertEquals(0, downloads.get());
+        assertEquals(app.getPackageName(), app.getPackageManager()
+                .getPackageArchiveInfo(platform.installedFiles.get(0).getAbsolutePath(), 0).packageName);
     }
 
     @Test
@@ -452,7 +680,7 @@ public final class SdkInstallUiTest {
         onMain(() -> {
             TextView action = home.findViewById(R.id.home_start);
             assertTrue("缺壳主按钮应保持可操作", action.isEnabled());
-            assertEquals("→  立即安装", action.getText().toString());
+            assertEquals(home.getString(R.string.i18n_a_install_now), action.getText().toString());
             return null;
         });
         assertInstallDialogGeometry(onMain(() -> read(read(home, "sdkInstall"), "prompt")), false);
@@ -860,10 +1088,16 @@ public final class SdkInstallUiTest {
                 new java.util.concurrent.CopyOnWriteArrayList<>();
         volatile boolean installed;
         volatile boolean allowPackages = true;
+        volatile long installedAt = 1;
 
         @Override
         public boolean isInstalled() {
             return installed;
+        }
+
+        @Override
+        public long installedAt() {
+            return installed ? installedAt : 0;
         }
 
         @Override

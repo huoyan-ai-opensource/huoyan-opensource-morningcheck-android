@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/dp_42"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/dp_42"
     android:background="@color/mc_white"
     android:gravity="end|center_vertical"
     android:paddingStart="@dimen/dp_12"
@@ -9,7 +10,7 @@
 
     <TextView
         android:id="@+id/lighting_save"
-        style="@style/PenPrimary"
+        style="@style/McLightingPrimary"
         android:layout_width="@dimen/dp_100"
         android:text="@string/ui_view_lighting_actions_lighting_save_text" />
 </LinearLayout>

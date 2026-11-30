@@ -37,9 +37,11 @@ The App APK, client JAR, distribution ZIP, Chinese and English Word integration 
 
 The SDK installation guide uses [morningcheck_sdk_lastest.apk](http://f.huoyan.cc/apk/morningcheck_sdk_lastest.apk) by default. Contact Huoyan through the [website](https://www.huoyan.cc) to confirm the device, chipset, application package, activation, and model support. The existing filename uses `lastest`; it is a moving SDK download address, not proof of a compatible fixed version. See [version compatibility](docs/version-compatibility.md).
 
+System settings includes **Get SDK** and **Get client**, using `http://f.huoyan.cc/apk/morningcheck_sdk_lastest.apk` and `http://f.huoyan.cc/apk/morningcheck_app_lastest.apk` respectively. Follow the system prompts to grant installation permission and install the package. Get SDK also allows an installed SDK to be downloaded again.
+
 A successful connection, `init=0`, or `activate=0` does not establish readiness. The client's `isReady()` requires a connection, state `READY` or `OFFLINE`, `model_ready=true`, `certificate_valid=true`, and no lost key. `OFFLINE` supports local recognition, detection, and enrollment when those conditions hold; it does not make cloud APIs available. The SDK shell applies the final admission rules to each command. Follow the [quick start](QUICKSTART.md) for deployment.
 
-Rules determine whether to measure temperature or check masks and work caps; disabling temperature records an unmeasured value. Records and photos currently remain on the client device. Record upload, supplementary photos, manual review, and online App updates are not provided.
+Rules determine whether to measure temperature or check masks and work caps; disabling temperature records an unmeasured value. Records and photos currently remain on the client device. Record upload, supplementary photos, and manual review are not provided.
 
 ## Build and test
 

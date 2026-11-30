@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="system_settings_sdk_details">View details</string>
+    <string name="system_settings_change_password">Change password</string>
+    <string name="system_settings_get_sdk">Get SDK</string>
+    <string name="system_settings_download_sdk">Download and install</string>
+    <string name="system_settings_get_client">Get client</string>
+    <string name="system_settings_download_client">Download latest version</string>
+    <string name="system_settings_sdk_retry">Download the Morning Check SDK again, then follow the system prompts to install it.</string>
+</resources>

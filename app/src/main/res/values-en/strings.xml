@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Huoyan Morning Check</string>
     <string name="activation_code_title">Enter activation code</string>
     <string name="model_switch_code_title">Activation code required</string>
     <string name="model_switch_code_hint">Enter this device\'s activation code to switch models</string>
@@ -165,7 +164,7 @@
     <string name="mc_result_auto_next">Next person automatically · Tap to stay</string>
     <string name="mc_result_next_countdown">Next person in %1$d s · Tap to stay</string>
     <string name="mc_result_next_after_voice">Next after announcement · Tap to stay</string>
-    <string name="mc_brand">Huoyan Morning Check · Open Source</string>
+    <string name="mc_brand">Huoyan Morning Check Client</string>
     <string name="mc_logo">Huoyan</string>
     <string name="mc_preview_hint">Live capture · Stand in front of the camera</string>
     <string name="mc_no_findings">All checks passed. Follow your workplace procedures.</string>
@@ -312,11 +311,11 @@
     <string name="settings_temperature_invalid_config">Enter a valid /dev/ serial port and positive baud rate</string>
     <string name="settings_temperature_invalid_mode">Select serial push or serial polling</string>
     <string name="settings_temperature_unknown_error">Check the thermometer</string>
-    <string name="settings_version">Huoyan Morning Check · Open Source</string>
+    <string name="settings_version">Huoyan Morning Check Client</string>
     <string name="settings_edit_cloud_url_button">Cloud URL</string>
     <string name="settings_edit_cloud_token_button">Cloud token</string>
     <string name="settings_head_full_label">Headwear check</string>
-    <string name="settings_version_value">Huoyan Morning Check · Open Source  %1$s</string>
+    <string name="settings_version_value">Huoyan Morning Check Client v%1$s</string>
     <string-array name="settings_sections">
         <item>SDK connection</item>
         <item>Business cloud</item>

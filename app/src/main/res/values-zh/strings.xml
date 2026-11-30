@@ -1274,7 +1274,7 @@
     <string name="mc_result_auto_next">自动下一位 · 可停留查看</string>
     <string name="mc_result_next_countdown">%1$d秒后下一位 · 可停留查看</string>
     <string name="mc_result_next_after_voice">播报结束后下一位 · 可停留查看</string>
-    <string name="mc_brand">火眼晨检-开源版</string>
+    <string name="mc_brand">火眼晨检客户端</string>
     <string name="mc_logo">火眼</string>
     <string name="mc_preview_hint">实时采集  ·  请站在镜头前</string>
     <string name="mc_no_findings">各项检查正常，请按门店规范上岗。</string>
@@ -1423,11 +1423,11 @@
     <string name="settings_temperature_invalid_config">读取失败：请输入有效的 /dev/ 串口路径及正整数波特率</string>
     <string name="settings_temperature_invalid_mode">读取失败：请选择串口被动上报或串口主动查询</string>
     <string name="settings_temperature_unknown_error">请检查测温设备</string>
-    <string name="settings_version">火眼晨检-开源版</string>
+    <string name="settings_version">火眼晨检客户端</string>
     <string name="settings_edit_cloud_url_button">业务云地址</string>
     <string name="settings_edit_cloud_token_button">业务云令牌</string>
     <string name="settings_head_full_label">检查头部着装</string>
-    <string name="settings_version_value">火眼晨检-开源版  %1$s</string>
+    <string name="settings_version_value">火眼晨检客户端v%1$s</string>
     <string-array name="settings_sections">
         <item>SDK 连接</item>
         <item>业务云连接</item>
@@ -1444,7 +1444,6 @@
     </string-array>
     <string name="staff_row_title_name">姓名</string>
     <string name="staff_row_title_number">工号</string>
-    <string name="app_name">火眼晨检-开源版</string>
     <string name="ui_activity_check_design_active_check_progress_text">识别到员工后自动开始</string>
     <string name="ui_activity_check_design_active_check_pause_text">暂停</string>
     <string name="check_ready_no_staff_hint">暂无员工，摄像头尚未开启。\n请在员工管理添加员工并录入人脸。</string>

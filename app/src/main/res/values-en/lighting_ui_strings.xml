@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lighting_configuration_title">Lighting settings</string>
+    <string name="lighting_control_mode">Control mode</string>
+</resources>

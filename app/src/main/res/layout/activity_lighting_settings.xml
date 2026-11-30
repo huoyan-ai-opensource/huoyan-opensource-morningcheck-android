@@ -11,37 +11,24 @@
 
     <LinearLayout
         android:id="@+id/page_content"
-        style="@style/PenPage"
+        style="@style/McSystemPage"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
         android:layout_weight="1"
+        android:baselineAligned="false"
         android:orientation="vertical">
 
         <include
-            layout="@layout/view_lighting_tabs"
+            layout="@layout/view_lighting_configuration"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
-        <LinearLayout
+        <include
+            layout="@layout/view_lighting_test"
             android:layout_width="match_parent"
             android:layout_height="@dimen/dp_0"
             android:layout_marginTop="@dimen/dp_10"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <include
-                layout="@layout/view_lighting_configuration"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_weight="0" />
-
-            <include
-                layout="@layout/view_lighting_test"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/dp_0"
-                android:layout_marginTop="@dimen/dp_10"
-                android:layout_weight="1" />
-        </LinearLayout>
+            android:layout_weight="1" />
     </LinearLayout>
 
     <include layout="@layout/view_lighting_actions" />

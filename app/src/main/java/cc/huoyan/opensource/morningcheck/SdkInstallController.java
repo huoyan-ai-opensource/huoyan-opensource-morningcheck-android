@@ -28,9 +28,10 @@ import cc.huoyan.morningcheck.sdk.client.deployment.SdkApkDownloader;
 import cc.huoyan.morningcheck.sdk.client.deployment.SdkShell;
 
 /**
- * 页面拥有缺壳安装流程；后台只下载，前台才打开系统授权或安装器。
+ * 页面拥有 SDK 获取流程；后台只下载，前台才打开系统授权或安装器。
  */
 final class SdkInstallController {
+    private static final String CLIENT_APK_URL = "http://f.huoyan.cc/apk/morningcheck_app_lastest.apk";
     // 两个页面可能同时记得缺壳；主线程共享一次安装通知，避免返回首页中断正在建立的连接。
     private static boolean installationNotified;
     private static final String STATE_APK = "sdkInstall.apk";
@@ -38,9 +39,14 @@ final class SdkInstallController {
     private static final String STATE_MISSING = "sdkInstall.missing";
     private static final String STATE_CONTINUE = "sdkInstall.continue";
     private static final String STATE_PROMPTED = "sdkInstall.prompted";
+    private static final String STATE_MAINTENANCE = "sdkInstall.maintenance";
+    private static final String STATE_INSTALLED_AT = "sdkInstall.installedAt";
+    private static final String STATE_MAINTENANCE_DOWNLOAD = "sdkInstall.maintenanceDownload";
     private final AppCompatActivity activity;
     private final Runnable installed, connectionSettings;
     private final String apkUrl;
+    private final boolean clientTarget;
+    private final String expectedPackage;
     private final Platform platform;
     private final File directory;
     private Dialog prompt, progress;
@@ -50,6 +56,9 @@ final class SdkInstallController {
     private boolean installAfterValidation;
     private boolean resumed, destroyed, awaitingPermission, observedMissing;
     private boolean installWhenResumed, promptOffered;
+    private boolean maintenanceRequested;
+    private boolean restartMaintenanceDownload;
+    private long maintenanceInstalledAt;
     private long downloaded, total = -1;
     private int failureMessage;
     private final View.OnLayoutChangeListener boundsChanged = (view, left, top, right, bottom,
@@ -66,6 +75,11 @@ final class SdkInstallController {
     interface Platform {
         boolean isInstalled();
 
+        /** 维护安装以更新时间区分覆盖安装成功与安装器取消；旧缺壳实现无需提供。 */
+        default long installedAt() {
+            return 0;
+        }
+
         boolean canInstallPackages();
 
         void openPermission();
@@ -74,10 +88,41 @@ final class SdkInstallController {
     }
 
     SdkInstallController(AppCompatActivity activity, Bundle state, Runnable installed, Runnable connectionSettings) {
-        this(activity, state, installed, connectionSettings, SdkShell.DEFAULT_APK_URL, new Platform() {
+        this(activity, state, installed, connectionSettings, SdkShell.DEFAULT_APK_URL,
+                platform(activity, SdkShell.PACKAGE_NAME));
+    }
+
+    /** 客户端维护与 SDK 共用安装流程，仅目标包、来源、文案及缓存独立。 */
+    static SdkInstallController forClient(AppCompatActivity activity, Bundle state) {
+        return forClient(activity, state, CLIENT_APK_URL,
+                platform(activity, BuildConfig.APPLICATION_ID));
+    }
+
+    static SdkInstallController forClient(AppCompatActivity activity, Bundle state,
+                                         String apkUrl, Platform platform) {
+        return new SdkInstallController(activity, state, () -> {
+        }, null, apkUrl, platform, true);
+    }
+
+    private static Platform platform(AppCompatActivity activity, String packageName) {
+        return new Platform() {
             @Override
             public boolean isInstalled() {
-                return SdkShell.installedVersion(activity.getPackageManager()) != null;
+                try {
+                    activity.getPackageManager().getPackageInfo(packageName, 0);
+                    return true;
+                } catch (android.content.pm.PackageManager.NameNotFoundException missing) {
+                    return false;
+                }
+            }
+
+            @Override
+            public long installedAt() {
+                try {
+                    return activity.getPackageManager().getPackageInfo(packageName, 0).lastUpdateTime;
+                } catch (android.content.pm.PackageManager.NameNotFoundException missing) {
+                    return 0;
+                }
             }
 
             @Override
@@ -99,25 +144,35 @@ final class SdkInstallController {
                         new Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)));
             }
-        });
+        };
     }
 
     SdkInstallController(AppCompatActivity activity, Bundle state, Runnable installed, Runnable connectionSettings,
                          String apkUrl, Platform platform) {
+        this(activity, state, installed, connectionSettings, apkUrl, platform, false);
+    }
+
+    private SdkInstallController(AppCompatActivity activity, Bundle state, Runnable installed, Runnable connectionSettings,
+                                 String apkUrl, Platform platform, boolean clientTarget) {
         this.activity = activity;
         this.installed = installed;
         this.connectionSettings = connectionSettings;
         this.apkUrl = apkUrl;
         this.platform = platform;
-        directory = new File(activity.getCacheDir(), "sdk-installs");
+        this.clientTarget = clientTarget;
+        expectedPackage = clientTarget ? BuildConfig.APPLICATION_ID : SdkShell.PACKAGE_NAME;
+        directory = new File(activity.getCacheDir(), clientTarget ? "sdk-installs/client" : "sdk-installs");
         activity.getWindow().getDecorView().addOnLayoutChangeListener(boundsChanged);
         observedMissing = !platform.isInstalled();
         if (state != null) {
-            observedMissing |= state.getBoolean(STATE_MISSING);
-            awaitingPermission = state.getBoolean(STATE_PERMISSION);
-            installWhenResumed = state.getBoolean(STATE_CONTINUE);
-            promptOffered = state.getBoolean(STATE_PROMPTED);
-            String path = state.getString(STATE_APK);
+            observedMissing |= state.getBoolean(stateKey(STATE_MISSING));
+            awaitingPermission = state.getBoolean(stateKey(STATE_PERMISSION));
+            installWhenResumed = state.getBoolean(stateKey(STATE_CONTINUE));
+            promptOffered = state.getBoolean(stateKey(STATE_PROMPTED));
+            maintenanceRequested = state.getBoolean(stateKey(STATE_MAINTENANCE));
+            maintenanceInstalledAt = state.getLong(stateKey(STATE_INSTALLED_AT));
+            restartMaintenanceDownload = maintenanceRequested && state.getBoolean(stateKey(STATE_MAINTENANCE_DOWNLOAD));
+            String path = state.getString(stateKey(STATE_APK));
             if (path != null) {
                 File candidate = new File(path);
                 try {
@@ -130,34 +185,46 @@ final class SdkInstallController {
     }
 
     /**
-     * 仅缺失到已安装的转换通知重连，普通切页和返回不重复初始化。
+     * 缺失到已安装或维护覆盖成功时通知宿主，普通切页和安装器取消不重复初始化。
      */
     boolean onResume(boolean promptIfMissing) {
         if (destroyed) return platform.isInstalled();
         resumed = true;
-        if (platform.isInstalled()) {
+        boolean shellInstalled = platform.isInstalled();
+        boolean maintenanceCompleted = maintenanceRequested && shellInstalled
+                && platform.installedAt() != maintenanceInstalledAt;
+        if (shellInstalled && (!maintenanceRequested || maintenanceCompleted)) {
             cancelDownload();
             dismissDialogs();
             clearApk();
             awaitingPermission = false;
             installWhenResumed = false;
+            maintenanceRequested = false;
+            restartMaintenanceDownload = false;
             if (observedMissing) {
                 observedMissing = false;
-                if (!installationNotified) {
-                    installationNotified = true;
+                if (clientTarget || !installationNotified) {
+                    if (!clientTarget) installationNotified = true;
                     installed.run();
                 }
-            }
+            } else if (maintenanceCompleted) installed.run();
             return true;
         }
-        observedMissing = true;
-        installationNotified = false;
+        if (!shellInstalled) {
+            observedMissing = true;
+            if (!clientTarget) installationNotified = false;
+        }
+        if (restartMaintenanceDownload && pendingApk == null) {
+            restartMaintenanceDownload = false;
+            startDownload();
+            return shellInstalled;
+        }
         if (pendingApk != null && !isVerified()) {
             boolean proceed = installWhenResumed || (awaitingPermission && platform.canInstallPackages());
             awaitingPermission = false;
             installWhenResumed = false;
             validatePendingApk(proceed);
-            return false;
+            return shellInstalled;
         }
         if (awaitingPermission) {
             awaitingPermission = false;
@@ -166,11 +233,11 @@ final class SdkInstallController {
         } else if (installWhenResumed) {
             installWhenResumed = false;
             installApk();
-        } else if (download != null) showProgress();
+        } else if (isDownloading()) showProgress();
         else if (pendingApk != null) showPrompt(R.string.sdk_install_pending);
         else if (failureMessage != 0) showFailure();
         else if (promptIfMissing && !promptOffered) showPrompt(R.string.sdk_install_guide_message);
-        return false;
+        return shellInstalled;
     }
 
     /**
@@ -182,11 +249,16 @@ final class SdkInstallController {
     }
 
     void saveState(Bundle state) {
-        if (pendingApk != null) state.putString(STATE_APK, pendingApk.getAbsolutePath());
-        state.putBoolean(STATE_PERMISSION, awaitingPermission);
-        state.putBoolean(STATE_MISSING, observedMissing);
-        state.putBoolean(STATE_CONTINUE, installWhenResumed);
-        state.putBoolean(STATE_PROMPTED, promptOffered);
+        if (pendingApk != null) state.putString(stateKey(STATE_APK), pendingApk.getAbsolutePath());
+        state.putBoolean(stateKey(STATE_PERMISSION), awaitingPermission);
+        state.putBoolean(stateKey(STATE_MISSING), observedMissing);
+        state.putBoolean(stateKey(STATE_CONTINUE), installWhenResumed);
+        state.putBoolean(stateKey(STATE_PROMPTED), promptOffered);
+        state.putBoolean(stateKey(STATE_MAINTENANCE), maintenanceRequested);
+        state.putLong(stateKey(STATE_INSTALLED_AT), maintenanceInstalledAt);
+        // 下载线程归旧页面销毁；重建后只恢复用户已明确发起的维护下载。
+        state.putBoolean(stateKey(STATE_MAINTENANCE_DOWNLOAD),
+                maintenanceRequested && (isDownloading() || restartMaintenanceDownload));
     }
 
     void onDestroy() {
@@ -195,30 +267,44 @@ final class SdkInstallController {
         activity.getWindow().getDecorView().removeOnLayoutChangeListener(boundsChanged);
         cancelDownload();
         dismissDialogs();
-        if (activity.isFinishing()) clearApk();
+        // 自身更新会结束客户端进程；安装器仍可能读取 URI，不能在页面退出时删除该 APK。
+        if (activity.isFinishing() && !clientTarget) clearApk();
     }
 
     /**
      * 首页主操作或连接页主动请求；已有完整文件优先继续安装。
      */
     void downloadAndInstall() {
-        if (!resumed || destroyed || download != null || platform.isInstalled()) return;
+        if (!resumed || destroyed || isDownloading() || (platform.isInstalled() && !maintenanceRequested)) return;
         dismissDialogs();
         if (pendingApk != null) installApk();
         else startDownload();
+    }
+
+    /**
+     * 系统维护的显式获取入口允许覆盖安装；授权返回和重建继续使用同一份已校验文件。
+     */
+    void downloadAndInstallForMaintenance() {
+        if (!resumed || destroyed || isDownloading()) return;
+        if (!maintenanceRequested) {
+            maintenanceRequested = true;
+            maintenanceInstalledAt = platform.installedAt();
+        }
+        downloadAndInstall();
     }
 
     private void showPrompt(int message) {
         if (!canShow() || prompt != null) return;
         promptOffered = true;
         ProjectDialog.Builder builder = new ProjectDialog.Builder(activity)
-                .setTitle(R.string.sdk_install_guide_title)
-                .setMessage(message)
+                .setTitle(message(R.string.sdk_install_guide_title))
+                .setMessage(maintenanceRequested && !clientTarget && message == R.string.sdk_install_guide_message
+                        ? R.string.system_settings_sdk_retry : message(message))
                 .setNegativeButton(R.string.sdk_install_guide_later, (dialog, which) -> {
                     failureMessage = 0;
                     dismissDialogs();
                 })
-                .setPositiveButton(pendingApk == null ? R.string.sdk_install_download : R.string.sdk_install_continue,
+                .setPositiveButton(message(pendingApk == null ? R.string.sdk_install_download : R.string.sdk_install_continue),
                         (dialog, which) -> downloadAndInstall());
         if (connectionSettings != null)
             builder.setNeutralButton(activity.getText(R.string.sdk_install_guide_settings),
@@ -246,6 +332,7 @@ final class SdkInstallController {
         SdkApkDownloader task = new SdkApkDownloader(apkUrl, directory);
         download = task;
         showProgress();
+        renderProgress();
         task.start(new SdkApkDownloader.Listener() {
             @Override
             public void onProgress(long bytes, long length) {
@@ -295,7 +382,7 @@ final class SdkInstallController {
     private boolean validApk(File apk) {
         try {
             PackageInfo info = activity.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(), 0);
-            return info != null && SdkShell.PACKAGE_NAME.equals(info.packageName);
+            return info != null && expectedPackage.equals(info.packageName);
         } catch (RuntimeException invalid) {
             return false;
         }
@@ -344,6 +431,8 @@ final class SdkInstallController {
     private void showProgress() {
         if (!canShow() || progress != null) return;
         progress = createDialog(R.layout.dialog_sdk_install_progress);
+        ((TextView) progress.findViewById(R.id.sdk_install_progress_title))
+                .setText(message(R.string.sdk_install_guide_title));
         progress.setCancelable(false);
         progress.findViewById(R.id.sdk_install_cancel).setOnClickListener(view -> {
             cancelDownload();
@@ -361,8 +450,8 @@ final class SdkInstallController {
         int percent = total > 0 ? (int) Math.min(100, downloaded * 100d / total) : 0;
         bar.setProgress(percent);
         ((TextView) progress.findViewById(R.id.sdk_install_progress_text)).setText(total > 0
-                ? activity.getString(R.string.sdk_install_progress_value, percent)
-                : activity.getString(R.string.sdk_install_downloading));
+                ? activity.getString(message(R.string.sdk_install_progress_value), percent)
+                : activity.getString(message(R.string.sdk_install_downloading)));
     }
 
     private void installApk() {
@@ -442,7 +531,7 @@ final class SdkInstallController {
     }
 
     private void showFailure() {
-        ToastEx.showFailureToast(activity, activity.getString(failureMessage));
+        ToastEx.showFailureToast(activity, activity.getString(message(failureMessage)));
         failureMessage = 0;
         showPrompt(pendingApk == null ? R.string.sdk_install_guide_message : R.string.sdk_install_pending);
     }
@@ -450,6 +539,30 @@ final class SdkInstallController {
     private void cancelDownload() {
         if (download != null) download.cancel();
         download = null;
+    }
+
+    private boolean isDownloading() {
+        return download != null;
+    }
+
+    private String stateKey(String key) {
+        return clientTarget ? "clientInstall." + key.substring("sdkInstall.".length()) : key;
+    }
+
+    private int message(int sdkMessage) {
+        if (!clientTarget) return sdkMessage;
+        if (sdkMessage == R.string.sdk_install_guide_title) return R.string.client_install_guide_title;
+        if (sdkMessage == R.string.sdk_install_guide_message) return R.string.client_install_guide_message;
+        if (sdkMessage == R.string.sdk_install_download) return R.string.client_install_download;
+        if (sdkMessage == R.string.sdk_install_continue) return R.string.client_install_continue;
+        if (sdkMessage == R.string.sdk_install_pending) return R.string.client_install_pending;
+        if (sdkMessage == R.string.sdk_install_downloading) return R.string.client_install_downloading;
+        if (sdkMessage == R.string.sdk_install_progress_value) return R.string.client_install_progress_value;
+        if (sdkMessage == R.string.sdk_install_permission_required) return R.string.client_install_permission_required;
+        if (sdkMessage == R.string.sdk_install_download_failed) return R.string.client_install_download_failed;
+        if (sdkMessage == R.string.sdk_install_invalid_apk) return R.string.client_install_invalid_apk;
+        if (sdkMessage == R.string.sdk_install_open_failed) return R.string.client_install_open_failed;
+        return sdkMessage;
     }
 
     private void clearApk() {

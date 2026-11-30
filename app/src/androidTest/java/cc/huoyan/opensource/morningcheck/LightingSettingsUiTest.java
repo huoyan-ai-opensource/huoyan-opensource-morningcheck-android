@@ -307,9 +307,11 @@ public final class LightingSettingsUiTest {
     @Test
     public void phoneAndTabletPortraitLandscapeKeepCoreControlsVisibleWithoutPageScrolling() {
         onMain(() -> {
-            for (float fontScale : new float[]{1, 1.3f}) {
+            for (float fontScale : new float[]{AppFontSettings.scaleFor(1), AppFontSettings.scaleFor(3)}) {
                 assertLayout(360, 640, 320, fontScale);
+                assertLayout(360, 480, 360, fontScale);
                 assertLayout(640, 320, 320, fontScale);
+                assertLayout(640, 360, 360, fontScale);
                 assertLayout(800, 1280, 600, fontScale);
                 assertLayout(1280, 800, 600, fontScale);
             }
@@ -467,6 +469,8 @@ public final class LightingSettingsUiTest {
         ViewGroup root = (ViewGroup) LayoutInflater.from(context).inflate(R.layout.activity_lighting_settings, null);
         root.findViewById(R.id.lighting_serial_fields).setVisibility(View.VISIBLE);
         root.findViewById(R.id.lighting_gpio_fields).setVisibility(View.GONE);
+        ((TextView) root.findViewById(R.id.lighting_path)).setText(TEST_PATH);
+        ((TextView) root.findViewById(R.id.lighting_baud)).setText("115200");
         ((TextView) root.findViewById(R.id.lighting_command_format)).setText(R.string.lighting_format_character);
         ((TextView) root.findViewById(R.id.lighting_on_command)).setText("A00101A0");
         ((TextView) root.findViewById(R.id.lighting_off_command)).setText("A00100A0");
@@ -501,6 +505,19 @@ public final class LightingSettingsUiTest {
                 bounds.width() > 0 && bounds.height() > 0);
         assertTrue("控件应完整位于页面内：" + widthDp + "x" + heightDp + " " + bounds,
                 bounds.left >= 0 && bounds.top >= 0 && bounds.right <= root.getWidth() && bounds.bottom <= root.getHeight());
+        android.view.ViewParent ancestor = view.getParent();
+        while (ancestor instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) ancestor;
+            Rect withinParent = new Rect();
+            view.getDrawingRect(withinParent);
+            parent.offsetDescendantRectToMyCoords(view, withinParent);
+            if (parent.getClipChildren())
+                assertTrue("控件不能被父容器裁切：" + widthDp + "x" + heightDp + " " + withinParent,
+                        withinParent.left >= 0 && withinParent.top >= 0
+                                && withinParent.right <= parent.getWidth() && withinParent.bottom <= parent.getHeight());
+            if (parent == root) break;
+            ancestor = parent.getParent();
+        }
     }
 
     private static void assertNoPageScroll(View view) {

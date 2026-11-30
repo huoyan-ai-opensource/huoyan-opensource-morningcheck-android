@@ -1,51 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_auto_check_row"
+    style="@style/McSystemRow"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_height="wrap_content">
 
     <TextView
-        style="@style/PenCaption"
-        android:layout_width="match_parent"
+        style="@style/McSystemText"
+        android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:text="@string/security_auto_check_title" />
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dp_6"
-        android:background="@drawable/mc_field"
-        android:baselineAligned="false"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_26"
-        android:paddingStart="@dimen/dp_8"
-        android:paddingEnd="@dimen/dp_8">
-
-        <TextView
-            android:id="@+id/settings_auto_check_state"
-            style="@style/PenText"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:paddingTop="@dimen/dp_4"
-            android:paddingBottom="@dimen/dp_4"
-            android:text="@string/rules_disabled" />
-
-        <cc.huoyan.opensource.morningcheck.LandscapeSwitch
-            android:id="@+id/settings_auto_check"
-            android:layout_width="@dimen/dp_34"
-            android:layout_height="@dimen/dp_20"
-            android:background="@null"
-            android:contentDescription="@string/security_auto_check_title"
-            android:minHeight="@dimen/dp_0"
-            android:minWidth="@dimen/dp_0"
-            android:padding="@dimen/dp_0"
-            android:showText="false"
-            android:splitTrack="false"
-            android:switchMinWidth="@dimen/dp_34"
-            android:thumb="@drawable/mc_system_switch_thumb"
-            android:thumbTint="@null"
-            android:track="@drawable/mc_system_switch_track"
-            android:trackTint="@null" />
-    </LinearLayout>
+    <cc.huoyan.opensource.morningcheck.LandscapeSwitch
+        android:id="@+id/settings_auto_check"
+        style="@style/McSystemSwitch"
+        android:contentDescription="@string/security_auto_check_title" />
 </LinearLayout>

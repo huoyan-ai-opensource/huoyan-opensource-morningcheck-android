@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="client_install_guide_title">Get Morning Check client</string>
+    <string name="client_install_guide_message">Download the latest stable Morning Check client and follow the installer.</string>
+    <string name="client_install_download">Download &amp; install</string>
+    <string name="client_install_continue">Continue client install</string>
+    <string name="client_install_pending">Client downloaded. Continue installation.</string>
+    <string name="client_install_downloading">Downloading Morning Check client…</string>
+    <string name="client_install_progress_value">Downloading client · %1$d%%</string>
+    <string name="client_install_permission_required">Allow Morning Check to install apps, then return to continue installing the client.</string>
+    <string name="client_install_download_failed">Could not get the client. Check network and storage, then retry.</string>
+    <string name="client_install_invalid_apk">The downloaded file is not a valid Morning Check client. Download it again later.</string>
+    <string name="client_install_open_failed">Could not open the installer or permission settings. Check device settings and continue installing the client.</string>
+</resources>

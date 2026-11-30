@@ -4,15 +4,66 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.os.Build;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
 import cc.huoyan.opensource.morningcheck.sdk.SdkDetailsFormatter;
+import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
+import cc.huoyan.opensource.morningcheck.sdk.SdkInstallationPolicy;
 
 /**
  * 系统设置：独立 Activity 直接绑定对应 XML。
  */
 public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
+    private SdkInstallController sdkInstall;
+    private SdkInstallController clientInstall;
+
+    @Override
+    protected void setupSettings(Bundle state) {
+        sdkInstall = new SdkInstallController(this, state, () -> {
+            try {
+                cc.huoyan.morningcheck.sdk.client.SdkConfig config = MorningSdkSettings.read(prefs);
+                if (SdkInstallationPolicy.requiresLocalShell(config, Build.VERSION.SDK_INT) && !sdk.isConnected())
+                    sdkSession.reconnect(config);
+            } catch (IllegalArgumentException invalid) {
+                notice(failure(invalid));
+            }
+        }, null);
+        clientInstall = SdkInstallController.forClient(this, state);
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        if (ensureAppFontCurrent()) {
+            sdkInstall.onResume(false);
+            clientInstall.onResume(false);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        sdkInstall.onPause();
+        clientInstall.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        sdkInstall.saveState(state);
+        clientInstall.saveState(state);
+        super.onSaveInstanceState(state);
+    }
+
+    @Override
+    protected void onDestroy() {
+        sdkInstall.onDestroy();
+        clientInstall.onDestroy();
+        super.onDestroy();
+    }
+
     @Override
     protected int settingsSection() {
         return 7;
@@ -45,23 +96,25 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         settingsAction(form, R.id.settings_system_sdk, () -> showDetails(getString(R.string.i18n_b_sdk_status), statusDetails(), "status"));
         TextView shopName = form.findViewById(R.id.settings_shop_name);
         shopName.setText(currentShopName());
-        settingsAction(form, R.id.settings_shop_name, () -> {
+        Runnable openPlace = () -> {
             if (navigating) return;
             navigating = true;
             startActivity(new Intent(this, PlaceSettingsActivity.class));
-        });
+        };
+        settingsAction(form, R.id.settings_place_entry, openPlace);
+        settingsAction(form, R.id.settings_shop_name, openPlace);
         bindVersion(form);
         bindFontSize(form);
         bindSecurity(form);
         settingsAction(form, R.id.settings_sdk_permissions, () -> SdkPermissionGuide.open(this));
+        settingsAction(form, R.id.settings_get_sdk, () -> sdkInstall.downloadAndInstallForMaintenance());
+        settingsAction(form, R.id.settings_get_client, () -> clientInstall.downloadAndInstallForMaintenance());
         settingsToggle(form, R.id.settings_voice, "voice", true);
         android.widget.Switch voice = form.findViewById(R.id.settings_voice);
-        TextView voiceState = form.findViewById(R.id.settings_voice_state);
-        voiceState.setText(voice.isChecked() ? getString(R.string.i18n_b_on) : getString(R.string.i18n_b_off));
         voice.setOnCheckedChangeListener((button, checked) -> {
-            voiceState.setText(checked ? getString(R.string.i18n_b_on) : getString(R.string.i18n_b_off));
             if (uiReady()) prefs.edit().putBoolean("voice", checked).apply();
         });
+        settingsAction(form, R.id.settings_voice_row, voice::toggle);
         settingsAction(form, R.id.settings_capabilities, this::showCapabilities);
     }
 
@@ -81,20 +134,18 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
             formDialog = SecurityPasswordDialog.showChange(this, null);
         });
         android.widget.Switch automatic = form.findViewById(R.id.settings_auto_check);
-        TextView state = form.findViewById(R.id.settings_auto_check_state);
         automatic.setChecked(SecuritySettings.isAutoCheckEnabled(this));
-        state.setText(automatic.isChecked() ? getString(R.string.i18n_b_on) : getString(R.string.i18n_b_off));
         automatic.setOnCheckedChangeListener((button, checked) -> {
-            state.setText(checked ? getString(R.string.i18n_b_on) : getString(R.string.i18n_b_off));
             if (uiReady()) SecuritySettings.setAutoCheckEnabled(this, checked);
         });
+        settingsAction(form, R.id.settings_auto_check_row, automatic::toggle);
     }
 
     private void bindFontSize(View form) {
         int selected = AppFontSettings.readIndex(this);
         ((TextView) form.findViewById(R.id.settings_font_label)).setText(
                 getResources().getStringArray(R.array.app_font_size_labels)[selected]);
-        ((TextView) form.findViewById(R.id.settings_font_value)).setText(getString(R.string.app_font_size_value,
+        ((TextView) form.findViewById(R.id.settings_font_value)).setText(getString(R.string.system_settings_font_percent,
                 getResources().getStringArray(R.array.app_font_size_percentages)[selected]));
         settingsAction(form, R.id.settings_font_current, () -> {
             dismissFormDialog();
@@ -125,7 +176,7 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         super.refreshStatus();
         if (formView != null) {
             ((TextView) formView.findViewById(R.id.settings_system_sdk_version))
-                    .setText(sdkSession.certificate().optString("sdk_version", UiMessages.text(this, sdkSession.viewState().title)));
+                    .setText(sdkSession.certificate().optString("sdk_version", getString(R.string.system_settings_unknown_version)));
             ((TextView) formView.findViewById(R.id.settings_shop_name)).setText(currentShopName());
         }
     }

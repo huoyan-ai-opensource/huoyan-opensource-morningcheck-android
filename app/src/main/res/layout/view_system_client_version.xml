@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_client_version_row"
+    style="@style/McSystemRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_marginTop="@dimen/dp_0">
 
     <TextView
-        style="@style/PenCaption"
-        android:layout_width="match_parent"
+        style="@style/McSystemText"
+        android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:text="@string/ui_view_license_device_label_text_2" />
 
     <TextView
         android:id="@+id/settings_version"
-        style="@style/PenInput"
-        android:layout_width="match_parent"
-        android:layout_marginTop="@dimen/dp_6"
-        android:gravity="center_vertical" />
+        style="@style/McSystemValue"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.5"
+        android:layout_marginStart="@dimen/dp_8" />
 </LinearLayout>

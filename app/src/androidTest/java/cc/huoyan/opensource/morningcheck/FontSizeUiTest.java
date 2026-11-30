@@ -678,7 +678,8 @@ public final class FontSizeUiTest {
                             preparePage(root, resource, context);
                             FrameLayout body = root.findViewById(R.id.settings_body);
                             if (resource != R.layout.settings_cloud && resource != R.layout.settings_cloud_compact) {
-                                int inset = context.getResources().getDimensionPixelSize(R.dimen.dp_12);
+                                int inset = resource == R.layout.view_system_design ? 0
+                                        : context.getResources().getDimensionPixelSize(R.dimen.dp_12);
                                 root.findViewById(R.id.page_content).setPadding(inset, inset, inset, inset);
                                 body.setPadding(0, 0, 0, 0);
                                 body.setBackground(null);
@@ -691,7 +692,7 @@ public final class FontSizeUiTest {
                             if (fontLabel != null) fontLabel.setText(context.getResources()
                                     .getStringArray(R.array.app_font_size_labels)[index]);
                             if (fontValue != null)
-                                fontValue.setText(new String[]{"85%  ›", "100%  ›", "115%  ›", "130%  ›"}[index]);
+                                fontValue.setText(new String[]{"85%", "100%", "115%", "130%"}[index]);
                             measure(root, size[0], size[1]);
                             checkTree(root, root, false);
                             if (resource == R.layout.view_sdk_design) {
@@ -908,8 +909,8 @@ public final class FontSizeUiTest {
                 {"settings_version", "当前版本：0.1.0"}, {"settings_temperature_value", "36.65"},
                 {"settings_shop_name", "中央厨房食品安全质量检查场所"}, {"place_name", "中央厨房食品安全质量检查场所"},
                 {"place_phone", "+86 138 0013 8000"}, {"place_address", "测试市食品安全示范区中央厨房园区食品安全路 100 号一楼晨检场所"},
-                {"settings_font_label", "特大"}, {"settings_font_value", "130%  ›"},
-                {"settings_system_sdk_version", "0.1.1"}, {"settings_system_sdk_details", "查看详情  ›"},
+                {"settings_font_label", "特大"}, {"settings_font_value", "130%"},
+                {"settings_system_sdk_version", "0.1.1"}, {"settings_system_sdk_details", "查看详情"},
                 {"settings_temperature_reading", "持续读取中"}, {"settings_temperature_updated", "更新时间  08:15:32"}};
         for (String[] value : values) {
             View target = optional(root, value[0]);
@@ -1335,49 +1336,76 @@ public final class FontSizeUiTest {
         View cloud = required(root, "settings_business_cloud");
         assertFalse("系统设置暂时隐藏业务云服务地址入口", cloud.isShown());
         assertEquals("业务云连接区域隐藏后不能占位", View.GONE, ((View) cloud.getParent()).getVisibility());
-        View fontContainer = (View) entry.getParent();
-        ViewGroup fontRow = (ViewGroup) fontContainer.getParent();
-        assertEquals("字号区域应从该行内容左侧开始", fontRow.getPaddingLeft(), fontContainer.getLeft());
-        boolean landscape = ((LinearLayout) fontRow).getOrientation() == LinearLayout.HORIZONTAL;
-        if (landscape) {
-            View automatic = (View) required(root, "settings_auto_check_state").getParent().getParent();
-            assertTrue("横屏字号区域应与自动晨检并排，不能独占整行", fontContainer.getRight() < automatic.getLeft());
-            assertTrue("横屏字号与自动晨检应平分可用宽度",
-                    Math.abs(fontContainer.getWidth() - automatic.getWidth()) <= 1);
-        } else {
-            assertEquals("竖屏字号区域应占满该行可用宽度",
-                    fontRow.getWidth() - fontRow.getPaddingRight(), fontContainer.getRight());
-        }
-        assertEquals("字号入口应占满字号区域的可用宽度",
-                fontContainer.getWidth() - fontContainer.getPaddingLeft() - fontContainer.getPaddingRight(), entry.getWidth());
-        assertActionRightAligned(entry, required(root, "settings_font_value"));
+        View fontChevron = required(root, "settings_font_chevron");
+        assertActionRightAligned(entry, fontChevron);
+        Rect fontValue = descendantBounds(entry, required(root, "settings_font_value"));
+        Rect fontArrow = descendantBounds(entry, fontChevron);
+        assertTrue("字号当前值应位于右侧箭头之前", fontValue.right <= fontArrow.left);
         View sdk = required(root, "settings_system_sdk");
-        assertActionRightAligned(sdk, required(root, "settings_system_sdk_details"));
-        assertSystemEntryOrder(root, landscape);
+        View sdkChevron = required(root, "settings_sdk_chevron");
+        assertActionRightAligned(sdk, sdkChevron);
+        Rect details = descendantBounds(sdk, required(root, "settings_system_sdk_details"));
+        Rect sdkArrow = descendantBounds(sdk, sdkChevron);
+        assertTrue("SDK 详情应位于右侧箭头之前", details.right <= sdkArrow.left);
+        assertActionRightAligned(required(root, "settings_voice_row"), required(root, "settings_voice"));
+        assertActionRightAligned(required(root, "settings_auto_check_row"), required(root, "settings_auto_check"));
+        assertSystemEntryOrder(root);
     }
 
-    private static void assertSystemEntryOrder(View root, boolean landscape) {
-        String[] names = {"settings_version", "settings_system_sdk", "settings_shop_name",
-                "settings_voice_state", "settings_font_current", "settings_auto_check_state",
-                "settings_security_password"};
+    private static void assertSystemEntryOrder(View root) {
+        String[] names = {"settings_client_version_row", "settings_system_sdk", "settings_place_entry",
+                "settings_voice_row", "settings_font_current", "settings_auto_check_row",
+                "settings_security_password", "settings_sdk_permissions", "settings_get_sdk", "settings_get_client"};
         Rect previous = null;
-        for (int index = 0; index < names.length; index++) {
-            View item = (View) required(root, names[index]).getParent();
-            if (index == 3 || index == 5) item = (View) item.getParent();
-            Rect bounds = new Rect();
-            item.getDrawingRect(bounds);
-            ((ViewGroup) root).offsetDescendantRectToMyCoords(item, bounds);
-            if (previous != null) {
-                if (landscape && index % 2 == 1) {
-                    assertEquals("横屏系统设置应按顺序成对排列：" + names[index], previous.top, bounds.top);
-                    assertTrue("横屏后一个设置应位于右侧：" + names[index], previous.right <= bounds.left);
-                } else {
-                    assertTrue("系统设置应依次为客户端、SDK、场所、语音、字号、自动晨检、安全密码：" + names[index],
-                            previous.bottom <= bounds.top);
-                }
+        Rect first = null;
+        for (String name : names) {
+            View item = required(root, name);
+            Rect bounds = descendantBounds(root, item);
+            if (previous != null)
+                assertTrue("横竖屏系统设置均应按完整列表顺序排列：" + name, previous.bottom <= bounds.top);
+            if (first == null) first = bounds;
+            else if (name.equals("settings_auto_check_row") || name.equals("settings_security_password")) {
+                View group = (View) item.getParent();
+                Rect groupBounds = descendantBounds(root, group);
+                assertEquals("安全设置分组左侧应与列表对齐：" + name, first.left, groupBounds.left);
+                assertEquals("安全设置分组右侧应与列表对齐：" + name, first.right, groupBounds.right);
+                assertEquals("安全设置行左侧应按分组内边距对齐：" + name,
+                        groupBounds.left + group.getPaddingLeft(), bounds.left);
+                assertEquals("安全设置行右侧应按分组内边距对齐：" + name,
+                        groupBounds.right - group.getPaddingRight(), bounds.right);
+            } else {
+                assertEquals("设置行左侧应统一对齐：" + name, first.left, bounds.left);
+                assertEquals("设置行右侧应统一对齐：" + name, first.right, bounds.right);
             }
+            assertSystemEntryReachable(item);
             previous = bounds;
         }
+    }
+
+    private static void assertSystemEntryReachable(View item) {
+        ViewParent ancestor = item.getParent();
+        while (ancestor instanceof View && !(ancestor instanceof ScrollView)) ancestor = ancestor.getParent();
+        assertTrue("系统设置列表应保留内部滚动区域", ancestor instanceof ScrollView);
+        ScrollView viewport = (ScrollView) ancestor;
+        View content = viewport.getChildAt(0);
+        Rect bounds = descendantBounds(content, item);
+        int available = viewport.getHeight() - viewport.getPaddingTop() - viewport.getPaddingBottom();
+        assertTrue("设置行应完整容纳最大字号：" + resourceName(item), bounds.height() <= available);
+        int oldX = viewport.getScrollX(), oldY = viewport.getScrollY();
+        try {
+            viewport.scrollTo(0, Math.max(0, bounds.bottom - available));
+            assertTrue("设置行应能完整滚入视口：" + resourceName(item),
+                    bounds.top >= viewport.getScrollY() && bounds.bottom <= viewport.getScrollY() + available);
+        } finally {
+            viewport.scrollTo(oldX, oldY);
+        }
+    }
+
+    private static Rect descendantBounds(View parent, View child) {
+        Rect bounds = new Rect();
+        child.getDrawingRect(bounds);
+        ((ViewGroup) parent).offsetDescendantRectToMyCoords(child, bounds);
+        return bounds;
     }
 
     private static void assertActionRightAligned(View parent, View action) {

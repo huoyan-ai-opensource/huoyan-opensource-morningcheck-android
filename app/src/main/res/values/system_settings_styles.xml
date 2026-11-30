@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="McSystemPageBase">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingTop">@dimen/dp_8</item>
+        <item name="android:paddingBottom">@dimen/dp_8</item>
+    </style>
+
+    <style name="McSystemPage" parent="McSystemPageBase">
+        <item name="android:paddingLeft">@dimen/dp_10</item>
+        <item name="android:paddingRight">@dimen/dp_10</item>
+    </style>
+
+    <style name="McSystemCardBase">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/mc_panel</item>
+    </style>
+
+    <style name="McSystemCard" parent="McSystemCardBase">
+        <item name="android:padding">@dimen/dp_10</item>
+    </style>
+
+    <style name="McSystemText" parent="McText">
+        <item name="android:fontFamily">?attr/mcFontRegular</item>
+        <item name="android:textSize">@dimen/sp_9</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="McSystemTitle" parent="McSystemText">
+        <item name="android:fontFamily">?attr/mcFontBold</item>
+        <item name="android:textSize">@dimen/sp_12</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">@dimen/dp_18</item>
+    </style>
+
+    <style name="McSystemValue" parent="McSystemText">
+        <item name="android:textColor">#6E7C90</item>
+        <item name="android:gravity">end|center_vertical</item>
+    </style>
+
+    <style name="McSystemRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/dp_26</item>
+        <item name="android:layout_marginTop">@dimen/dp_6</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:paddingTop">@dimen/dp_4</item>
+        <item name="android:paddingBottom">@dimen/dp_4</item>
+    </style>
+
+    <style name="McSystemActionRow" parent="McSystemRow">
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="McSystemChevron" parent="McSystemValue">
+        <item name="android:layout_width">@dimen/dp_12</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">@dimen/sp_13</item>
+        <item name="android:text">@string/system_settings_chevron</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="McSystemSwitch">
+        <item name="android:layout_width">@dimen/dp_26</item>
+        <item name="android:layout_height">@dimen/dp_24</item>
+        <item name="android:layout_marginStart">@dimen/dp_8</item>
+        <item name="android:background">@null</item>
+        <item name="android:minHeight">@dimen/dp_0</item>
+        <item name="android:minWidth">@dimen/dp_0</item>
+        <item name="android:padding">@dimen/dp_0</item>
+        <item name="android:showText">false</item>
+        <item name="android:splitTrack">false</item>
+        <item name="android:switchMinWidth">@dimen/dp_26</item>
+        <item name="android:thumb">@drawable/mc_system_switch_thumb</item>
+        <item name="android:thumbTint">@null</item>
+        <item name="android:track">@drawable/mc_system_switch_track</item>
+        <item name="android:trackTint">@null</item>
+    </style>
+
+    <string name="system_settings_chevron" translatable="false">›</string>
+    <string name="system_settings_sdk_details">查看详情</string>
+    <string name="system_settings_change_password">修改密码</string>
+    <string name="system_settings_get_sdk">获取 SDK</string>
+    <string name="system_settings_download_sdk">下载并安装</string>
+    <string name="system_settings_get_client">获取客户端</string>
+    <string name="system_settings_download_client">下载最新版本</string>
+    <string name="system_settings_sdk_retry">重新下载晨检 SDK，并按系统提示安装。</string>
+    <string name="system_settings_font_percent" translatable="false">%1$s</string>
+    <string name="system_settings_unknown_version" translatable="false">—</string>
+</resources>

@@ -42,11 +42,11 @@
     <string name="settings_temperature_invalid_config">读取失败：请输入有效的 /dev/ 串口路径及正整数波特率</string>
     <string name="settings_temperature_invalid_mode">读取失败：请选择串口被动上报或串口主动查询</string>
     <string name="settings_temperature_unknown_error">请检查测温设备</string>
-    <string name="settings_version">火眼晨检-开源版</string>
+    <string name="settings_version">火眼晨检客户端</string>
     <string name="settings_edit_cloud_url_button">业务云地址</string>
     <string name="settings_edit_cloud_token_button">业务云令牌</string>
     <string name="settings_head_full_label">检查头部着装</string>
-    <string name="settings_version_value">火眼晨检-开源版  %1$s</string>
+    <string name="settings_version_value">火眼晨检客户端v%1$s</string>
     <string-array name="settings_sections">
         <item>SDK 连接</item>
         <item>业务云连接</item>

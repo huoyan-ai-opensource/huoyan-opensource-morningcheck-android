@@ -7,34 +7,50 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_margin="@dimen/dp_12"
-        android:fillViewport="true">
+        android:fillViewport="false">
 
         <LinearLayout
-            style="@style/PenPanel"
+            style="@style/McSystemPage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <include layout="@layout/view_system_top" />
-
-            <include layout="@layout/view_system_font" />
-
-            <include layout="@layout/view_system_security" />
-
-            <TextView
-                style="@style/PenCaption"
+            <LinearLayout
+                style="@style/McSystemCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_10"
-                android:text="@string/sdk_permissions_maintenance" />
+                android:layout_height="wrap_content">
 
-            <TextView
-                android:id="@+id/settings_sdk_permissions"
-                style="@style/PenButton"
-                android:layout_width="match_parent"
-                android:layout_marginTop="@dimen/dp_6"
-                android:text="@string/sdk_permissions_title" />
+                <include layout="@layout/view_system_client_version" />
+
+                <include layout="@layout/view_system_sdk_version" />
+
+                <include layout="@layout/view_system_place_entry" />
+
+                <include layout="@layout/view_system_voice_entry" />
+
+                <include layout="@layout/view_system_font_entry" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/dp_6"
+                    android:background="@drawable/mc_field"
+                    android:orientation="vertical"
+                    android:padding="@dimen/dp_6">
+
+                    <include layout="@layout/view_system_auto_check" />
+
+                    <include layout="@layout/view_system_password_entry" />
+                </LinearLayout>
+
+                <include layout="@layout/view_system_permission_entry" />
+
+                <include layout="@layout/view_system_sdk_install_entry" />
+
+                <include layout="@layout/view_system_client_install_entry" />
+
+                <include layout="@layout/view_system_cloud_entry" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

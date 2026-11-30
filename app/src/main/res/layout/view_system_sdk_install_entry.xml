@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_get_sdk"
+    style="@style/McSystemActionRow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <TextView
+        style="@style/McSystemText"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/system_settings_get_sdk" />
+
+    <TextView
+        style="@style/McSystemValue"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.5"
+        android:text="@string/system_settings_download_sdk" />
+
+    <TextView
+        style="@style/McSystemChevron" />
+</LinearLayout>

@@ -1,9 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/PenPanel"
+    style="@style/McSystemCard"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical">
+
+    <TextView
+        style="@style/McSystemTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/lighting_configuration_title" />
+
+    <LinearLayout
+        style="@style/McLightingRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <TextView
+            style="@style/McLightingLabel"
+            android:text="@string/lighting_control_mode" />
+
+        <include
+            layout="@layout/view_lighting_tabs"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="2" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/lighting_serial_fields"
@@ -11,108 +33,85 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            style="@style/PenCaption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/dp_4"
-            android:text="@string/ui_view_lighting_configuration_label_text" />
-
-        <TextView
-            android:id="@+id/lighting_path"
-            style="@style/PenInput"
-            android:layout_width="match_parent"
-            android:layout_marginBottom="@dimen/dp_10"
-            android:clickable="true"
-            android:drawableEnd="@drawable/mc_chevron_right"
-            android:drawablePadding="@dimen/dp_6"
-            android:focusable="true" />
-
         <LinearLayout
+            style="@style/McLightingRow"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/dp_10"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
-            <LinearLayout
-                android:layout_width="@dimen/dp_0"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_path"
+                android:text="@string/ui_view_lighting_configuration_label_text" />
 
-                <TextView
-                    style="@style/PenCaption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/dp_4"
-                    android:text="@string/ui_view_lighting_configuration_label_text_2" />
-
-                <TextView
-                    android:id="@+id/lighting_baud"
-                    style="@style/PenInput"
-                    android:layout_width="match_parent"
-                    android:clickable="true"
-                    android:drawableEnd="@drawable/mc_chevron_right"
-                    android:focusable="true" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="@dimen/dp_0"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/dp_10"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    style="@style/PenCaption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/dp_4"
-                    android:text="@string/lighting_command_format" />
-
-                <TextView
-                    android:id="@+id/lighting_command_format"
-                    style="@style/PenInput"
-                    android:layout_width="match_parent"
-                    android:clickable="true"
-                    android:drawableEnd="@drawable/mc_chevron_right"
-                    android:focusable="true"
-                    android:text="@string/lighting_format_character" />
-            </LinearLayout>
+            <TextView
+                android:id="@+id/lighting_path"
+                style="@style/McLightingPicker" />
         </LinearLayout>
 
-        <TextView
-            style="@style/PenCaption"
+        <LinearLayout
+            style="@style/McLightingRow"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/dp_4"
-            android:text="@string/ui_view_lighting_configuration_label_text_3" />
+            android:layout_height="wrap_content">
 
-        <EditText
-            android:id="@+id/lighting_on_command"
-            style="@style/PenInput"
-            android:layout_width="match_parent"
-            android:drawableEnd="@drawable/mc_edit"
-            android:drawablePadding="@dimen/dp_6"
-            android:hint="@string/lighting_character_hint"
-            android:inputType="textNoSuggestions" />
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_baud"
+                android:text="@string/ui_view_lighting_configuration_label_text_2" />
 
-        <TextView
-            style="@style/PenCaption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/dp_10"
-            android:layout_marginBottom="@dimen/dp_4"
-            android:text="@string/ui_view_lighting_configuration_label_text_4" />
+            <TextView
+                android:id="@+id/lighting_baud"
+                style="@style/McLightingPicker" />
+        </LinearLayout>
 
-        <EditText
-            android:id="@+id/lighting_off_command"
-            style="@style/PenInput"
+        <LinearLayout
+            style="@style/McLightingRow"
             android:layout_width="match_parent"
-            android:drawableEnd="@drawable/mc_edit"
-            android:drawablePadding="@dimen/dp_6"
-            android:hint="@string/lighting_character_hint"
-            android:inputType="textNoSuggestions" />
+            android:layout_height="wrap_content">
+
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_command_format"
+                android:text="@string/lighting_command_format" />
+
+            <TextView
+                android:id="@+id/lighting_command_format"
+                style="@style/McLightingPicker"
+                android:text="@string/lighting_format_character" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/McLightingRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_on_command"
+                android:text="@string/ui_view_lighting_configuration_label_text_3" />
+
+            <EditText
+                android:id="@+id/lighting_on_command"
+                style="@style/McLightingInput"
+                android:inputType="textNoSuggestions"
+                android:hint="@string/lighting_character_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/McLightingRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_off_command"
+                android:text="@string/ui_view_lighting_configuration_label_text_4" />
+
+            <EditText
+                android:id="@+id/lighting_off_command"
+                style="@style/McLightingInput"
+                android:inputType="textNoSuggestions"
+                android:hint="@string/lighting_character_hint" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
@@ -121,55 +120,62 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <TextView
-            style="@style/PenCaption"
+        <LinearLayout
+            style="@style/McLightingRow"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/dp_4"
-            android:text="@string/ui_view_lighting_configuration_label_text_5" />
+            android:layout_height="wrap_content">
 
-        <EditText
-            android:id="@+id/lighting_gpio"
-            style="@style/PenInput"
-            android:layout_width="match_parent"
-            android:layout_marginBottom="@dimen/dp_10"
-            android:drawableEnd="@drawable/mc_edit"
-            android:drawablePadding="@dimen/dp_6"
-            android:inputType="textNoSuggestions" />
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_gpio"
+                android:text="@string/ui_view_lighting_configuration_label_text_5" />
 
-        <TextView
-            style="@style/PenCaption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/dp_4"
-            android:text="@string/ui_view_lighting_configuration_label_text_6" />
+            <EditText
+                android:id="@+id/lighting_gpio"
+                style="@style/McLightingInput"
+                android:inputType="textNoSuggestions" />
+        </LinearLayout>
 
-        <EditText
-            android:id="@+id/lighting_on_level"
-            style="@style/PenInput"
+        <LinearLayout
+            style="@style/McLightingRow"
             android:layout_width="match_parent"
-            android:layout_marginBottom="@dimen/dp_10"
-            android:inputType="number" />
+            android:layout_height="wrap_content">
 
-        <TextView
-            style="@style/PenCaption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/dp_4"
-            android:text="@string/ui_view_lighting_configuration_label_text_7" />
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_on_level"
+                android:text="@string/ui_view_lighting_configuration_label_text_6" />
 
-        <EditText
-            android:id="@+id/lighting_off_level"
-            style="@style/PenInput"
+            <EditText
+                android:id="@+id/lighting_on_level"
+                style="@style/McLightingInput"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <LinearLayout
+            style="@style/McLightingRow"
             android:layout_width="match_parent"
-            android:layout_marginBottom="@dimen/dp_10"
-            android:inputType="number" />
+            android:layout_height="wrap_content">
+
+            <TextView
+                style="@style/McLightingLabel"
+                android:labelFor="@id/lighting_off_level"
+                android:text="@string/ui_view_lighting_configuration_label_text_7" />
+
+            <EditText
+                android:id="@+id/lighting_off_level"
+                style="@style/McLightingInput"
+                android:inputType="number" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/lighting_gpio_map"
-            style="@style/PenCaption"
+            style="@style/McSystemValue"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/lighting_gpio_mapping" />
+            android:layout_marginTop="@dimen/dp_6"
+            android:gravity="start|center_vertical"
+            android:text="@string/lighting_gpio_mapping"
+            android:textSize="@dimen/sp_8" />
     </LinearLayout>
 </LinearLayout>

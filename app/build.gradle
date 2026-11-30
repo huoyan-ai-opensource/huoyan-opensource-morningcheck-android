@@ -96,6 +96,24 @@ android {
     }
 }
 
+// Launcher 由系统读取资源：名称随 App 版本生成，中英文与识物客户端保持一致。
+def localizedAppNameDir = layout.buildDirectory.dir('generated/localizedAppName')
+def generateLocalizedAppName = tasks.register('generateLocalizedAppName') {
+    inputs.property('versionName', appVersionName)
+    outputs.dir(localizedAppNameDir)
+    doLast {
+        ['values': "fieryeyes Morning Check v${appVersionName}",
+         'values-zh': "火眼晨检客户端v${appVersionName}"].each { folder, label ->
+            def resDir = new File(localizedAppNameDir.get().asFile, folder)
+            resDir.mkdirs()
+            new File(resDir, 'app_name.xml').setText(
+                    "<resources xmlns:tools=\"http://schemas.android.com/tools\" tools:locale=\"${folder == 'values' ? 'en' : 'zh'}\"><string name=\"app_name\">${label}</string></resources>\n", 'UTF-8')
+        }
+    }
+}
+android.sourceSets.main.res.srcDir(localizedAppNameDir)
+tasks.named('preBuild').configure { dependsOn(generateLocalizedAppName) }
+
 dependencies {
     // 与零售项目一致，使用已交付 JAR；更新命令：:huoyanClient:updateAppSdkJar。
     implementation files("src/main/libs/huoyan-morningcheck-client-${morningcheckClientVersion}.jar")

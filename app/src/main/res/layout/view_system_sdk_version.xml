@@ -1,50 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_system_sdk"
+    style="@style/McSystemActionRow"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_height="wrap_content">
 
     <TextView
-        style="@style/PenCaption"
-        android:layout_width="match_parent"
+        style="@style/McSystemText"
+        android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:text="@string/ui_view_system_sdk_version_label_text" />
 
     <LinearLayout
-        android:id="@+id/settings_system_sdk"
-        style="@style/PenInput"
-        android:layout_width="match_parent"
-        android:layout_marginTop="@dimen/dp_6"
-        android:baselineAligned="false"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical">
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_8"
+        android:layout_weight="1.5"
+        android:gravity="end|center_vertical"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/settings_system_sdk_version"
-            style="@style/PenText"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1" />
+            style="@style/McSystemValue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
         <TextView
             android:id="@+id/settings_system_sdk_details"
-            style="@style/PenCaption"
+            style="@style/McSystemValue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_6"
-            android:text="@string/ui_view_system_sdk_version_settings_system_sdk_details_text" />
+            android:text="@string/system_settings_sdk_details"
+            android:textSize="@dimen/sp_8" />
     </LinearLayout>
 
     <TextView
+        android:id="@+id/settings_sdk_chevron"
+        style="@style/McSystemChevron" />
+
+    <TextView
         android:id="@+id/settings_capabilities"
-        style="@style/PenCaption"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_30"
-        android:clickable="true"
-        android:gravity="center_vertical"
-        android:text="@string/ui_view_system_sdk_version_settings_capabilities_text"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="@dimen/dp_0"
         android:visibility="gone" />
 </LinearLayout>

@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_place_entry"
+    style="@style/McSystemActionRow"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:layout_height="wrap_content">
 
     <TextView
-        style="@style/PenCaption"
-        android:layout_width="match_parent"
+        style="@style/McSystemText"
+        android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:text="@string/ui_view_record_design_summary_label_text_3" />
 
     <TextView
         android:id="@+id/settings_shop_name"
-        style="@style/PenInput"
-        android:layout_width="match_parent"
-        android:layout_marginTop="@dimen/dp_6"
-        android:clickable="true"
-        android:drawableEnd="@drawable/mc_chevron_right"
-        android:drawablePadding="@dimen/dp_6"
-        android:focusable="true"
-        android:gravity="center_vertical" />
+        style="@style/McSystemValue"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.5"
+        android:layout_marginStart="@dimen/dp_8" />
+
+    <TextView
+        style="@style/McSystemChevron" />
 </LinearLayout>
