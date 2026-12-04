@@ -14,7 +14,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.Bundle;
-import android.os.Build;
 import android.os.SystemClock;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
@@ -316,10 +315,10 @@ public final class SdkActivationCodeUiTest {
                     Dialog dialog = input().getDialog();
                     int[] expected = actualPanelSize(home());
                     assertEquals(expected[0], dialog.getWindow().getAttributes().width);
-                    assertEquals(expected[1], dialog.getWindow().getAttributes().height);
+                    assertEquals(WindowManager.LayoutParams.WRAP_CONTENT, dialog.getWindow().getAttributes().height);
                     ViewGroup panel = dialog.findViewById(R.id.activation_code_panel);
                     assertEquals("面板宽度应与旋转后的实际窗口一致", expected[0], panel.getWidth());
-                    assertEquals("面板高度应与旋转后的实际窗口一致", expected[1], panel.getHeight());
+                    assertTrue("面板高度应受旋转后的实际窗口限制", panel.getHeight() > 0 && panel.getHeight() <= expected[1]);
                     for (int id : requiredViews()) assertVisible(dialog.findViewById(id));
                     for (View key : allKeys(input().keyboardView())) {
                         assertVisible(key);
@@ -357,21 +356,15 @@ public final class SdkActivationCodeUiTest {
         if (!dialog.isShowing() || dialog.getWindow() == null) return false;
         View panel = dialog.findViewById(R.id.activation_code_panel);
         int[] expected = actualPanelSize(activity);
-        return panel != null && panel.getWidth() == expected[0] && panel.getHeight() == expected[1]
+        return panel != null && panel.getWidth() == expected[0] && panel.getHeight() > 0 && panel.getHeight() <= expected[1]
                 && dialog.getWindow().getAttributes().width == expected[0]
-                && dialog.getWindow().getAttributes().height == expected[1];
+                && dialog.getWindow().getAttributes().height == WindowManager.LayoutParams.WRAP_CONTENT;
     }
 
     private int[] actualPanelSize(Activity activity) {
-        Rect bounds;
-        if (Build.VERSION.SDK_INT >= 30)
-            bounds = activity.getWindowManager().getCurrentWindowMetrics().getBounds();
-        else {
-            View decor = activity.getWindow().getDecorView();
-            bounds = new Rect(0, 0, decor.getWidth(), decor.getHeight());
-        }
+        View decor = activity.getWindow().getDecorView();
         View panel = input().getDialog().findViewById(R.id.activation_code_panel);
-        return SdkActivationCodeDialog.panelSize(bounds.width(), bounds.height(), panel.getContext());
+        return SdkActivationCodeDialog.panelSize(decor.getWidth(), decor.getHeight(), panel.getContext());
     }
 
     private void assertInvalidInputMessage() {
@@ -436,8 +429,8 @@ public final class SdkActivationCodeUiTest {
         onMain(() -> {
             Dialog dialog = input().getDialog();
             ViewGroup panel = dialog.findViewById(R.id.activation_code_panel);
-            assertNoScroll(panel);
-            assertExpandedLandscapeSizing(panel);
+            assertScrollableBodyAndFixedActions(panel);
+            assertReferenceSizing(panel);
             for (int id : requiredViews()) assertVisible(dialog.findViewById(id));
             for (View key : allKeys(input().keyboardView())) {
                 assertVisible(key);
@@ -446,6 +439,7 @@ public final class SdkActivationCodeUiTest {
             for (int id : new int[]{R.id.activation_code_activate, R.id.activation_code_cancel,
                     R.id.activation_code_scan, R.id.activation_code_clear})
                 assertTouchSize(dialog.findViewById(id));
+            revealInScroll(editor());
             editor().performClick();
             assertFalse(editor().getShowSoftInputOnFocus());
             editor().setText(RAW);
@@ -605,7 +599,7 @@ public final class SdkActivationCodeUiTest {
         Configuration config = new Configuration(app.getResources().getConfiguration());
         config.screenWidthDp = widthDp;
         config.screenHeightDp = heightDp;
-        config.smallestScreenWidthDp = 1;
+        config.smallestScreenWidthDp = Math.min(widthDp, heightDp);
         config.fontScale = fontScale;
         boolean landscape = widthDp > heightDp;
         config.orientation = landscape ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
@@ -613,17 +607,14 @@ public final class SdkActivationCodeUiTest {
         ViewGroup panel = (ViewGroup) LayoutInflater.from(context).inflate(R.layout.dialog_sdk_activation_code, null);
         SdkActivationCodeDialog.createKeyboard(panel);
         float density = context.getResources().getDisplayMetrics().density;
-        int[] size = SdkActivationCodeDialog.panelSize(Math.round(widthDp * density),
-                Math.round(heightDp * density), context);
+        int hostWidth = Math.round(widthDp * density), hostHeight = Math.round(heightDp * density);
+        int[] size = SdkActivationCodeDialog.panelSize(hostWidth, hostHeight, context);
         int width = size[0], height = size[1];
-        int widthLimit = landscape ? 800 : 560;
-        assertTrue("弹窗宽度应保持当前布局的上限", width <= Math.round(widthLimit * density));
+        assertEquals("弹窗宽度应使用收菜的348尺寸并受宿主窗口限制",
+                Math.max(1, Math.min(context.getResources().getDimensionPixelSize(R.dimen.dp_348),
+                        hostWidth - Math.round(32 * density))), width);
         assertTrue("弹窗左右应保留边距", width <= Math.round((widthDp - 16) * density));
         assertTrue("弹窗上下应保留边距", height <= Math.round((heightDp - 16) * density));
-        if (landscape && widthDp >= 600 && heightDp >= 480) {
-            assertTrue("有空间的横屏应扩大激活输入面板", width >= Math.round(Math.min(600, widthDp * 0.7f) * density));
-            assertTrue("有空间的横屏应扩大键区与操作区域", height >= Math.round(Math.min(440, heightDp - 24) * density));
-        }
         String evidenceName = name + (fontScale > 1 ? "-130" : "-100");
         int[] groups = {R.id.activation_code_segment_1, R.id.activation_code_segment_2,
                 R.id.activation_code_segment_3, R.id.activation_code_segment_4};
@@ -640,7 +631,7 @@ public final class SdkActivationCodeUiTest {
             measurePanel(panel, width, height);
             assertConfiguredControls(panel);
             assertKeyboardControls(panel.findViewById(R.id.activation_code_keyboard));
-            assertExpandedLandscapeSizing(panel);
+            assertReferenceSizing(panel);
             saveEvidence(panel, evidenceName + '-' + (state == 0 ? "empty" : state == 1 ? "partial" : "complete") + ".png");
         }
         TextView error = panel.findViewById(R.id.activation_code_error);
@@ -654,17 +645,16 @@ public final class SdkActivationCodeUiTest {
 
     private static void measurePanel(View panel, int width, int height) {
         panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.AT_MOST));
         panel.layout(0, 0, panel.getMeasuredWidth(), panel.getMeasuredHeight());
     }
 
     private static void assertConfiguredControls(ViewGroup panel) {
-        assertNoScroll(panel);
+        assertScrollableBodyAndFixedActions(panel);
         for (int id : requiredViews()) assertContained(panel, panel.findViewById(id));
         assertContained(panel, panel.findViewWithTag("activation-alphabet-hint"));
         View rules = panel.findViewById(R.id.activation_code_rules);
         if (rules.getVisibility() == View.VISIBLE) assertContained(panel, rules);
-        assertContained(panel, panel.findViewById(R.id.activation_code_keyboard));
         for (View key : allKeys(panel.findViewById(R.id.activation_code_keyboard)))
             assertContained(panel, key);
         for (int id : new int[]{R.id.activation_code_activate, R.id.activation_code_cancel,
@@ -686,6 +676,7 @@ public final class SdkActivationCodeUiTest {
 
     private static void assertContained(ViewGroup root, View view) {
         assertNotNull(view);
+        revealInScroll(view);
         Rect bounds = new Rect();
         view.getDrawingRect(bounds);
         root.offsetDescendantRectToMyCoords(view, bounds);
@@ -840,54 +831,73 @@ public final class SdkActivationCodeUiTest {
 
     private static void assertVisible(View view) {
         assertNotNull(view);
+        revealInScroll(view);
         Rect visible = new Rect();
         assertTrue("控件必须真实可见", view.isShown() && ScreenViewGeometry.visibleOnScreen(view, visible));
         assertEquals("控件不能被窗口或父容器裁切", ScreenViewGeometry.bounds(view), visible);
     }
 
     private static void assertTouchSize(View view) {
-        float density = view.getResources().getDisplayMetrics().density;
-        Configuration config = view.getResources().getConfiguration();
-        View panel = view;
-        while (panel.getId() != R.id.activation_code_panel && panel.getParent() instanceof View)
-            panel = (View) panel.getParent();
-        boolean expanded = panel.getId() == R.id.activation_code_panel
-                && panel.getWidth() > view.getResources().getDimensionPixelSize(R.dimen.dp_472)
-                && panel.getHeight() >= view.getResources().getDimensionPixelSize(R.dimen.dp_440);
-        int minimumWidth = Math.round(44 * density);
-        int minimumHeight = Math.round((expanded && panel.getHeight() < Math.round(520 * density)
-                && config.fontScale > 1 ? 42 : 44) * density);
         boolean key = view.getTag() instanceof String && (((String) view.getTag()).startsWith("activation-key-")
                 || "activation-backspace".equals(view.getTag()));
-        if (!expanded) {
-            if (key) {
-                ViewGroup row = (ViewGroup) view.getParent();
-                ViewGroup keyboard = (ViewGroup) row.getParent();
-                int gap = view.getResources().getDimensionPixelSize(R.dimen.dp_3);
-                // 小手机必须在有限宽高中容纳九列四行，不能套用大屏的 44dp 下限。
-                minimumWidth = Math.min(minimumWidth, Math.max(1, (keyboard.getWidth() - gap * 8) / 9));
-                minimumHeight = Math.min(Math.round(36 * density), Math.max(Math.round(18 * density),
-                        (keyboard.getHeight() - gap * 3) / 4));
-            } else {
-                minimumWidth = Math.round(30 * density);
-                minimumHeight = Math.round(28 * density);
-            }
-        }
-        assertTrue("触控宽度不足可用空间的下限：" + view.getTag(), view.getWidth() + 1 >= minimumWidth);
-        assertTrue("触控高度不足可用空间的下限：" + view.getTag(), view.getHeight() + 1 >= minimumHeight);
+        int minimumHeight = view.getResources().getDimensionPixelSize(key
+                || view.getId() == R.id.activation_code_activate || view.getId() == R.id.activation_code_cancel
+                ? R.dimen.dp_26 : R.dimen.dp_24);
+        assertTrue("触控宽度应为正数：" + view.getTag(), view.getWidth() > 0);
+        String identity = view.getId() == View.NO_ID ? String.valueOf(view.getTag())
+                : view.getResources().getResourceEntryName(view.getId());
+        assertTrue("触控高度不能小于统一基准：" + identity + "，实际 " + view.getHeight()
+                + "，下限 " + minimumHeight, view.getHeight() + 1 >= minimumHeight);
     }
 
-    private static void assertExpandedLandscapeSizing(ViewGroup panel) {
-        Configuration config = panel.getResources().getConfiguration();
-        if (config.screenWidthDp < 1000 || config.screenHeightDp < 700
-                || config.screenWidthDp <= config.screenHeightDp) return;
-        float density = panel.getResources().getDisplayMetrics().density;
-        assertEquals("大横屏面板应利用可用空间", Math.round(800 * density), panel.getWidth(), 1);
-        assertEquals("大横屏应同步增加面板高度", Math.round(560 * density), panel.getHeight(), 1);
+    private static void assertReferenceSizing(ViewGroup panel) {
+        assertTrue("所有方向使用收菜的弹窗宽度上限",
+                panel.getWidth() <= panel.getResources().getDimensionPixelSize(R.dimen.dp_348));
         TextView segment = panel.findViewById(R.id.activation_code_segment_1);
         TextView key = panel.findViewWithTag("activation-key-A");
-        assertEquals("大横屏激活码应清晰可读", panel.getResources().getDimension(R.dimen.sp_24), segment.getTextSize(), 1);
-        assertEquals("大横屏键帽应同步放大", panel.getResources().getDimension(R.dimen.sp_22), key.getTextSize(), 1);
+        assertEquals("分组字号与收菜一致", panel.getResources().getDimension(R.dimen.sp_10), segment.getTextSize(), 1);
+        assertTrue("窄屏按键可以收窄，但不能超出统一宽度",
+                key.getWidth() > 0 && key.getWidth() <= panel.getResources().getDimensionPixelSize(R.dimen.dp_32));
+        assertEquals("按键高度与收菜一致", panel.getResources().getDimensionPixelSize(R.dimen.dp_26), key.getHeight());
+    }
+
+    private static void assertScrollableBodyAndFixedActions(ViewGroup panel) {
+        assertTrue("中部内容在短屏和大字号下可以滚动",
+                panel.findViewById(R.id.activation_code_scroll) instanceof ScrollView);
+        ScrollView scroll = panel.findViewById(R.id.activation_code_scroll);
+        View cancel = panel.findViewById(R.id.activation_code_cancel);
+        assertTrue("底部取消应位于滚动区之外", !isDescendant(scroll, cancel));
+        assertTrue("底部激活应位于滚动区之外",
+                !isDescendant(scroll, panel.findViewById(R.id.activation_code_activate)));
+        int previousScroll = scroll.getScrollY();
+        Rect before = new Rect();
+        cancel.getDrawingRect(before);
+        panel.offsetDescendantRectToMyCoords(cancel, before);
+        try {
+            scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
+            Rect after = new Rect();
+            cancel.getDrawingRect(after);
+            panel.offsetDescendantRectToMyCoords(cancel, after);
+            assertEquals("正文滚到底部不能移动固定取消操作", before, after);
+            if (scroll.getChildAt(0).getHeight() > scroll.getHeight())
+                assertTrue("正文超出可用高度时必须实际可滚动", scroll.getScrollY() > 0);
+            assertContained(panel, panel.findViewById(R.id.activation_code_cancel));
+            assertContained(panel, panel.findViewById(R.id.activation_code_activate));
+        } finally {
+            scroll.scrollTo(0, previousScroll);
+        }
+    }
+
+    private static boolean isDescendant(View root, View view) {
+        for (View current = view; current.getParent() instanceof View; current = (View) current.getParent())
+            if (current == root) return true;
+        return view == root;
+    }
+
+    private static void revealInScroll(View view) {
+        Rect rectangle = new Rect();
+        view.getDrawingRect(rectangle);
+        view.requestRectangleOnScreen(rectangle, true);
     }
 
     private static void assertNoScroll(View root) {

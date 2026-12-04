@@ -1,73 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/PenPanel"
+    style="@style/McSdkAuthorizationPanel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <TextView
-        style="@style/PenTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/ui_view_license_certificate_label_text" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="@dimen/dp_32"
-        android:paddingTop="@dimen/dp_6"
-        android:paddingBottom="@dimen/dp_6"
-        android:gravity="center_vertical">
-
-        <TextView
-            style="@style/PenText"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/ui_view_license_certificate_label_text_2" />
-
-        <TextView
-            android:id="@+id/settings_license_state"
-            style="@style/McDetailSettingValue"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.2"
-            android:gravity="end"
-            android:maxLines="2"
-            android:textIsSelectable="true" />
-    </LinearLayout>
-
-    <include
-        layout="@layout/view_license_model"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
-
-    <ListView
+    <ScrollView
         android:id="@+id/settings_license_fields"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
         android:layout_weight="1"
-        android:divider="@null" />
+        android:fillViewport="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/settings_license_title"
+                style="@style/McSdkSectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/dp_4"
+                android:text="@string/sdk_authorization_certificate_title" />
+
+            <LinearLayout style="@style/McSdkAuthorizationRow">
+
+                <TextView
+                    style="@style/McSdkAuthorizationLabel"
+                    android:text="@string/sdk_authorization_status_label" />
+
+                <TextView
+                    android:id="@+id/settings_license_state"
+                    style="@style/McSdkAuthorizationValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/McSdkAuthorizationRow">
+
+                <TextView
+                    style="@style/McSdkAuthorizationLabel"
+                    android:text="@string/sdk_authorization_activated_label" />
+
+                <TextView
+                    android:id="@+id/settings_license_activated"
+                    style="@style/McSdkAuthorizationValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/McSdkAuthorizationRow">
+
+                <TextView
+                    style="@style/McSdkAuthorizationLabel"
+                    android:text="@string/sdk_authorization_expires_label" />
+
+                <TextView
+                    android:id="@+id/settings_license_expires"
+                    style="@style/McSdkAuthorizationValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/McSdkAuthorizationRow">
+
+                <TextView
+                    style="@style/McSdkAuthorizationLabel"
+                    android:text="@string/sdk_authorization_type_label" />
+
+                <TextView
+                    android:id="@+id/settings_license_type"
+                    style="@style/McSdkAuthorizationValue" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dp_8"
+        android:layout_marginTop="@dimen/dp_6"
         android:gravity="end|center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/settings_switch_model"
-            style="@style/McDetailSettingOption"
+            style="@style/McSdkAction"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
+            android:layout_marginEnd="@dimen/dp_6"
             android:text="@string/ui_view_license_certificate_settings_switch_model_text"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/settings_activate"
-            style="@style/PenPrimary"
-            android:layout_width="wrap_content"
+            style="@style/McSdkActionPrimary"
+            android:layout_width="@dimen/dp_0"
+            android:layout_weight="1"
             android:text="@string/ui_view_license_certificate_settings_activate_text" />
     </LinearLayout>
 </LinearLayout>

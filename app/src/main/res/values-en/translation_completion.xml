@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ui_translation_completion_values">
+        <item>Speech is unavailable for this language. Check the system speech engine and language pack.</item>
+        <item>The system speech engine could not play this morning check prompt.</item>
+        <item>FireEyes SDK requires display-over-apps and app-installation permissions. Initialize the SDK and grant these permissions.</item>
+        <item>Grant display-over-apps and app-installation permissions to FireEyes SDK. Initialization will continue after both are granted.</item>
+    </string-array>
+</resources>

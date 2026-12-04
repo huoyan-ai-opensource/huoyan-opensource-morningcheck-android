@@ -249,7 +249,7 @@
         <item>"Binding result unknown. Check the workplace binding before continuing."</item>
         <item>"Incomplete cloud workplace details. Verify the binding result."</item>
         <item>"Bound successfully. Saving workplace details…"</item>
-        <item>"Workplace signed in"</item>
+        <item>"Signed in to workplace"</item>
         <item>"Could not save workplace details. Cloud binding may have succeeded. Verify first."</item>
         <item>"SDK connection status unknown"</item>
         <item>"SDK connection changed; activation result unknown. Check device status before continuing."</item>
@@ -263,7 +263,7 @@
         <item>"Activation"</item>
         <item>"Activating. Please wait…"</item>
         <item>"Activation successful"</item>
-        <item>"Activation"</item>
+        <item>"Activate"</item>
         <item>"Activation confirmation timed out. Check SDK status before continuing."</item>
         <item>"No reason provided"</item>
         <item>"Invalid SDK snapshot"</item>
@@ -435,7 +435,7 @@
         <item>"Select another model to switch"</item>
         <item>"Select a morning check model"</item>
         <item>"Operation failed. Try again."</item>
-        <item>"OK"</item>
+        <item>"Got it"</item>
         <item>"Invalid address"</item>
         <item>"Enter a positive whole number"</item>
         <item>"Valid range: 36.1–43°C"</item>
@@ -444,7 +444,7 @@
         <item>"Cancel"</item>
         <item>"Save"</item>
         <item>"Check result"</item>
-        <item>"Staff"</item>
+        <item>"Staff management"</item>
         <item>"Edit staff"</item>
         <item>"Departments"</item>
         <item>"Captured photos"</item>
@@ -452,8 +452,8 @@
         <item>"Check records"</item>
         <item>"Record details"</item>
         <item>"Device &amp; SDK"</item>
-        <item>"Enter an http:// or https:// address"</item>
-        <item>"Configuration saved"</item>
+        <item>"Enter an http:// or https:// URL"</item>
+        <item>"Settings saved"</item>
         <item>"Business cloud URL"</item>
         <item>"Drag the corners to adjust the capture area"</item>
         <item>"Camera permission is denied. Allow it in system app settings."</item>
@@ -462,7 +462,7 @@
         <item>"Select resolution"</item>
         <item>"Changes are applied and saved immediately"</item>
         <item>"Select camera"</item>
-        <item>"Loading staff…"</item>
+        <item>"Loading staff profile…"</item>
         <item>"Saving check record…"</item>
         <item>"Add staff and enroll their faces before starting a check."</item>
         <item>"The morning check SDK is not ready. Connect, activate and initialize it in device settings."</item>
@@ -491,7 +491,7 @@
         <item>"Check paused"</item>
         <item>"Device ready"</item>
         <item>"Waiting for device"</item>
-        <item>"Prepare for check"</item>
+        <item>"Ready for check"</item>
         <item>"Multiple people detected"</item>
         <item>"Please step into view"</item>
         <item>"No staff match"</item>
@@ -503,9 +503,9 @@
         <item>"Check record not saved"</item>
         <item>"Check again"</item>
         <item>"Retry save"</item>
-        <item>"Please select"</item>
-        <item>"Tap an option to select"</item>
-        <item>"Cloud service"</item>
+        <item>"Select"</item>
+        <item>"Closes after selection"</item>
+        <item>"Cloud services"</item>
         <item>"On"</item>
         <item>"Off"</item>
         <item>"Unknown"</item>
@@ -522,7 +522,7 @@
         <item>"Select department"</item>
         <item>"Tap to retry"</item>
         <item>"Delete department?"</item>
-        <item>"Delete"</item>
+        <item>"Confirm deletion"</item>
         <item>"Deleting department…"</item>
         <item>"Department deleted"</item>
         <item>"View staff"</item>
@@ -547,7 +547,7 @@
         <item>" · No face enrolled"</item>
         <item>"Page paused. Face enrollment was not sent. Capture again."</item>
         <item>"All staff shown"</item>
-        <item>"Scroll for more staff"</item>
+        <item>"Swipe up to load more staff"</item>
         <item>"Enrolled"</item>
         <item>"Not enrolled"</item>
         <item>"Checking face samples on this device…"</item>
@@ -613,9 +613,9 @@
         <item>"Could not load activation details. Try again."</item>
         <item>"Device activated"</item>
         <item>"Cannot activate now. Check the connection and wait for the current operation to finish."</item>
-        <item>"Result unknown. Check the current model before continuing."</item>
+        <item>"The result is unknown. Check the current model before trying again."</item>
         <item>"Connection changed. Result unknown. Check the current model before continuing."</item>
-        <item>"Connection changed. Select a model again."</item>
+        <item>"The connection changed. Select the model again."</item>
         <item>"Not provided by system"</item>
         <item>"Could not prepare list data"</item>
         <item>"Captured photos are incomplete. Cannot finish the record."</item>

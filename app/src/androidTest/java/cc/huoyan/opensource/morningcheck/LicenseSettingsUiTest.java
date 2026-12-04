@@ -27,6 +27,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 
 import org.json.JSONObject;
 import org.junit.After;
@@ -85,7 +86,11 @@ public final class LicenseSettingsUiTest {
     private final AtomicReference<Throwable> serverFailure = new AtomicReference<>();
     private final CopyOnWriteArrayList<WebSocket> sockets = new CopyOnWriteArrayList<>();
     private final CopyOnWriteArrayList<Long> certificateReads = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<String> heldStatusReplies = new CopyOnWriteArrayList<>();
+    private final AtomicReference<WebSocket> heldStatusSocket = new AtomicReference<>();
+    private volatile boolean holdStatusReads;
     private volatile String activationSerial = "TEST-ONLY-LICENSE-ONE";
+    private volatile String licenseType = "测试授权";
     private MorningApplication app;
     private SharedPreferences device, binding;
     private Map<String, Object> originalDevice, originalBinding;
@@ -183,8 +188,12 @@ public final class LicenseSettingsUiTest {
                                         managementWrites.incrementAndGet();
                                     break;
                             }
-                            socket.send(new JSONObject().put("requestId", request.getString("requestId"))
-                                    .put("code", 0).put("reason", "授权页面隔离夹具").put("data", data).toString());
+                            String reply = new JSONObject().put("requestId", request.getString("requestId"))
+                                    .put("code", 0).put("reason", "授权页面隔离夹具").put("data", data).toString();
+                            if (holdStatusReads && "getStatus".equals(command)) {
+                                heldStatusSocket.set(socket);
+                                heldStatusReplies.add(reply);
+                            } else socket.send(reply);
                         } catch (Throwable error) {
                             serverFailure.set(error);
                         }
@@ -234,6 +243,90 @@ public final class LicenseSettingsUiTest {
         assertNull("夹具协议应正确", serverFailure.get());
     }
 
+
+    @Test
+    public void explicitRefreshReadsTheNewCertificateWithoutActivationOrChangingConnection() throws Exception {
+        launchPage();
+        int before = certificateReads.size();
+        int initializations = initCount.get();
+        String endpointBefore = device.getString(MorningSdkSettings.ENDPOINT_KEY, "");
+        activationSerial = "TEST-ONLY-EXPLICIT-REFRESH";
+        licenseType = "TEST-ONLY-REFRESH-TYPE";
+        onMain(() -> {
+            LicenseSettingsActivity activity = currentLicense();
+            View refresh = activity.findViewById(R.id.settings_authorization_refresh);
+            assertNotNull("设备信息卡底部须提供刷新授权入口", refresh);
+            assertTrue("建链完成后刷新应可用", refresh.isEnabled());
+            assertTrue(refresh.performClick());
+            assertFalse("读取过程中应禁止重复刷新", refresh.isEnabled());
+            refresh.performClick();
+            return null;
+        });
+        await(() -> onMain(() -> app.sdkSession().certificate().optString("activation_serial").equals(activationSerial)
+                        && licenseType.contentEquals(currentLicense().<TextView>findViewById(R.id.settings_license_type).getText())
+                        && currentLicense().findViewById(R.id.settings_authorization_refresh).isEnabled()),
+                "刷新应采用真实新证书并恢复可操作状态");
+        assertTrue("显式刷新必须发出证书读取", certificateReads.size() > before);
+        assertEquals("刷新不能重新初始化或激活设备", initializations, initCount.get());
+        assertEquals("刷新不能变更连接地址", endpointBefore, device.getString(MorningSdkSettings.ENDPOINT_KEY, ""));
+        assertEquals(0, activationWrites.get());
+    }
+
+    @Test
+    public void fourCertificateFieldsKeepCompleteReadOnlyDetailsOnLongPress() {
+        launchPage();
+        onMain(() -> {
+            LicenseSettingsActivity activity = currentLicense();
+            assertEquals(activity.getString(R.string.sdk_authorization_active),
+                    activity.<TextView>findViewById(R.id.settings_license_state).getText().toString());
+            assertEquals(SdkDetailsFormatter.seconds(ACTIVATED),
+                    activity.<TextView>findViewById(R.id.settings_license_activated).getText().toString());
+            assertEquals(SdkDetailsFormatter.seconds(EXPIRES),
+                    activity.<TextView>findViewById(R.id.settings_license_expires).getText().toString());
+            assertEquals(licenseType, activity.<TextView>findViewById(R.id.settings_license_type).getText().toString());
+            assertNull("云端服务移出公共授权页", activity.findViewById(R.id.license_cloud_enabled));
+            assertNull("模型信息移出公共授权页", activity.findViewById(R.id.settings_current_model));
+            assertTrue(activity.findViewById(R.id.settings_license_title).performLongClick());
+            assertNotNull("长按须保留完整原始证书弹窗", activity.formDialog);
+            String detail = activity.formDialog.<TextView>findViewById(R.id.sdk_details_text).getText().toString();
+            assertTrue(detail.contains(activationSerial));
+            assertTrue(detail.contains("test-morning-model"));
+            assertTrue(detail.contains("测试 SDK 版本"));
+            activity.dismissFormDialog();
+            return null;
+        });
+        assertEquals("普通授权读取不应额外查询云端模型", 0, modelQueries.get());
+    }
+
+    @Test
+    public void pausedRefreshReplyDoesNotBlockTheNextForegroundRefresh() {
+        launchPage();
+        holdStatusReads = true;
+        onMain(() -> {
+            assertTrue(currentLicense().findViewById(R.id.settings_authorization_refresh).performClick());
+            return null;
+        });
+        await(() -> !heldStatusReplies.isEmpty(), "夹具须先截住正在执行的状态读取");
+        scenario.moveToState(Lifecycle.State.STARTED);
+        holdStatusReads = false;
+        WebSocket socket = heldStatusSocket.get();
+        assertNotNull(socket);
+        for (String reply : heldStatusReplies) assertTrue(socket.send(reply));
+        heldStatusReplies.clear();
+        instrumentation.waitForIdleSync();
+        scenario.moveToState(Lifecycle.State.RESUMED);
+        await(() -> onMain(() -> currentLicense().findViewById(R.id.settings_authorization_refresh).isEnabled()),
+                "短暂离开前台后刷新入口须恢复可操作");
+        activationSerial = "TEST-ONLY-RESUMED-REFRESH";
+        onMain(() -> {
+            assertTrue(currentLicense().findViewById(R.id.settings_authorization_refresh).performClick());
+            return null;
+        });
+        await(() -> onMain(() -> app.sdkSession().certificate().optString("activation_serial").equals(activationSerial)
+                        && currentLicense().findViewById(R.id.settings_authorization_refresh).isEnabled()),
+                "恢复前台后再次刷新须读取新证书并结束等待");
+        assertEquals("恢复前台不能发起激活", 0, activationWrites.get());
+    }
 
     @Test
     public void regularAndCompactFormsBindAndValidateActivationWithoutWritingToSdk() throws Exception {
@@ -486,7 +579,7 @@ public final class LicenseSettingsUiTest {
         assertEquals("morning-model-1", submittedModel.get());
         assertEquals("Z2FB-W9L7-M78R-586H", submittedActivation.get());
         assertEquals("补码不按激活码重新查模型", 0, inputModelQueries.get());
-        assertEquals("页面重建只能补充授权页的只读模型查询", queriesAfterSelection + 1, modelQueries.get());
+        assertEquals("恢复补码不能追加公共授权页的模型查询", queriesAfterSelection, modelQueries.get());
         assertTrue(activationSocket.get().send(new JSONObject().put("requestId", activationRequestId.get())
                 .put("code", 0).put("reason", "").put("data", new JSONObject()).toString()));
         await(() -> onMain(() -> !app.sdkSession().operation().running
@@ -614,6 +707,8 @@ public final class LicenseSettingsUiTest {
         modelCount = 12;
         launchPage();
         capture("license-overview-130");
+        openActivationInput();
+        capture("activation-code-130");
         submitCode();
         await(() -> onMain(() -> modelDialog(currentLicense()) != null), "列表应显示");
         instrumentation.waitForIdleSync();
@@ -646,10 +741,15 @@ public final class LicenseSettingsUiTest {
             return null;
         });
         awaitEditableDraft();
+        // 使用同一隔离连接与字号留下连接页证据，不保存草稿或发起扫描。
+        try (ActivityScenario<DevicesActivity> connection = ActivityScenario.launch(new Intent(app, DevicesActivity.class))) {
+            instrumentation.waitForIdleSync();
+            capture("sdk-connection-130");
+        }
     }
 
     @Test
-    public void everyScreenAndFontKeepsModelSwitchAndActivationInsideLicensePage() {
+    public void everyScreenAndFontKeepsFourCertificateRowsAndBothActionsInsideLicensePage() {
         onMain(() -> {
             for (int[] window : WINDOWS)
                 for (int font = 0; font < 4; font++) {
@@ -666,29 +766,18 @@ public final class LicenseSettingsUiTest {
                     LayoutInflater inflater = LayoutInflater.from(context);
                     ViewGroup root = (ViewGroup) inflater.inflate(compact
                             ? R.layout.activity_devices_compact : R.layout.activity_devices, null);
-                    ((TextView) root.findViewById(R.id.header_page_title)).setText("授权与密钥");
+                    ((TextView) root.findViewById(R.id.header_page_title)).setText(context.getString(R.string.i18n_a_license_details));
                     FrameLayout body = root.findViewById(R.id.settings_body);
                     int inset = context.getResources().getDimensionPixelSize(R.dimen.dp_12);
                     root.findViewById(R.id.page_content).setPadding(inset, inset, inset, inset);
                     body.setPadding(0, 0, 0, 0);
                     body.setBackground(null);
                     body.addView(inflater.inflate(R.layout.view_license_design, body, false));
-                    ((TextView) root.findViewById(R.id.settings_current_model)).setText("晨检合成包·头部手部检测模型");
-                    ((TextView) root.findViewById(R.id.settings_model_version)).setText("2026.10.21");
-                    ((TextView) root.findViewById(R.id.settings_license_state)).setText("已激活");
-                    ListView fields = root.findViewById(R.id.settings_license_fields);
-                    fields.setAdapter(new android.widget.ArrayAdapter<String>(context, R.layout.item_license_design,
-                            new String[]{"激活时间", "过期时间", "授权版本"}) {
-                        @Override
-                        public View getView(int position, View reusable, ViewGroup parent) {
-                            View row = reusable == null
-                                    ? inflater.inflate(R.layout.item_license_design, parent, false) : reusable;
-                            ((TextView) row.findViewById(R.id.record_detail_field_label)).setText(getItem(position));
-                            ((TextView) row.findViewById(R.id.record_detail_field_value)).setText(
-                                    position == 2 ? "quarterly" : "2026-10-21 13:55");
-                            return row;
-                        }
-                    });
+                    ((TextView) root.findViewById(R.id.settings_license_state)).setText(context.getString(R.string.sdk_authorization_active));
+                    ((TextView) root.findViewById(R.id.settings_license_activated)).setText("2026-10-21 13:55");
+                    ((TextView) root.findViewById(R.id.settings_license_expires)).setText("2027-10-21 13:55");
+                    ((TextView) root.findViewById(R.id.settings_license_type)).setText("quarterly");
+                    ScrollView fields = root.findViewById(R.id.settings_license_fields);
                     float density = context.getResources().getDisplayMetrics().density;
                     int width = Math.round(window[0] * density), height = Math.round(window[1] * density);
                     root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -697,26 +786,34 @@ public final class LicenseSettingsUiTest {
                     assertNoPageScroll(root);
                     assertEquals(label + "：模型切换入口应隐藏", View.GONE,
                             root.findViewById(R.id.settings_switch_model).getVisibility());
-                    for (int id : new int[]{R.id.settings_current_model, R.id.settings_model_version, R.id.settings_activate}) {
+                    assertNull(label + "：公共授权页不再内联模型分组", root.findViewById(R.id.settings_current_model));
+                    assertNull(label + "：云服务只能出现在独立弹窗", root.findViewById(R.id.license_cloud_enabled));
+                    for (int id : new int[]{R.id.settings_activate, R.id.settings_authorization_refresh}) {
                         View view = root.findViewById(id);
-                        assertNotNull(label + "：授权页必须展示模型和操作入口", view);
-                        assertEquals(label + "：模型与操作控件应保持可见", View.VISIBLE, view.getVisibility());
+                        assertNotNull(label + "：授权页必须保留刷新和激活入口", view);
+                        assertEquals(label + "：操作控件应保持可见", View.VISIBLE, view.getVisibility());
                         assertContained(root, view);
                         assertContained(body, view);
                     }
                     Rect activate = boundsInAncestor(root, root.findViewById(R.id.settings_activate));
-                    for (int id : new int[]{R.id.settings_current_model, R.id.settings_model_version})
-                        assertFalse(label + "：模型与切换入口不能覆盖激活按钮",
-                                Rect.intersects(activate, boundsInAncestor(root, root.findViewById(id))));
-                    assertTrue(label + "：授权列表必须保留可见行", fields.getChildCount() > 0);
-                    assertTrue(label + "：授权列表至少容纳一行", fields.getHeight() >= fields.getChildAt(0).getHeight());
-                    for (int id : new int[]{R.id.settings_current_model, R.id.settings_model_version, R.id.settings_activate}) {
+                    assertFalse(label + "：证书滚动区域不能覆盖激活按钮",
+                            Rect.intersects(activate, boundsInAncestor(root, fields)));
+                    ViewGroup rows = (ViewGroup) fields.getChildAt(0);
+                    assertEquals(label + "：证书区域只能保留标题和四项信息", 5, rows.getChildCount());
+                    assertTrue(label + "：证书卡必须保留可见内容", fields.getHeight() > 0);
+                    for (int id : new int[]{R.id.settings_license_state, R.id.settings_license_activated,
+                            R.id.settings_license_expires, R.id.settings_license_type,
+                            R.id.settings_activate, R.id.settings_authorization_refresh}) {
                         TextView text = root.findViewById(id);
                         assertNotNull(label + "：文字必须完成排版", text.getLayout());
                         int available = text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom();
-                        assertTrue(label + "：模型信息和按钮文字不能被截断", text.getLayout().getHeight() <= available + 1);
+                        assertTrue(label + "：授权信息和按钮文字不能被截断", text.getLayout().getHeight() <= available + 1);
                         assertContained((ViewGroup) text.getParent(), text);
                     }
+                    for (int id : new int[]{R.id.settings_license_state, R.id.settings_license_activated,
+                            R.id.settings_license_expires, R.id.settings_license_type})
+                        assertEquals(label + "：授权数值宽度须与收菜基准一致",
+                                context.getResources().getDimensionPixelSize(R.dimen.dp_150), root.findViewById(id).getWidth());
                 }
             return null;
         });
@@ -774,10 +871,14 @@ public final class LicenseSettingsUiTest {
     }
 
     private void capture(String name) throws Exception {
+        onMain(() -> {
+            if (ToastEx.toast != null) ToastEx.toast.cancel();
+            return null;
+        });
         instrumentation.waitForIdleSync();
         // 等 SurfaceFlinger 提交布局后的画面，避免截图仍是滚动前一帧。
         SystemClock.sleep(250);
-        java.io.File directory = new java.io.File(app.getExternalFilesDir(null), "model-selection-qa");
+        java.io.File directory = new java.io.File(app.getFilesDir(), "model-selection-qa");
         assertTrue(directory.isDirectory() || directory.mkdirs());
         android.graphics.Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(directory, name + ".png"))) {
@@ -788,7 +889,7 @@ public final class LicenseSettingsUiTest {
     }
 
     private JSONObject certificateFixture() throws Exception {
-        return new JSONObject().put("activation_serial", activationSerial).put("license_type", "测试授权")
+        return new JSONObject().put("activation_serial", activationSerial).put("license_type", licenseType)
                 .put("model_code", "test-morning-model").put("model_channel", "测试通道")
                 .put("activated_at", ACTIVATED).put("issued_at", ISSUED)
                 .put("has_renewed_at", true).put("renewed_at", RENEWED)
@@ -809,16 +910,6 @@ public final class LicenseSettingsUiTest {
         }
         instrumentation.waitForIdleSync();
         SystemClock.sleep(300);
-    }
-
-    private String fieldText(LicenseSettingsActivity activity) {
-        if (activity == null) return "";
-        ListView fields = activity.findViewById(R.id.settings_license_fields);
-        if (fields == null || fields.getAdapter() == null) return "";
-        StringBuilder text = new StringBuilder();
-        for (int index = 0; index < fields.getAdapter().getCount(); index++)
-            text.append(fields.getAdapter().getItem(index)).append('\n');
-        return text.toString();
     }
 
     private static String visibleText(View view) {
@@ -842,7 +933,9 @@ public final class LicenseSettingsUiTest {
     }
 
     private static void assertNoPageScroll(View view) {
-        assertFalse("授权页只允许详情列表内部滚动", view instanceof ScrollView);
+        if (view instanceof ScrollView)
+            assertTrue("只允许设备或证书卡内部滚动，不能让整页滚动带走操作按钮",
+                    view.getId() == R.id.settings_license_device_fields || view.getId() == R.id.settings_license_fields);
         if (view instanceof ViewGroup)
             for (int index = 0; index < ((ViewGroup) view).getChildCount(); index++)
                 assertNoPageScroll(((ViewGroup) view).getChildAt(index));

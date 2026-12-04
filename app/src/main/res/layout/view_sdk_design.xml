@@ -17,20 +17,20 @@
 
         <TextView
             android:id="@+id/settings_sdk_local"
-            style="@style/PenSegment"
+            style="@style/McSdkTab"
             android:layout_width="@dimen/dp_80"
             android:text="@string/ui_view_sdk_design_settings_sdk_local_text" />
 
         <TextView
             android:id="@+id/settings_sdk_lan"
-            style="@style/PenSegment"
+            style="@style/McSdkTab"
             android:layout_width="@dimen/dp_80"
             android:text="@string/ui_view_sdk_design_settings_sdk_lan_text" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/settings_sdk_local_panel"
-        style="@style/PenPanel"
+        style="@style/McSdkConnectionPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_16"
@@ -39,27 +39,29 @@
 
         <TextView
             android:id="@+id/settings_sdk_transport"
-            style="@style/PenTitle"
+            style="@style/McSdkTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ui_view_sdk_design_settings_sdk_transport_text" />
 
         <TextView
             android:id="@+id/settings_connection"
-            style="@style/PenText"
+            android:layout_marginTop="@dimen/dp_6"
+            style="@style/McSdkText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
         <TextView
             android:id="@+id/settings_sdk_mode_hint"
-            style="@style/PenCaption"
+            android:layout_marginTop="@dimen/dp_6"
+            style="@style/McSdkCaption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ui_view_sdk_design_settings_sdk_mode_hint_text" />
 
         <TextView
             android:id="@+id/settings_open_sdk"
-            style="@style/McDetailSettingOption"
+            style="@style/McSdkAction"
             android:layout_width="wrap_content"
             android:layout_marginTop="@dimen/dp_8"
             android:text="@string/ui_view_sdk_design_settings_open_sdk_text"

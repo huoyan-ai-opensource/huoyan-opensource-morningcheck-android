@@ -2,7 +2,7 @@
 <resources>
     <string name="client_install_guide_title">Get Morning Check client</string>
     <string name="client_install_guide_message">Download the latest stable Morning Check client and follow the installer.</string>
-    <string name="client_install_download">Download &amp; install</string>
+    <string name="client_install_download">Download and install</string>
     <string name="client_install_continue">Continue client install</string>
     <string name="client_install_pending">Client downloaded. Continue installation.</string>
     <string name="client_install_downloading">Downloading Morning Check client…</string>

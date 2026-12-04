@@ -3,4 +3,6 @@
     <!-- 直接复用收菜同限定符尺寸，保留原始尺寸表。 -->
     <dimen name="dp_14_5">26.6639dp</dimen>
     <dimen name="sp_13_5">24.825sp</dimen>
+    <dimen name="dp_17_5">32.1806dp</dimen>
+    <dimen name="sp_10_5">19.3083sp</dimen>
 </resources>

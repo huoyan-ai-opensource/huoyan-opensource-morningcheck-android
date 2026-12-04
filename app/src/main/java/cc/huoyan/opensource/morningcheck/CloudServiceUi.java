@@ -3,7 +3,6 @@ package cc.huoyan.opensource.morningcheck;
 import static cc.huoyan.opensource.morningcheck.data.Jsons.obj;
 
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Switch;
 import android.widget.TextView;
 
@@ -14,35 +13,87 @@ import java.lang.ref.WeakReference;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSession;
 
 /**
- * 首页与授权页共享实际云托管状态；写操作由进程会话持有，重建不重复提交。
+ * 云服务只在独立设置弹窗中读取与操作；写操作由进程会话持有，重建不重复提交。
  */
 final class CloudServiceUi {
     private final BaseMorningActivity activity;
     private final MorningSdkSession session;
     private long queriedGeneration = -1;
-    private AlertDialog progress, confirmation;
+    private AlertDialog controls, confirmation;
+    private final LoadingDialog progress;
     private boolean renderingToggle;
+    private boolean reading;
+    private long readRequest;
 
     CloudServiceUi(BaseMorningActivity activity) {
         this.activity = activity;
         session = activity.sdkSession;
+        progress = new LoadingDialog(activity);
     }
 
     void bind() {
         View badge = activity.findViewById(R.id.home_cloud_pending);
-        if (badge != null) badge.setOnClickListener(v -> activity.navigate("settings", 3));
-        Switch toggle = activity.findViewById(R.id.license_cloud_enabled);
-        if (toggle != null) toggle.setOnCheckedChangeListener((button, checked) -> {
+        if (badge != null)
+            badge.setOnClickListener(badge.getVisibility() == View.VISIBLE ? v -> open() : null);
+        View entry = activity.findViewById(R.id.settings_cloud_service);
+        if (entry != null) entry.setOnClickListener(v -> open());
+        refresh();
+    }
+
+    boolean isShowing() {
+        return controls != null && controls.isShowing();
+    }
+
+    void open() {
+        if (!active(activity) || isShowing()) return;
+        View body = activity.getLayoutInflater().inflate(R.layout.dialog_cloud_service, null);
+        AlertDialog shown = new ProjectDialog.Builder(activity)
+                .setTitle(R.string.i18n_a_cloud_service).setView(body)
+                .setNegativeButton(R.string.i18n_a_close, null)
+                .setPositiveButton(R.string.sdk_cloud_service_refresh, null).create();
+        controls = shown;
+        body.<Switch>findViewById(R.id.license_cloud_enabled).setOnCheckedChangeListener((button, checked) -> {
             if (renderingToggle) return;
             refresh();
             confirm(checked);
         });
-        View retry = activity.findViewById(R.id.license_cloud_state);
-        if (retry != null) retry.setOnClickListener(v -> {
-            queriedGeneration = -1;
-            refresh();
+        shown.setOnDismissListener(dialog -> {
+            if (controls != shown) return;
+            controls = null;
+            readRequest++;
+            reading = false;
+            progress.dismiss();
         });
+        ImmersiveUi.show(shown);
+        shown.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> requestStatus());
         refresh();
+        requestStatus();
+    }
+
+    private void requestStatus() {
+        if (!active(activity) || !isShowing() || reading || session.operation().running) return;
+        if (!activity.sdk.isConnected()) {
+            activity.notice(activity.getString(R.string.i18n_a_disconnected));
+            return;
+        }
+        reading = true;
+        long request = ++readRequest;
+        queriedGeneration = session.generation();
+        long connection = queriedGeneration;
+        progress.show(activity.getString(R.string.sdk_cloud_service_reading));
+        refresh();
+        session.read("getCloudStatus", (code, message, data) -> activity.main.post(() -> {
+            if (!active(activity) || !isShowing() || request != readRequest
+                    || connection != session.generation()) return;
+            reading = false;
+            progress.dismiss();
+            refresh();
+            if (code == 0 && session.cloudStatus().opt("enabled") instanceof Boolean)
+                activity.toast(activity.getString(R.string.sdk_cloud_service_refreshed));
+            else if (code == 0)
+                activity.notice(activity.getString(R.string.sdk_cloud_service_status_unavailable));
+            else if (!activity.guideSdkPermissions(code, message)) activity.notice(message);
+        }));
     }
 
     void refresh() {
@@ -53,6 +104,10 @@ final class CloudServiceUi {
         Object value = session.cloudStatus().opt("enabled");
         boolean known = connected && value instanceof Boolean;
         boolean enabled = known && Boolean.TRUE.equals(value);
+        if (reading && queriedGeneration != session.generation()) {
+            readRequest++;
+            reading = false;
+        }
         TextView badge = activity.findViewById(R.id.home_cloud_pending);
         if (badge != null) {
             badge.setText((enabled ? "● " : "○ ") + activity.getString(R.string.i18n_a_cloud_service));
@@ -61,22 +116,25 @@ final class CloudServiceUi {
                     known ? enabled ? activity.getString(R.string.i18n_a_on) : activity.getString(R.string.i18n_a_off)
                             : activity.getString(R.string.i18n_a_unknown)));
         }
-        Switch toggle = activity.findViewById(R.id.license_cloud_enabled);
+        TextView entryState = activity.findViewById(R.id.settings_cloud_service_value);
+        if (entryState != null)
+            entryState.setText(known ? enabled ? activity.getString(R.string.i18n_a_on)
+                    : activity.getString(R.string.i18n_a_off) : activity.getString(R.string.i18n_a_unknown));
+        Switch toggle = controls == null ? null : controls.findViewById(R.id.license_cloud_enabled);
         if (toggle != null) {
             renderingToggle = true;
             toggle.setChecked(enabled);
             renderingToggle = false;
-            toggle.setEnabled(known && !operation.running);
+            toggle.setEnabled(known && !operation.running && !reading);
         }
-        TextView state = activity.findViewById(R.id.license_cloud_state);
+        TextView state = controls == null ? null : controls.findViewById(R.id.license_cloud_state);
         if (state != null)
             state.setText(known ? enabled ? activity.getString(R.string.i18n_a_on) : activity.getString(R.string.i18n_a_off)
-                    : connected ? activity.getString(R.string.i18n_a_tap_to_check) : activity.getString(R.string.i18n_a_disconnected));
-        if (writing && toggle != null) showProgress(operation.label);
-        else dismissProgress();
-        if (connected && !writing && queriedGeneration != session.generation()) {
-            queriedGeneration = session.generation();
-            session.read("getCloudStatus", null);
+                    : connected ? activity.getString(R.string.i18n_a_unknown) : activity.getString(R.string.i18n_a_disconnected));
+        if (controls != null) {
+            controls.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(connected && !operation.running && !reading);
+            if (writing) showProgress(operation.label);
+            else if (!reading) progress.dismiss();
         }
     }
 
@@ -85,10 +143,17 @@ final class CloudServiceUi {
         if (!(current instanceof Boolean) || enabled == (Boolean) current || session.operation().running)
             return;
         if (confirmation != null) confirmation.dismiss();
+        long connection = session.generation();
         String action = enabled ? activity.getString(R.string.i18n_a_enable_cloud_service) : activity.getString(R.string.i18n_a_disable_cloud_service);
         confirmation = DesignConfirmationDialog.create(activity, activity.getString(R.string.i18n_a_question, action),
                 enabled ? activity.getString(R.string.i18n_a_enable_the_cloud_service_for_this_sdk) : activity.getString(R.string.i18n_a_disable_the_cloud_service_for_this_sdk), action,
-                (dialog, which) -> submit(enabled));
+                (dialog, which) -> {
+                    if (connection != session.generation()) {
+                        activity.notice(activity.getString(R.string.sdk_cloud_service_connection_changed));
+                        return;
+                    }
+                    submit(enabled);
+                });
         ImmersiveUi.show(confirmation);
     }
 
@@ -110,25 +175,7 @@ final class CloudServiceUi {
     }
 
     private void showProgress(String label) {
-        if (progress != null) return;
-        View body = activity.getLayoutInflater().inflate(R.layout.dialog_design_loading, null);
-        ((TextView) body.findViewById(R.id.loading_message)).setText(activity.getString(R.string.i18n_a_operation_progress, UiMessages.text(activity, label)));
-        body.findViewById(R.id.loading_cancel).setVisibility(View.GONE);
-        progress = new AlertDialog.Builder(activity).create();
-        progress.setView(body, 0, 0, 0, 0);
-        progress.setCancelable(false);
-        ImmersiveUi.show(progress);
-        progress.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        progress.getWindow().setLayout(Math.min(activity.getWindow().getDecorView().getWidth()
-                        - activity.getResources().getDimensionPixelSize(R.dimen.dp_24),
-                activity.getResources().getDimensionPixelSize(R.dimen.dp_239)), ViewGroup.LayoutParams.WRAP_CONTENT);
-    }
-
-    private void dismissProgress() {
-        if (progress != null) {
-            progress.dismiss();
-            progress = null;
-        }
+        progress.show(activity.getString(R.string.i18n_a_operation_progress, UiMessages.text(activity, label)));
     }
 
     private static boolean active(BaseMorningActivity page) {
@@ -136,7 +183,13 @@ final class CloudServiceUi {
     }
 
     void stop() {
-        dismissProgress();
+        readRequest++;
+        reading = false;
+        progress.dismiss();
+        if (controls != null) {
+            controls.dismiss();
+            controls = null;
+        }
         if (confirmation != null) {
             confirmation.dismiss();
             confirmation = null;

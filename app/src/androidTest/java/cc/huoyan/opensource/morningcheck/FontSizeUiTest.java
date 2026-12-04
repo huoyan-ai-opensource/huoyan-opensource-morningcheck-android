@@ -812,7 +812,7 @@ public final class FontSizeUiTest {
             if (home) {
                 TextView place = root.findViewById(R.id.header_shop);
                 place.setVisibility(View.VISIBLE);
-                place.setText("未设置场所");
+                place.setText(context.getString(R.string.i18n_a_no_workplace_set));
                 assertHomePlace(root, "");
             } else assertHiddenShopViews(root);
             TextView backLabel = root.findViewById(R.id.header_back_label);
@@ -829,7 +829,7 @@ public final class FontSizeUiTest {
             backLabel.setVisibility(home ? View.GONE : View.VISIBLE);
             TextView about = (TextView) required(root, "home_settings");
             about.setVisibility(home ? View.VISIBLE : View.GONE);
-            about.setText("关于设备");
+            about.setText(context.getString(R.string.mc_home_design_about));
             required(root, "header_workspace").setVisibility(context.getResources().getBoolean(R.bool.mc_wide)
                     && !phone ? View.VISIBLE : View.GONE);
             title.setVisibility(home ? View.GONE : View.VISIBLE);
@@ -841,10 +841,13 @@ public final class FontSizeUiTest {
         prepareHeader(root, layout, context);
         prepareValues(root);
         if (layout == R.layout.activity_home_design) {
-            ((TextView) required(root, "home_hero_detail")).setText("身份识别 · 体温 · 头部 · 手部");
-            ((TextView) required(root, "home_start")).setText("→  进入晨检");
-            ((TextView) required(root, "home_status_badge")).setText("客户端 v0.1.0\nSDK 0.1.1");
-            ((TextView) required(root, "home_status_message")).setText("设备运行正常");
+            ((TextView) required(root, "home_hero_detail")).setText(context.getString(R.string.i18n_a_identity_temperature_head_hands));
+            ((TextView) required(root, "home_start")).setText(context.getString(R.string.i18n_a_start_check));
+            ((TextView) required(root, "home_status_badge")).setText(context.getString(R.string.i18n_a_app_sdk_version,
+                    BuildConfig.VERSION_NAME, "FONT-TEST"));
+            ((TextView) required(root, "home_status_message")).setText(context.getString(R.string.i18n_a_device_connection,
+                    "FONT-TEST-SN", context.getString(MorningSdkSettings.transportIndex(device) == 2
+                            ? R.string.i18n_a_lan : R.string.i18n_a_local)));
             int iconDp = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
                     && context.getResources().getConfiguration().screenWidthDp < 1100 ? 24 : 28;
             for (int id : new int[]{R.id.home_staff, R.id.home_records, R.id.home_connection,
@@ -885,7 +888,8 @@ public final class FontSizeUiTest {
         TextView place = root.findViewById(R.id.header_shop);
         assertNotNull("首页应展示场所名称", place);
         assertEquals("首页场所名称应可见", View.VISIBLE, place.getVisibility());
-        assertEquals("首页采用当前场所名称，未配置时显示占位", name.isEmpty() ? "未设置场所" : name,
+        assertEquals("首页采用当前场所名称，未配置时显示占位", name.isEmpty()
+                        ? root.getContext().getString(R.string.i18n_a_no_workplace_set) : name,
                 place.getText().toString());
         assertFalse("场所名称展示不应保留旧扫码导航监听", place.hasOnClickListeners());
         assertFalse("场所名称展示不能触发旧扫码导航", place.performClick());

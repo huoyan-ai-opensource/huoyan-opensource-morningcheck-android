@@ -91,6 +91,12 @@ public final class UiMessages {
                 throw new IllegalStateException("文案翻译数量不一致");
             for (int index = 0; index < sources.length; index++)
                 exact.put(sources[index], values[index]);
+            String[] completionSources = resources.getStringArray(R.array.ui_translation_completion_sources);
+            String[] completionValues = resources.getStringArray(R.array.ui_translation_completion_values);
+            if (completionSources.length != completionValues.length)
+                throw new IllegalStateException("补充文案翻译数量不一致");
+            for (int index = 0; index < completionSources.length; index++)
+                exact.put(completionSources[index], completionValues[index]);
             String[] templates = resources.getStringArray(R.array.ui_message_template_sources);
             String[] translated = resources.getStringArray(R.array.ui_message_template_values);
             if (templates.length != translated.length)

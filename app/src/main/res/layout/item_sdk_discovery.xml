@@ -9,14 +9,14 @@
 
     <TextView
         android:id="@+id/discovery_address"
-        style="@style/PenText"
+        style="@style/McSdkText"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_weight="1" />
 
     <TextView
         android:id="@+id/discovery_selected"
-        style="@style/PenCaption"
+        style="@style/McSdkCaption"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content" />
 </LinearLayout>

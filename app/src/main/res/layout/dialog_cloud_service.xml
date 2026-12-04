@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/dp_26"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/license_cloud_state"
+        style="@style/McSdkText"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/i18n_a_unknown" />
+
+    <cc.huoyan.opensource.morningcheck.LandscapeSwitch
+        android:id="@+id/license_cloud_enabled"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_8"
+        android:contentDescription="@string/i18n_a_cloud_service"
+        android:showText="false"
+        android:splitTrack="false"
+        android:switchMinWidth="@dimen/dp_52"
+        android:thumb="@drawable/land_switch_thumb"
+        android:thumbTint="@null"
+        android:track="@drawable/land_switch_track"
+        android:trackTint="@null" />
+</LinearLayout>

@@ -1,25 +1,19 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_enabled="false">
         <shape>
-            <solid android:color="#DDDDF7" />
+            <solid android:color="#DEDEF9" />
             <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape>
-            <solid android:color="#3231CA" />
-            <corners android:radius="@dimen/mc_corner_control" />
-        </shape>
-    </item>
-    <item android:state_focused="true">
-        <shape>
-            <solid android:color="#3938D8" />
+            <solid android:color="#302FC7" />
             <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
     <item>
         <shape>
-            <solid android:color="@color/mc_blue" />
+            <solid android:color="#3F3EED" />
             <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>

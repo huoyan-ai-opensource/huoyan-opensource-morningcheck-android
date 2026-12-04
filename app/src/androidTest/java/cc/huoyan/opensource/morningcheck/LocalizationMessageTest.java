@@ -115,6 +115,30 @@ public final class LocalizationMessageTest {
     }
 
     @Test
+    public void voiceAndSdkPermissionFailuresTranslateOnlyAtTheirExactDisplayBoundary() {
+        Context english = context(Locale.ENGLISH);
+        Context chinese = context(Locale.SIMPLIFIED_CHINESE);
+        String[] failures = {
+                "当前语言的语音不可用，请检查系统语音引擎及对应语音包",
+                "系统语音引擎未接受本次晨检提示",
+                "SDK 壳必需权限未齐备，请先调用 init 并完成悬浮窗和安装应用授权",
+                "请先授予 SDK 壳悬浮窗和安装应用权限；全部授权后将继续本次初始化"
+        };
+        for (String original : failures) {
+            String displayed = UiMessages.text(english, original);
+            assertEnglish(displayed);
+            assertNotEquals("已知故障不能原样漏出中文", original, displayed);
+            assertEquals("中文页面仍保留原始故障说明", original, UiMessages.text(chinese, original));
+            assertEquals("同一故障连续出现时应命中同一展示字典", displayed, UiMessages.text(english, original));
+            String userNote = "员工备注：" + original;
+            assertEquals("包含相同片段的用户备注不能被局部改写", userNote, UiMessages.text(english, userNote));
+        }
+        String permissionHelp = english.getString(R.string.sdk_permissions_remote);
+        assertEnglish(permissionHelp);
+        assertTrue("远端授权指引应使用统一品牌", permissionHelp.contains("FireEyes"));
+    }
+
+    @Test
     public void systemLanguagePreferencesKeepResourcesAndPromptsInTheSameLanguage() {
         Assume.assumeTrue(Build.VERSION.SDK_INT >= 24);
         Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();

@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
+import cc.huoyan.opensource.morningcheck.sdk.MorningSdkState;
 
 /**
  * 验证语言资源、实际绑定与关键操作的排版，不访问业务云或操作真实硬件。
@@ -69,7 +70,9 @@ public final class LocalizationUiTest {
             Context english = context(Locale.ENGLISH, 1280, 800);
             for (int resource : new int[]{R.layout.activity_home_design, R.layout.activity_check_design_ready,
                     R.layout.activity_check_design_active, R.layout.dialog_project_alert,
-                    R.layout.dialog_record_date_design, R.layout.dialog_security_password}) {
+                    R.layout.dialog_record_date_design, R.layout.dialog_security_password,
+                    R.layout.view_sdk_design, R.layout.view_license_design,
+                    R.layout.dialog_cloud_service, R.layout.view_system_cloud_service_entry}) {
                 View root = LayoutInflater.from(english).inflate(resource, null);
                 assertEnglishText(root, english.getResources().getResourceEntryName(resource));
             }
@@ -144,6 +147,67 @@ public final class LocalizationUiTest {
                 }
             }
         });
+    }
+
+    @Test
+    public void englishHomeDynamicBindingsStayLocalizedWithoutTranslatingWorkplaceNames() throws Exception {
+        MorningApplication app = (MorningApplication) instrumentation.getTargetContext().getApplicationContext();
+        Assume.assumeTrue("真实首页验证在系统英文环境执行",
+                UiMessages.isEnglish(app));
+        SharedPreferences preferences = app.getSharedPreferences("device", Context.MODE_PRIVATE);
+        Map<String, Object> original = snapshot(preferences);
+        instrumentation.runOnMainSync(() -> app.sdkSession().disconnect());
+        // 独立回环地址不会联系真实 SDK，也不会弹出本机缺壳安装引导。
+        assertTrue(preferences.edit().putString(MorningSdkSettings.TRANSPORT_KEY, "ws")
+                .putString(MorningSdkSettings.ENDPOINT_KEY, "ws://127.0.0.2:9/sdk")
+                .putString("cloud_url", "").putString("cloud_token", "")
+                .putString("shop_name", "").putBoolean("voice", false).commit());
+        try (ActivityScenario<HomeActivity> scenario = ActivityScenario.launch(new Intent(app, HomeActivity.class)
+                .putExtra(HomeActivity.EXTRA_SKIP_AUTO_CHECK, true))) {
+            await(() -> {
+                AtomicReference<Boolean> ready = new AtomicReference<>(false);
+                scenario.onActivity(activity -> ready.set(activity.findViewById(R.id.home_start) != null
+                        && activity.findViewById(R.id.home_status_badge).isLaidOut()));
+                return ready.get();
+            });
+            java.lang.reflect.Method renderStatus = HomeActivity.class.getDeclaredMethod("showHomeStatus",
+                    MorningSdkState.class, boolean.class);
+            renderStatus.setAccessible(true);
+            for (String phase : new String[]{"NOT_ACTIVATED", "INITIALIZING", "READY"}) {
+                MorningSdkState state = MorningSdkState.from(true, new JSONObject().put("sdk_state", phase)
+                        .put("certificate_valid", true).put("model_ready", true), null);
+                scenario.onActivity(activity -> {
+                    try {
+                        renderStatus.invoke(activity, state, false);
+                    } catch (ReflectiveOperationException failure) {
+                        throw new AssertionError("不能绑定真实首页状态", failure);
+                    }
+                    assertNoHan("首页动态入口 " + phase, ((TextView) activity.findViewById(R.id.home_start)).getText());
+                    assertNoHan("首页动态业务说明 " + phase,
+                            ((TextView) activity.findViewById(R.id.home_hero_detail)).getText());
+                    TextView version = activity.findViewById(R.id.home_status_badge);
+                    assertNoHan("首页客户端与 SDK 版本 " + phase, version.getText());
+                    assertTrue("真实绑定应显示构建版本，不能显示截图夹具中的旧版本",
+                            version.getText().toString().contains(BuildConfig.VERSION_NAME));
+                });
+            }
+            scenario.onActivity(activity -> {
+                activity.updateHeaderShop();
+                assertNoHan("未设置场所的系统占位", ((TextView) activity.findViewById(R.id.header_shop)).getText());
+                assertNoHan("首页关于设备", ((TextView) activity.findViewById(R.id.home_settings)).getText());
+                CharSequence launcherName = activity.getApplicationInfo().loadLabel(activity.getPackageManager());
+                assertTrue("系统读取的英文安装名应与页面统一品牌", launcherName.toString().startsWith("FireEyes "));
+                assertTrue("安装名应随当前 App 版本生成", launcherName.toString().contains(BuildConfig.VERSION_NAME));
+                String workplace = "正常餐饮有限公司 · 第一食堂";
+                assertTrue(preferences.edit().putString("shop_name", workplace).commit());
+                activity.updateHeaderShop();
+                assertEquals("真实场所名称应原样显示", workplace,
+                        ((TextView) activity.findViewById(R.id.header_shop)).getText().toString());
+            });
+        } finally {
+            instrumentation.runOnMainSync(() -> app.sdkSession().disconnect());
+            restore(preferences, original);
+        }
     }
 
     @Test

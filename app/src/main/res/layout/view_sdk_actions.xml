@@ -3,26 +3,28 @@
     android:id="@+id/settings_sdk_actions"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:baselineAligned="false"
     android:background="@color/mc_white"
     android:gravity="center_vertical"
-    android:minHeight="@dimen/dp_42"
+    android:minHeight="@dimen/dp_40"
     android:paddingStart="@dimen/dp_16"
-    android:paddingTop="@dimen/dp_6"
+    android:paddingTop="@dimen/dp_7"
     android:paddingEnd="@dimen/dp_16"
-    android:paddingBottom="@dimen/dp_6">
+    android:paddingBottom="@dimen/dp_7">
 
     <TextView
         android:id="@+id/settings_sdk_test"
-        style="@style/PenButton"
+        style="@style/McSdkAction"
         android:layout_width="@dimen/dp_0"
         android:layout_weight="1"
         android:text="@string/ui_view_sdk_actions_settings_sdk_test_text" />
 
     <TextView
         android:id="@+id/settings_sdk_discover"
-        style="@style/PenButton"
+        style="@style/McSdkAction"
         android:layout_width="@dimen/dp_0"
-        android:layout_marginStart="@dimen/dp_8"
+        android:layout_marginStart="@dimen/dp_6"
         android:layout_weight="1"
         android:text="@string/ui_view_sdk_actions_settings_sdk_discover_text" />
 
@@ -32,7 +34,7 @@
 
     <TextView
         android:id="@+id/settings_connect"
-        style="@style/PenPrimary"
+        style="@style/McSdkActionPrimary"
         android:layout_width="@dimen/dp_0"
         android:layout_weight="1"
         android:text="@string/ui_view_sdk_actions_settings_connect_text" />

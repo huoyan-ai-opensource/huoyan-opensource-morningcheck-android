@@ -13,7 +13,7 @@
     <string name="i18n_a_select_another_model_to_switch">Select another model to switch</string>
     <string name="i18n_a_select_a_morning_check_model">Select a morning check model</string>
     <string name="i18n_a_operation_failed_try_again">Operation failed. Try again.</string>
-    <string name="i18n_a_ok">OK</string>
+    <string name="i18n_a_ok">Got it</string>
     <string name="i18n_a_invalid_address">Invalid address</string>
     <string name="i18n_a_enter_a_positive_whole_number">Enter a positive whole number</string>
     <string name="i18n_a_valid_range_36_1_43_c">Valid range: 36.1–43°C</string>
@@ -22,7 +22,7 @@
     <string name="i18n_a_cancel">Cancel</string>
     <string name="i18n_a_save">Save</string>
     <string name="i18n_a_check_result">Check result</string>
-    <string name="i18n_a_staff">Staff</string>
+    <string name="i18n_a_staff">Staff management</string>
     <string name="i18n_a_edit_staff">Edit staff</string>
     <string name="i18n_a_departments">Departments</string>
     <string name="i18n_a_captured_photos">Captured photos</string>
@@ -31,8 +31,8 @@
     <string name="i18n_a_record_details">Record details</string>
     <string name="i18n_a_device_sdk">Device &amp; SDK</string>
     <string name="i18n_a_sdk_disconnected">SDK disconnected</string>
-    <string name="i18n_a_enter_an_http_or_https_address">Enter an http:// or https:// address</string>
-    <string name="i18n_a_configuration_saved">Configuration saved</string>
+    <string name="i18n_a_enter_an_http_or_https_address">Enter an http:// or https:// URL</string>
+    <string name="i18n_a_configuration_saved">Settings saved</string>
     <string name="i18n_a_business_cloud_url">Business cloud URL</string>
     <string name="i18n_a_drag_the_corners_to_adjust_the_capture_area">Drag the corners to adjust the capture area</string>
     <string name="i18n_a_camera_permission_is_denied_allow_it_in_system_app_settings">Camera permission is denied. Allow it in system app settings.</string>
@@ -41,7 +41,7 @@
     <string name="i18n_a_select_resolution">Select resolution</string>
     <string name="i18n_a_changes_are_applied_and_saved_immediately">Changes are applied and saved immediately</string>
     <string name="i18n_a_select_camera">Select camera</string>
-    <string name="i18n_a_loading_staff">Loading staff…</string>
+    <string name="i18n_a_loading_staff">Loading staff profile…</string>
     <string name="i18n_a_saving_check_record">Saving check record…</string>
     <string name="i18n_a_add_staff_and_enroll_their_faces_before_starting_a_check">Add staff and enroll their faces before starting a check.</string>
     <string name="i18n_a_the_morning_check_sdk_is_not_ready_connect_activate_and_initialize_it_in_de">The morning check SDK is not ready. Connect, activate and initialize it in device settings.</string>
@@ -70,7 +70,7 @@
     <string name="i18n_a_check_paused">Check paused</string>
     <string name="i18n_a_device_ready">Device ready</string>
     <string name="i18n_a_waiting_for_device">Waiting for device</string>
-    <string name="i18n_a_prepare_for_check">Prepare for check</string>
+    <string name="i18n_a_prepare_for_check">Ready for check</string>
     <string name="i18n_a_multiple_people_detected">Multiple people detected</string>
     <string name="i18n_a_please_step_into_view">Please step into view</string>
     <string name="i18n_a_no_staff_match">No staff match</string>
@@ -82,9 +82,9 @@
     <string name="i18n_a_check_record_not_saved">Check record not saved</string>
     <string name="i18n_a_check_again">Check again</string>
     <string name="i18n_a_retry_save">Retry save</string>
-    <string name="i18n_a_please_select">Please select</string>
-    <string name="i18n_a_tap_an_option_to_select">Tap an option to select</string>
-    <string name="i18n_a_cloud_service">Cloud service</string>
+    <string name="i18n_a_please_select">Select</string>
+    <string name="i18n_a_tap_an_option_to_select">Closes after selection</string>
+    <string name="i18n_a_cloud_service">Cloud services</string>
     <string name="i18n_a_on">On</string>
     <string name="i18n_a_off">Off</string>
     <string name="i18n_a_unknown">Unknown</string>
@@ -101,7 +101,7 @@
     <string name="i18n_a_select_department">Select department</string>
     <string name="i18n_a_tap_to_retry">Tap to retry</string>
     <string name="i18n_a_delete_department">Delete department?</string>
-    <string name="i18n_a_delete">Delete</string>
+    <string name="i18n_a_delete">Confirm deletion</string>
     <string name="i18n_a_deleting_department">Deleting department…</string>
     <string name="i18n_a_department_deleted">Department deleted</string>
     <string name="i18n_a_view_staff">View staff</string>
@@ -126,7 +126,7 @@
     <string name="i18n_a_no_face_enrolled">\u0020· No face enrolled</string>
     <string name="i18n_a_page_paused_face_enrollment_was_not_sent_capture_again">Page paused. Face enrollment was not sent. Capture again.</string>
     <string name="i18n_a_all_staff_shown">All staff shown</string>
-    <string name="i18n_a_scroll_for_more_staff">Scroll for more staff</string>
+    <string name="i18n_a_scroll_for_more_staff">Swipe up to load more staff</string>
     <string name="i18n_a_enrolled">Enrolled</string>
     <string name="i18n_a_not_enrolled">Not enrolled</string>
     <string name="i18n_a_checking_face_samples_on_this_device">Checking face samples on this device…</string>
@@ -218,7 +218,7 @@
     <string name="i18n_a_year">%1$d</string>
     <string name="i18n_a_home_stats">Not checked: %1$d\nChecked: %2$d\nNormal: %3$d\nAbnormal: %4$d</string>
     <string name="i18n_a_home_stats_failed">Could not load check totals: %1$s</string>
-    <string name="i18n_a_app_sdk_version">App v%1$s\nSDK %2$s</string>
+    <string name="i18n_a_app_sdk_version">Client v%1$s\nSDK %2$s</string>
     <string name="i18n_a_device_connection">SN %1$s\nSDK connection  %2$s</string>
     <string name="i18n_a_license_fields">Activated: %1$s\nExpires: %2$s\nLicense type: %3$s</string>
     <string name="i18n_a_question">%1$s?</string>

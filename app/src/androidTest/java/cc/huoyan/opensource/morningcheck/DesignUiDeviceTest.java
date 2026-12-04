@@ -816,6 +816,7 @@ public final class DesignUiDeviceTest {
     public void cloudSwitchWaitsForConfirmedStateAndDoesNotRepeatAfterRecreation() throws Exception {
         java.util.concurrent.atomic.AtomicBoolean enabled = new java.util.concurrent.atomic.AtomicBoolean(false);
         java.util.concurrent.atomic.AtomicInteger writes = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger reads = new java.util.concurrent.atomic.AtomicInteger();
         AtomicReference<JSONObject> pending = new AtomicReference<>();
         AtomicReference<okhttp3.WebSocket> socket = new AtomicReference<>();
         endpoint.setDispatcher(new Dispatcher() {
@@ -828,13 +829,15 @@ public final class DesignUiDeviceTest {
                             JSONObject query = new JSONObject(text), data = new JSONObject();
                             String command = query.getString("cmd");
                             if ("setCloudStatus".equals(command)) {
-                                writes.incrementAndGet();
                                 pending.set(query);
                                 socket.set(connection);
+                                writes.incrementAndGet();
                                 return;
                             }
-                            if ("getCloudStatus".equals(command))
+                            if ("getCloudStatus".equals(command)) {
+                                reads.incrementAndGet();
                                 data.put("enabled", enabled.get());
+                            }
                             if ("getStatus".equals(command)) data.put("sdk_state", "READY")
                                     .put("model_ready", true).put("certificate_valid", true).put("device_id", "UI-CLOUD-FIXTURE");
                             connection.send(new JSONObject().put("requestId", query.getString("requestId"))
@@ -846,36 +849,67 @@ public final class DesignUiDeviceTest {
                 });
             }
         });
-        LicenseSettingsActivity page = launch(LicenseSettingsActivity.class);
-        await(() -> page.findViewById(R.id.license_cloud_enabled).isEnabled());
+        SystemSettingsActivity page = launch(SystemSettingsActivity.class);
+        await(() -> app.sdkSession().viewState().ready);
         main(() -> {
-            page.<android.widget.Switch>findViewById(R.id.license_cloud_enabled).performClick();
-            assertFalse(page.<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
+            assertEquals("进入普通系统设置不能后台查询云托管", 0, reads.get());
+            assertNull("云端开关只存在于独立弹窗", page.findViewById(R.id.license_cloud_enabled));
+            assertTrue(page.findViewById(R.id.settings_cloud_service).performClick());
+            return null;
+        });
+        await(() -> cloudControls(page) != null && cloudControls(page).findViewById(R.id.license_cloud_enabled).isEnabled());
+        main(() -> {
+            cloudControls(page).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).performClick();
+            assertFalse(cloudControls(page).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
             AlertDialog confirm = (AlertDialog) field(field(page, "cloudService"), "confirmation");
             confirm.findViewById(android.R.id.button2).performClick();
             assertEquals(0, writes.get());
-            page.<android.widget.Switch>findViewById(R.id.license_cloud_enabled).performClick();
+            cloudControls(page).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).performClick();
             confirm = (AlertDialog) field(field(page, "cloudService"), "confirmation");
             confirm.findViewById(android.R.id.button1).performClick();
             return null;
         });
         await(() -> writes.get() == 1);
         scenario.recreate();
-        await(() -> resumed() instanceof LicenseSettingsActivity && resumed() != page);
-        LicenseSettingsActivity restored = main(() -> (LicenseSettingsActivity) resumed());
+        await(() -> resumed() instanceof SystemSettingsActivity && resumed() != page);
+        SystemSettingsActivity restored = main(() -> (SystemSettingsActivity) resumed());
+        await(() -> cloudControls(restored) != null && cloudControls(restored).isShowing());
         main(() -> {
-            assertFalse(restored.findViewById(R.id.license_cloud_enabled).isEnabled());
-            assertFalse(restored.<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
+            assertFalse(cloudControls(restored).findViewById(R.id.license_cloud_enabled).isEnabled());
+            assertFalse(cloudControls(restored).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
             return null;
         });
         screenshot("cloud-service-progress");
         enabled.set(true);
         socket.get().send(new JSONObject().put("requestId", pending.get().getString("requestId"))
                 .put("code", 0).put("data", new JSONObject()).toString());
-        await(() -> restored.findViewById(R.id.license_cloud_enabled).isEnabled()
-                && restored.<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
+        await(() -> cloudControls(restored).findViewById(R.id.license_cloud_enabled).isEnabled()
+                && cloudControls(restored).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
         assertEquals(1, writes.get());
+        int beforeRefresh = reads.get();
+        main(() -> {
+            cloudControls(restored).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            return null;
+        });
+        await(() -> reads.get() > beforeRefresh && cloudControls(restored).findViewById(R.id.license_cloud_enabled).isEnabled());
         screenshot("cloud-service-enabled");
+        main(() -> {
+            cloudControls(restored).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).performClick();
+            ((AlertDialog) field(field(restored, "cloudService"), "confirmation"))
+                    .getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            return null;
+        });
+        await(() -> writes.get() == 2);
+        enabled.set(false);
+        socket.get().send(new JSONObject().put("requestId", pending.get().getString("requestId"))
+                .put("code", 0).put("data", new JSONObject()).toString());
+        await(() -> cloudControls(restored).findViewById(R.id.license_cloud_enabled).isEnabled()
+                && !cloudControls(restored).<android.widget.Switch>findViewById(R.id.license_cloud_enabled).isChecked());
+        assertEquals("开启和关闭都只能各提交一次", 2, writes.get());
+    }
+
+    private AlertDialog cloudControls(SystemSettingsActivity page) throws Exception {
+        return (AlertDialog) field(field(page, "cloudService"), "controls");
     }
 
     @Test
@@ -931,13 +965,14 @@ public final class DesignUiDeviceTest {
             page.findViewById(R.id.settings_sdk_lan).performClick();
             page.<EditText>findViewById(R.id.settings_sdk_url).setText("300.1.1.1");
             page.findViewById(R.id.settings_connect).performClick();
-            assertNotNull(page.<EditText>findViewById(R.id.settings_sdk_url).getError());
+            assertNotNull("非法 IP 应通过统一 Toast 反馈", ToastEx.toast);
+            assertNull("错误不能回显在输入字段内", page.<EditText>findViewById(R.id.settings_sdk_url).getError());
             assertEquals(savedEndpoint, preferences.getString(MorningSdkSettings.ENDPOINT_KEY, ""));
             page.<EditText>findViewById(R.id.settings_sdk_url).setText("192.0.2.1");
             page.findViewById(R.id.settings_sdk_test).performClick();
-            AlertDialog loading = (AlertDialog) field(page, "loading");
+            LoadingDialog loading = (LoadingDialog) field(page, "loading");
             assertNotNull(loading);
-            loading.findViewById(R.id.loading_cancel).performClick();
+            ((android.app.Dialog) field(loading, "dialog")).findViewById(R.id.loading_cancel).performClick();
             assertNull(field(page, "loading"));
             assertEquals(savedEndpoint, preferences.getString(MorningSdkSettings.ENDPOINT_KEY, ""));
             return null;

@@ -7,8 +7,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
-
 import cc.huoyan.morningcheck.sdk.client.SdkConfig;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
 import cc.huoyan.opensource.morningcheck.sdk.SdkInstallationPolicy;
@@ -22,7 +20,7 @@ public final class DevicesActivity extends BaseDeviceSettingsActivity {
     private final java.util.ArrayList<String> discovered = new java.util.ArrayList<>();
     private java.util.concurrent.ExecutorService discoveryWorker;
     private java.util.concurrent.Future<?> discoveryTask;
-    private AlertDialog loading;
+    private LoadingDialog loading;
     private int queryGeneration;
     private android.widget.ArrayAdapter<String> discoveryAdapter;
 
@@ -122,7 +120,10 @@ public final class DevicesActivity extends BaseDeviceSettingsActivity {
         list.setAdapter(discoveryAdapter);
         list.setEmptyView(form.findViewById(R.id.settings_sdk_discovery_empty));
         list.setOnItemClickListener((parent, row, position, id) -> ip.setText(discovered.get(position)));
-        ip.addTextChangedListener(watcher(() -> discoveryAdapter.notifyDataSetChanged()));
+        ip.addTextChangedListener(watcher(() -> {
+            discoveryAdapter.notifyDataSetChanged();
+            refreshLanStatus();
+        }));
     }
 
     @Override
@@ -176,17 +177,9 @@ public final class DevicesActivity extends BaseDeviceSettingsActivity {
             return;
         }
         int expected = ++queryGeneration;
-        View body = getLayoutInflater().inflate(R.layout.dialog_design_loading, null);
-        ((TextView) body.findViewById(R.id.loading_message)).setText(scan ? getString(R.string.i18n_a_finding_lan_devices) : getString(R.string.i18n_a_testing_connection));
-        loading = new AlertDialog.Builder(this).create();
-        loading.setView(body, 0, 0, 0, 0);
-        loading.setOnCancelListener(dialog -> cancelDiscovery());
-        body.findViewById(R.id.loading_cancel).setOnClickListener(v -> cancelDiscovery());
-        ImmersiveUi.show(loading);
-        loading.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        loading.getWindow().setLayout(Math.min(getWindow().getDecorView().getWidth()
-                        - getResources().getDimensionPixelSize(R.dimen.dp_24), getResources().getDimensionPixelSize(R.dimen.dp_239)),
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        loading = new LoadingDialog(this);
+        loading.show(scan ? getString(R.string.i18n_a_finding_lan_devices)
+                : getString(R.string.i18n_a_testing_connection), this::cancelDiscovery);
         discoveryTask = discoveryWorker.submit(() -> {
             try {
                 java.util.List<String> matches = scan
@@ -242,6 +235,8 @@ public final class DevicesActivity extends BaseDeviceSettingsActivity {
         formView.findViewById(R.id.settings_sdk_lan).setSelected(lan);
         formView.findViewById(R.id.settings_sdk_local_panel).setVisibility(lan ? View.GONE : View.VISIBLE);
         formView.findViewById(R.id.settings_sdk_lan_panel).setVisibility(lan ? View.VISIBLE : View.GONE);
+        // 局域网页签尚未保存时仍使用本机连接，输入框须按当前草稿页签放行。
+        formView.<EditText>findViewById(R.id.settings_sdk_url).setEnabled(lan);
         ((TextView) formView.findViewById(R.id.settings_sdk_discovery_title)).setText(getString(R.string.i18n_a_devices_found_title, discovered.size()));
         ((TextView) formView.findViewById(R.id.settings_connection)).setText(sdk.isConnected() ? getString(R.string.i18n_a_connected) : getString(R.string.i18n_a_disconnected));
         boolean missing;
@@ -252,6 +247,20 @@ public final class DevicesActivity extends BaseDeviceSettingsActivity {
             missing = true;
         }
         formView.findViewById(R.id.settings_open_sdk).setVisibility(missing && !lan ? View.VISIBLE : View.GONE);
+        refreshLanStatus();
+    }
+
+    private void refreshLanStatus() {
+        if (formView == null) return;
+        boolean matches = false;
+        try {
+            String endpoint = cc.huoyan.morningcheck.sdk.client.SdkDiscovery.endpointForIp(
+                    formView.<EditText>findViewById(R.id.settings_sdk_url).getText().toString());
+            matches = sdk.isConnected() && sdkSession.matchesConfiguration(SdkConfig.webSocket(endpoint));
+        } catch (IllegalArgumentException ignored) {
+        }
+        formView.<TextView>findViewById(R.id.settings_sdk_lan_status).setText(getString(matches
+                ? R.string.i18n_a_connected : R.string.sdk_connection_untested));
     }
 
     void openSdk() {

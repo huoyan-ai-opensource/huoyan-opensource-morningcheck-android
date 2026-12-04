@@ -4,12 +4,11 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.Configuration;
-import android.graphics.Rect;
-import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextWatcher;
+import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -17,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -37,7 +35,6 @@ public final class SdkActivationCodeDialog extends DialogFragment {
     public static final String TAG = "sdk_activation_code";
     public static final String RESULT_KEY = "sdk_activation_code_result";
     private static final int REGULAR = 0;
-    private static final int EXPANDED = 1;
     private String draft = "", error = "";
     private int selectionStart, selectionEnd;
     private int rejectedSelectionStart = -1, rejectedSelectionEnd = -1;
@@ -105,11 +102,7 @@ public final class SdkActivationCodeDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle state) {
         AppCompatDialog dialog = new AppCompatDialog(requireContext());
         dialog.supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
-        Configuration configuration = new Configuration(getResources().getConfiguration());
-        configuration.smallestScreenWidthDp = 1;
-        Context inputContext = new androidx.appcompat.view.ContextThemeWrapper(
-                requireContext().createConfigurationContext(configuration), R.style.AppTheme);
-        panel = LayoutInflater.from(inputContext).inflate(R.layout.dialog_sdk_activation_code, null);
+        panel = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_sdk_activation_code, null);
         dialog.setContentView(panel);
         editor = panel.findViewById(R.id.activation_code_editor);
         keyboard = panel.findViewById(R.id.activation_code_keyboard);
@@ -221,8 +214,6 @@ public final class SdkActivationCodeDialog extends DialogFragment {
             }
             View activate = panel.findViewById(R.id.activation_code_activate);
             activate.setEnabled(!submitted && ActivationCodeInput.complete(draft));
-            ((TextView) activate).setTextColor(ContextCompat.getColor(requireContext(),
-                    activate.isEnabled() ? R.color.mc_white : R.color.mc_muted));
             if (editor.isEnabled() == submitted) {
                 if (submitted) rememberEditorState();
                 boolean previousBinding = binding;
@@ -350,11 +341,14 @@ public final class SdkActivationCodeDialog extends DialogFragment {
         LinearLayout keyboard = panel.findViewById(R.id.activation_code_keyboard);
         keyboard.removeAllViews();
         String[] rows = {"123456789", "QWERTYUP", "ASDFGHJKL", "ZXCVBNM"};
-        int gap = panel.getResources().getDimensionPixelSize(R.dimen.dp_2);
+        int gap = panel.getResources().getDimensionPixelSize(R.dimen.dp_3);
+        int keyGap = (int) panel.getResources().getDimension(R.dimen.dp_4);
+        int keyWidth = panel.getResources().getDimensionPixelSize(R.dimen.dp_32);
+        int keyHeight = panel.getResources().getDimensionPixelSize(R.dimen.dp_26);
         for (int i = 0; i < rows.length; i++) {
             LinearLayout row = new LinearLayout(panel.getContext());
             row.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, keyHeight);
             if (i > 0) params.topMargin = gap;
             keyboard.addView(row, params);
             for (int j = 0; j < rows[i].length(); j++) {
@@ -363,204 +357,85 @@ public final class SdkActivationCodeDialog extends DialogFragment {
                 key.setText(character);
                 key.setTag("activation-key-" + character);
                 key.setFocusable(false);
-                row.addView(key);
+                LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(keyWidth, keyHeight);
+                if (j > 0) keyParams.leftMargin = keyGap;
+                row.addView(key, keyParams);
             }
             if (i == 3) {
                 ImageButton delete = new ImageButton(panel.getContext());
                 delete.setImageResource(R.drawable.activation_code_backspace);
-                delete.setBackgroundResource(R.drawable.activation_code_secondary);
+                delete.setBackgroundResource(R.drawable.activation_code_backspace_background);
+                delete.setPadding(0, 0, 0, 0);
                 delete.setContentDescription(panel.getContext().getString(R.string.activation_code_backspace));
                 delete.setTag("activation-backspace");
                 delete.setFocusable(false);
-                row.addView(delete, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 2));
+                LinearLayout.LayoutParams deleteParams = new LinearLayout.LayoutParams(keyWidth * 2 + keyGap, keyHeight);
+                deleteParams.leftMargin = keyGap;
+                row.addView(delete, deleteParams);
             }
         }
     }
 
     /**
-     * 按设计统一为四段输入、四行键盘与固定底部动作。
+     * 复用收菜的自然高度和固定键帽，仅在窄窗口限制九列宽度。
      */
     static void fitPanel(View panel, int width, int height, int mode) {
-        Context context = panel.getContext();
-        boolean expanded = mode == EXPANDED;
-        boolean spacious = expanded && height >= dimension(context, R.dimen.dp_500) + dimension(context, R.dimen.dp_20);
-        boolean shortPanel = !expanded && height < dimension(context, R.dimen.dp_360);
-        int padding = dimension(context, spacious ? R.dimen.dp_16 : expanded ? R.dimen.dp_12
-                : shortPanel ? R.dimen.dp_6 : R.dimen.dp_8);
-        int gap = dimension(context, spacious ? R.dimen.dp_12 : expanded ? R.dimen.dp_8
-                : shortPanel ? R.dimen.dp_4 : R.dimen.dp_9);
-        int contentWidth = width - padding * 2;
-        int headerHeight = dimension(context, spacious ? R.dimen.dp_48 : expanded ? R.dimen.dp_44 : R.dimen.dp_30);
-        int inputHeight = dimension(context, spacious ? R.dimen.dp_64 : expanded ? R.dimen.dp_52
-                : shortPanel ? R.dimen.dp_36 : R.dimen.dp_44);
-        int metaHeight = dimension(context, spacious ? R.dimen.dp_28 : expanded ? R.dimen.dp_24 : R.dimen.dp_20);
-        int errorHeight = dimension(context, expanded ? R.dimen.dp_44 : R.dimen.dp_30);
-        int actionHeight = dimension(context, spacious ? R.dimen.dp_52 : expanded ? R.dimen.dp_44 : R.dimen.dp_34);
-        int inputTextSize = spacious ? R.dimen.sp_24 : expanded ? R.dimen.sp_20 : R.dimen.sp_12;
-        int keyTextSize = spacious ? R.dimen.sp_22 : expanded ? R.dimen.sp_18 : R.dimen.sp_12;
-        int actionTextSize = spacious ? R.dimen.sp_18 : expanded ? R.dimen.sp_16 : R.dimen.sp_12;
-        int linkTextSize = expanded ? R.dimen.sp_14 : R.dimen.sp_10;
-        int formHeight = headerHeight + metaHeight + inputHeight + gap * 2;
-        int keyHeight = Math.max(dimension(context, R.dimen.dp_60),
-                height - padding * 2 - formHeight - errorHeight - actionHeight - gap * 3);
-        panel.setPadding(padding, padding, padding, padding);
-        LinearLayout body = panel.findViewById(R.id.activation_code_body);
-        LinearLayout form = panel.findViewById(R.id.activation_code_form);
-        LinearLayout keys = panel.findViewById(R.id.activation_code_keyboard);
-        LinearLayout header = panel.findViewById(R.id.activation_code_header);
-        View metadata = panel.findViewById(R.id.activation_code_metadata);
-        TextView error = panel.findViewById(R.id.activation_code_error);
-        TextView clear = panel.findViewById(R.id.activation_code_clear);
-        TextView scan = panel.findViewById(R.id.activation_code_scan);
-        LinearLayout actions = panel.findViewById(R.id.activation_code_actions);
-        if (scan.getParent() != header) {
-            ((ViewGroup) scan.getParent()).removeView(scan);
-            header.addView(scan, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, headerHeight));
-            form.removeView(metadata);
-            form.addView(metadata, 1);
-            form.removeView(error);
-            ((ViewGroup) clear.getParent()).removeView(clear);
-            LinearLayout statusLine = new LinearLayout(context);
-            statusLine.setGravity(Gravity.CENTER_VERTICAL);
-            FrameLayout statusText = new FrameLayout(context);
-            TextView hint = new TextView(context);
-            hint.setTag("activation-alphabet-hint");
-            hint.setText(R.string.activation_code_rules);
-            hint.setTextColor(ContextCompat.getColor(context, R.color.mc_muted));
-            hint.setGravity(Gravity.CENTER_VERTICAL);
-            textSize(hint, R.dimen.sp_10);
-            statusText.addView(hint, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            error.setGravity(Gravity.CENTER_VERTICAL);
-            statusText.addView(error, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            statusLine.addView(statusText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
-            statusLine.addView(clear, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            body.addView(statusLine);
-        }
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setLayoutParams(new LinearLayout.LayoutParams(contentWidth, formHeight + keyHeight + errorHeight + gap * 2));
-        form.setLayoutParams(new LinearLayout.LayoutParams(contentWidth, formHeight));
-        header.setLayoutParams(new LinearLayout.LayoutParams(contentWidth, headerHeight));
-        LinearLayout.LayoutParams metadataParams = new LinearLayout.LayoutParams(contentWidth, metaHeight);
-        metadataParams.topMargin = gap;
-        metadata.setLayoutParams(metadataParams);
-        metadata.setVisibility(View.VISIBLE);
-        panel.findViewById(R.id.activation_code_rules).setVisibility(View.VISIBLE);
-        ((LinearLayout.LayoutParams) scan.getLayoutParams()).height = headerHeight;
-        scan.setMinimumWidth(dimension(context, expanded ? R.dimen.dp_100 : R.dimen.dp_60));
-        clear.setMinimumWidth(dimension(context, expanded ? R.dimen.dp_60 : R.dimen.dp_44));
-        FrameLayout input = panel.findViewById(R.id.activation_code_input_row);
-        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(contentWidth, inputHeight);
-        inputParams.topMargin = gap;
-        input.setLayoutParams(inputParams);
-        int segmentWidth = (contentWidth - gap * 3) / 4;
-        int[] ids = {R.id.activation_code_segment_1, R.id.activation_code_segment_2,
-                R.id.activation_code_segment_3, R.id.activation_code_segment_4};
-        for (int i = 0; i < ids.length; i++) {
-            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(segmentWidth, inputHeight);
-            params.leftMargin = i * (segmentWidth + gap);
-            input.findViewById(ids[i]).setLayoutParams(params);
-            textSize(input.findViewById(ids[i]), inputTextSize);
-        }
-        LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(contentWidth, keyHeight);
-        keyParams.topMargin = gap;
-        keys.setLayoutParams(keyParams);
-        fitKeyboard(keys, contentWidth, keyTextSize);
-        LinearLayout.LayoutParams errorParams = new LinearLayout.LayoutParams(contentWidth, errorHeight);
-        errorParams.topMargin = gap;
-        ((View) clear.getParent()).setLayoutParams(errorParams);
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(contentWidth, actionHeight);
-        actionParams.topMargin = gap;
-        actions.setLayoutParams(actionParams);
-        for (int id : new int[]{R.id.activation_code_cancel, R.id.activation_code_activate}) {
-            TextView action = panel.findViewById(id);
-            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) action.getLayoutParams();
-            params.leftMargin = id == R.id.activation_code_cancel ? 0 : gap;
-            action.setLayoutParams(params);
-            action.setMinimumHeight(0);
-            textSize(action, actionTextSize);
-        }
-        textSize(scan, linkTextSize);
-        textSize(clear, linkTextSize);
-        textSize(panel.findViewWithTag("activation-alphabet-hint"), spacious ? R.dimen.sp_14 : R.dimen.sp_10);
-        scan.setBackgroundResource(R.drawable.mc_text_action);
-        scan.setTextColor(ContextCompat.getColor(context, R.color.mc_blue));
-        scan.setText(context.getString(R.string.i18n_b_scan_activate));
-        scan.setMinimumHeight(0);
-        clear.setMinimumHeight(0);
-        textSize(panel.findViewById(R.id.activation_code_title), spacious ? R.dimen.sp_24
-                : expanded ? R.dimen.sp_20 : R.dimen.sp_16);
-        ((TextView) panel.findViewById(R.id.activation_code_title)).setText(context.getString(R.string.i18n_b_enter_activation));
-        textSize(panel.findViewById(R.id.activation_code_rules), spacious ? R.dimen.sp_14
-                : expanded ? R.dimen.sp_12 : R.dimen.sp_11);
-        ((TextView) panel.findViewById(R.id.activation_code_rules)).setText(context.getString(R.string.i18n_b_activation_groups));
-        textSize(error, linkTextSize);
+        ((PanelLayout) panel).setMaxHeight(height);
+        int padding = dimension(panel.getContext(), R.dimen.dp_6);
+        fitKeyboard(panel.findViewById(R.id.activation_code_keyboard), Math.max(1, width - padding * 2));
     }
 
+    /**
+     * 第二项为可用高度上限，实际内容按需布局，短屏由中部滚动区让出固定操作区。
+     */
     static int[] panelSize(int width, int height, Context context) {
-        int inset = dimension(context, R.dimen.dp_12);
-        // 大横屏使用独立尺寸档；仍以基础 dimen 计算，避免 sw 资源与窗口适配重复放大。
-        if (width > height && width >= dimension(context, R.dimen.dp_300) * 2
-                && height >= dimension(context, R.dimen.dp_480)) {
-            int panelWidth = Math.min(dimension(context, R.dimen.dp_400) * 2, Math.round(width * 0.8f));
-            int panelHeight = dimension(context, R.dimen.dp_500) + dimension(context, R.dimen.dp_60);
-            return new int[]{Math.min(panelWidth, width - inset * 2),
-                    Math.min(panelHeight, height - inset * 2), EXPANDED};
-        }
-        int panelWidth = Math.max(1, Math.min(dimension(context,
-                width > height ? R.dimen.dp_472 : R.dimen.dp_350), width - inset * 2));
-        int preferredHeight = dimension(context, R.dimen.dp_8) * 2 + dimension(context, R.dimen.dp_30) * 2
-                + dimension(context, R.dimen.dp_16) + dimension(context, R.dimen.dp_44)
-                + dimension(context, R.dimen.dp_34) + dimension(context, R.dimen.dp_36) * 4
-                + dimension(context, R.dimen.dp_3) * 3 + dimension(context, R.dimen.dp_9) * 5;
-        return new int[]{panelWidth, Math.max(1, Math.min(preferredHeight, height - inset * 2)), REGULAR};
+        int margin = Math.round(32 * context.getResources().getDisplayMetrics().density);
+        int panelWidth = Math.max(1, Math.min(dimension(context, R.dimen.dp_348), width - margin));
+        return new int[]{panelWidth, Math.max(1, height - margin), REGULAR};
     }
 
     private static int dimension(Context context, int id) {
         return context.getResources().getDimensionPixelSize(id);
     }
 
-    private static void textSize(TextView view, int id) {
-        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dimension(view.getContext(), id));
+    private static void fitKeyboard(LinearLayout keyboard, int width) {
+        Context context = keyboard.getContext();
+        int gap = Math.min((int) context.getResources().getDimension(R.dimen.dp_4), Math.max(0, (width - 9) / 8));
+        int keyWidth = Math.max(1, Math.min(dimension(context, R.dimen.dp_32), (width - gap * 8) / 9));
+        int keyHeight = dimension(context, R.dimen.dp_26);
+        for (int index = 0; index < keyboard.getChildCount(); index++) {
+            LinearLayout row = (LinearLayout) keyboard.getChildAt(index);
+            for (int column = 0; column < row.getChildCount(); column++) {
+                View key = row.getChildAt(column);
+                boolean delete = "activation-backspace".equals(key.getTag());
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                        delete ? keyWidth * 2 + gap : keyWidth, keyHeight);
+                if (column > 0) params.leftMargin = gap;
+                key.setLayoutParams(params);
+            }
+        }
     }
 
     /**
-     * 保留原字符键、编辑及退格监听，按设计的键位顺序重排。
+     * 与收菜同样限制最大高度，保留顶部扫码和底部确认，正文及键区允许滚动。
      */
-    private static void fitKeyboard(LinearLayout keyboard, int width, int textSizeId) {
-        Context context = keyboard.getContext();
-        int gap = dimension(context, R.dimen.dp_3);
-        java.util.Map<String, View> keys = new java.util.HashMap<>();
-        for (int i = 0; i < keyboard.getChildCount(); i++) {
-            ViewGroup row = (ViewGroup) keyboard.getChildAt(i);
-            while (row.getChildCount() > 0) {
-                View key = row.getChildAt(0);
-                row.removeView(key);
-                keys.put(String.valueOf(key.getTag()), key);
-            }
+    public static final class PanelLayout extends LinearLayout {
+        private int maxHeight = Integer.MAX_VALUE;
+
+        public PanelLayout(Context context, AttributeSet attributes) {
+            super(context, attributes);
         }
-        keyboard.removeAllViews();
-        keyboard.setPadding(0, 0, 0, 0);
-        keyboard.setBackgroundResource(android.R.color.transparent);
-        String[] rows = {"123456789", "QWERTYUP", "ASDFGHJKL", "ZXCVBNM"};
-        int keyWidth = (width - gap * 8) / 9;
-        for (int i = 0; i < rows.length; i++) {
-            LinearLayout row = new LinearLayout(context);
-            row.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
-            if (i > 0) rowParams.topMargin = gap;
-            keyboard.addView(row, rowParams);
-            for (int j = 0; j < rows[i].length(); j++) {
-                TextView key = (TextView) keys.get("activation-key-" + rows[i].charAt(j));
-                textSize(key, textSizeId);
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(keyWidth, ViewGroup.LayoutParams.MATCH_PARENT);
-                if (j > 0) params.leftMargin = gap;
-                row.addView(key, params);
-            }
-            if (i == 3) {
-                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(keyWidth * 2 + gap, ViewGroup.LayoutParams.MATCH_PARENT);
-                params.leftMargin = gap;
-                row.addView(keys.get("activation-backspace"), params);
-            }
+
+        void setMaxHeight(int height) {
+            maxHeight = Math.max(1, height);
+            requestLayout();
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            int limit = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                    ? maxHeight : Math.min(maxHeight, MeasureSpec.getSize(heightSpec));
+            super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(limit, MeasureSpec.AT_MOST));
         }
     }
 
@@ -600,22 +475,18 @@ public final class SdkActivationCodeDialog extends DialogFragment {
         if (!isAdded() || getDialog() == null || panel == null) return;
         Window window = getDialog().getWindow();
         if (window == null) return;
-        Rect bounds;
-        if (Build.VERSION.SDK_INT >= 30)
-            bounds = requireActivity().getWindowManager().getCurrentWindowMetrics().getBounds();
-        else {
-            View decor = requireActivity().getWindow().getDecorView();
-            bounds = new Rect(0, 0, decor.getWidth() > 0 ? decor.getWidth() : getResources().getDisplayMetrics().widthPixels,
-                    decor.getHeight() > 0 ? decor.getHeight() : getResources().getDisplayMetrics().heightPixels);
-        }
-        int[] size = panelSize(bounds.width(), bounds.height(), panel.getContext());
+        View decor = requireActivity().getWindow().getDecorView();
+        // 恢复弹窗可能先于宿主首帧，零尺寸时复用显示尺寸，避免窗口宽度变成负数。
+        int hostWidth = decor.getWidth() > 0 ? decor.getWidth() : getResources().getDisplayMetrics().widthPixels;
+        int hostHeight = decor.getHeight() > 0 ? decor.getHeight() : getResources().getDisplayMetrics().heightPixels;
+        int[] size = panelSize(hostWidth, hostHeight, panel.getContext());
         int width = size[0], height = size[1];
         window.setBackgroundDrawableResource(android.R.color.transparent);
         window.setDimAmount(0.4f);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-        window.setLayout(width, height);
+        window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         WindowManager.LayoutParams attributes = window.getAttributes();
         attributes.gravity = Gravity.CENTER;
         attributes.y = 0;

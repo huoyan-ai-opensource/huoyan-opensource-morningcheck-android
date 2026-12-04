@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sdk_authorization_refresh">Refresh license details</string>
+    <string name="sdk_authorization_refreshing">Refreshing authorization…</string>
+    <string name="sdk_authorization_refreshed">Authorization refreshed</string>
+    <string name="sdk_authorization_active">Activated</string>
+    <string name="sdk_authorization_inactive">Not activated</string>
+    <string name="sdk_authorization_expired">Expired</string>
+    <string name="sdk_authorization_invalid">Invalid license</string>
+    <string name="sdk_connection_untested">Connection not tested</string>
+    <string name="sdk_device_serial_unavailable">Not provided by system</string>
+    <string name="sdk_authorization_certificate_title">License status</string>
+    <string name="sdk_authorization_status_label">Activation status</string>
+    <string name="sdk_authorization_activated_label">Activation time</string>
+    <string name="sdk_authorization_expires_label">Expiration time</string>
+    <string name="sdk_authorization_type_label">License type</string>
+    <string name="sdk_cloud_service_refresh">Refresh</string>
+    <string name="sdk_cloud_service_reading">Reading cloud service status…</string>
+    <string name="sdk_cloud_service_refreshed">Cloud service status refreshed</string>
+    <string name="sdk_cloud_service_connection_changed">Connection changed. Refresh cloud service status and try again.</string>
+    <string name="sdk_cloud_service_status_unavailable">Cloud service status is unavailable. Refresh and try again.</string>
+</resources>

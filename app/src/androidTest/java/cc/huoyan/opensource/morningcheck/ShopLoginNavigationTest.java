@@ -463,7 +463,7 @@ public class ShopLoginNavigationTest {
         instrumentation.runOnMainSync(() -> clickHomeEntry(R.id.home_settings));
         await(() -> resumed(LicenseSettingsActivity.class) != null, "应进入授权与密钥");
         LicenseSettingsActivity license = resumed(LicenseSettingsActivity.class);
-        await(() -> currentModelDisplayed(license, "晨检模型", "fixture-v1"), "授权页应展示当前模型和真实版本");
+        await(() -> currentModelConfirmed(license, "morningcheck", "fixture-v1"), "授权页须持有当前真实证书供激活流程使用");
         openModelSwitch(license);
         JSONObject firstQuery = modelQueries.poll(10, TimeUnit.SECONDS);
         assertNotNull("切换应通过真实 WS 查询当前设备模型", firstQuery);
@@ -497,7 +497,7 @@ public class ShopLoginNavigationTest {
                 "切换按成功回执结束，不等待 READY");
         await(() -> !activationDialogShowing(license), "切换结束后关闭等待");
         await(() -> "morningcheck-next".equals(certificateModel()), "只读刷新应取得新模型信息");
-        await(() -> currentModelDisplayed(license, "新版晨检模型", "fixture-v2"), "切换成功后刷新真实模型名称和版本");
+        await(() -> currentModelConfirmed(license, "morningcheck-next", "fixture-v2"), "切换成功后须刷新真实证书与模型版本");
         assertEquals(1, initCount.get());
         assertEquals(1, activationCount.get());
         assertNull(serverFailure.get());
@@ -715,13 +715,12 @@ public class ShopLoginNavigationTest {
         return result.get();
     }
 
-    private boolean currentModelDisplayed(LicenseSettingsActivity license, String name, String version) {
+    private boolean currentModelConfirmed(LicenseSettingsActivity license, String code, String version) {
         AtomicReference<Boolean> matches = new AtomicReference<>(false);
         instrumentation.runOnMainSync(() -> {
-            TextView modelName = license.findViewById(R.id.settings_current_model);
-            TextView modelVersion = license.findViewById(R.id.settings_model_version);
-            matches.set(modelName != null && modelVersion != null && name.contentEquals(modelName.getText())
-                    && modelVersion.getText().toString().contains(version));
+            assertNull("公共授权页不内联模型分组", license.findViewById(R.id.settings_current_model));
+            matches.set(code.equals(app.sdkSession().certificate().optString("model_code"))
+                    && version.equals(app.sdkSession().status().optString("model_version")));
         });
         return matches.get();
     }

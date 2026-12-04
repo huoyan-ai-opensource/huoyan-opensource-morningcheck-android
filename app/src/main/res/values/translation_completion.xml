@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="ui_translation_completion_sources" translatable="false">
+        <item>当前语言的语音不可用，请检查系统语音引擎及对应语音包</item>
+        <item>系统语音引擎未接受本次晨检提示</item>
+        <item>SDK 壳必需权限未齐备，请先调用 init 并完成悬浮窗和安装应用授权</item>
+        <item>请先授予 SDK 壳悬浮窗和安装应用权限；全部授权后将继续本次初始化</item>
+    </string-array>
+    <string-array name="ui_translation_completion_values">
+        <item>当前语言的语音不可用，请检查系统语音引擎及对应语音包</item>
+        <item>系统语音引擎未接受本次晨检提示</item>
+        <item>SDK 壳必需权限未齐备，请先调用 init 并完成悬浮窗和安装应用授权</item>
+        <item>请先授予 SDK 壳悬浮窗和安装应用权限；全部授权后将继续本次初始化</item>
+    </string-array>
+</resources>

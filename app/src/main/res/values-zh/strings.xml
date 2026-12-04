@@ -9,7 +9,7 @@
     <string name="activation_code_rules">仅大写字母与数字，不含 0、I、O</string>
     <string name="activation_code_clear">清空</string>
     <string name="activation_code_cancel">取消</string>
-    <string name="activation_code_activate">下一步</string>
+    <string name="activation_code_activate">激活</string>
     <string name="activation_code_backspace">退格</string>
     <string name="activation_code_invalid">激活码格式有误，请使用大写字母和 1–9</string>
     <string name="activation_code_accessibility">16 位激活码</string>
@@ -1596,8 +1596,8 @@
     <string name="ui_view_sdk_actions_settings_sdk_test_text">测试连接</string>
     <string name="ui_view_sdk_actions_settings_sdk_discover_text">局域网探测</string>
     <string name="ui_view_sdk_actions_settings_connect_text">保存连接</string>
-    <string name="ui_view_sdk_design_settings_sdk_local_text">本机</string>
-    <string name="ui_view_sdk_design_settings_sdk_lan_text">局域网</string>
+    <string name="ui_view_sdk_design_settings_sdk_local_text">本机 AIDL</string>
+    <string name="ui_view_sdk_design_settings_sdk_lan_text">局域网 WS</string>
     <string name="ui_view_sdk_design_settings_sdk_transport_text">本机 SDK</string>
     <string name="ui_view_sdk_design_settings_sdk_mode_hint_text">使用此设备上的 SDK 服务，无需填写 IP 地址。</string>
     <string name="ui_view_sdk_design_settings_open_sdk_text">安装 SDK</string>

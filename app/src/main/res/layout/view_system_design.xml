@@ -36,6 +36,8 @@
 
                 <include layout="@layout/view_system_permission_entry" />
 
+                <include layout="@layout/view_system_cloud_service_entry" />
+
                 <include layout="@layout/view_system_sdk_install_entry" />
 
                 <include layout="@layout/view_system_client_install_entry" />

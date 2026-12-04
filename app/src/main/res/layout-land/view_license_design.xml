@@ -8,12 +8,12 @@
         layout="@layout/view_license_device"
         android:layout_width="@dimen/dp_0"
         android:layout_height="match_parent"
-        android:layout_weight="1" />
+        android:layout_weight="584" />
 
     <include
         layout="@layout/view_license_certificate"
         android:layout_width="@dimen/dp_0"
         android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/dp_8"
-        android:layout_weight="1" />
+        android:layout_marginStart="@dimen/dp_12"
+        android:layout_weight="608" />
 </LinearLayout>

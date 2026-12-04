@@ -6,7 +6,7 @@
     <string name="i18n_b_back_system_settings">"Back to system settings"</string>
     <string name="i18n_b_place_required">"Enter a workplace name"</string>
     <string name="i18n_b_place_saved">"Workplace saved"</string>
-    <string name="i18n_b_tap_close">"Tap an option to select"</string>
+    <string name="i18n_b_tap_close">"Closes after selection"</string>
     <string name="i18n_b_date_range">"Date range"</string>
     <string name="i18n_b_custom_date">"Custom dates"</string>
     <string name="i18n_b_back_records">"Records"</string>
@@ -49,7 +49,7 @@
     <string name="i18n_b_department_filter_failed">"Could not load departments: "</string>
     <string name="i18n_b_reading_list">"Loading list…"</string>
     <string name="i18n_b_end_list">"End of list"</string>
-    <string name="i18n_b_load_more">"Scroll for more"</string>
+    <string name="i18n_b_load_more">"Swipe up to load more"</string>
     <string name="i18n_b_view_record_prefix">"View check record: "</string>
     <string name="i18n_b_check_record_failed">"Could not load check record: "</string>
     <string name="i18n_b_check_record_missing">"Record not found. Open it again from records."</string>
@@ -67,7 +67,7 @@
     <string name="i18n_b_paused">"Paused"</string>
     <string name="i18n_b_scan_activate">"Scan to activate"</string>
     <string name="i18n_b_enter_activation">"Enter activation code"</string>
-    <string name="i18n_b_activation_groups">"Enter the 16-character code; grouped every 4 characters"</string>
+    <string name="i18n_b_activation_groups">"Enter the 16-character activation code, grouped in fours"</string>
     <string name="i18n_b_back_previous_settings">"Back to settings"</string>
     <string name="i18n_b_reading_details">"Loading details…"</string>
     <string name="i18n_b_details_failed">"Could not load details"</string>
@@ -105,7 +105,7 @@
     <string name="i18n_b_edit_staff_prefix">"Edit staff: "</string>
     <string name="i18n_b_delete_staff_prefix">"Delete staff: "</string>
     <string name="i18n_b_delete_staff_title">"Delete staff member?"</string>
-    <string name="i18n_b_confirm_delete">"Delete"</string>
+    <string name="i18n_b_confirm_delete">"Confirm deletion"</string>
     <string name="i18n_b_delete_connect_sdk">"Connect the SDK first. The staff profile is removed only after face deletion is confirmed."</string>
     <string name="i18n_b_face_operation_busy">"A face operation is in progress. Try again shortly."</string>
     <string name="i18n_b_deleting_staff">"Deleting staff member…"</string>
@@ -131,17 +131,17 @@
     <string name="i18n_b_discard_title">"Discard changes?"</string>
     <string name="i18n_b_discard_message">"Unsaved changes to this staff profile will be lost."</string>
     <string name="i18n_b_continue_editing">"Keep editing"</string>
-    <string name="i18n_b_discard">"Discard"</string>
+    <string name="i18n_b_discard">"Discard changes"</string>
     <string name="i18n_b_edit_staff">"Edit staff"</string>
     <string name="i18n_b_add_staff">"Add staff"</string>
     <string name="i18n_b_back_staff">"Staff"</string>
     <string name="i18n_b_reading_departments">"Loading departments…"</string>
     <string name="i18n_b_no_department">"No department"</string>
-    <string name="i18n_b_choose_expiry_optional">"Choose expiry date (optional)"</string>
-    <string name="i18n_b_choose_department_optional">"Choose department (optional)"</string>
+    <string name="i18n_b_choose_expiry_optional">"Select expiry date (optional)"</string>
+    <string name="i18n_b_choose_department_optional">"Select department (optional)"</string>
     <string name="i18n_b_save_incomplete">"Save did not finish. Draft retained; review and try again."</string>
     <string name="i18n_b_staff_removed">"Staff profile deleted. Return to staff management."</string>
-    <string name="i18n_b_save_failed">"Save failed. Try again."</string>
+    <string name="i18n_b_save_failed">"Could not save. Try again."</string>
     <string name="i18n_b_confirm">"Confirm"</string>
     <string name="i18n_b_save_staff">"Save staff"</string>
     <string name="i18n_b_reading_staff">"Loading staff profile…"</string>

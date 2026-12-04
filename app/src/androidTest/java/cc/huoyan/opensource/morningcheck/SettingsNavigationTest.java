@@ -351,10 +351,14 @@ public final class SettingsNavigationTest {
         clickSettingsEntry(0);
         BaseDeviceSettingsActivity[] instances = new BaseDeviceSettingsActivity[8];
         instances[0] = awaitPage(0);
-        final String draft = "ws://127.0.0.1:9/unsaved-settings-draft";
+        final String draft = "192.0.2.123";
         boolean inline = onMain(() -> {
             EditText input = instances[0].findViewById(R.id.settings_sdk_url);
-            if (input != null) input.setText(draft);
+            if (input != null) {
+                instances[0].findViewById(R.id.settings_sdk_lan).performClick();
+                assertTrue("局域网草稿的 IP 字段应允许编辑", input.isEnabled());
+                input.setText(draft);
+            }
             return input != null;
         });
         int previous = 0;

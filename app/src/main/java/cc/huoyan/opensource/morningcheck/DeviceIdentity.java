@@ -29,7 +29,7 @@ final class DeviceIdentity {
             }
         } catch (SecurityException unavailable) {
         }
-        return usable(Build.SERIAL) ? Build.SERIAL.trim() : "系统未提供";
+        return usable(Build.SERIAL) ? Build.SERIAL.trim() : context.getString(R.string.sdk_device_serial_unavailable);
     }
 
     @android.annotation.SuppressLint("MissingPermission")

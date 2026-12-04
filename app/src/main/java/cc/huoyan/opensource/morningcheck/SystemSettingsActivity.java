@@ -19,9 +19,13 @@ import cc.huoyan.opensource.morningcheck.sdk.SdkInstallationPolicy;
 public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
     private SdkInstallController sdkInstall;
     private SdkInstallController clientInstall;
+    private CloudServiceUi cloudService;
+    private boolean restoreCloudDialog;
 
     @Override
     protected void setupSettings(Bundle state) {
+        cloudService = new CloudServiceUi(this);
+        restoreCloudDialog = state != null && state.getBoolean("system.cloud_dialog");
         sdkInstall = new SdkInstallController(this, state, () -> {
             try {
                 cc.huoyan.morningcheck.sdk.client.SdkConfig config = MorningSdkSettings.read(prefs);
@@ -45,6 +49,8 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
 
     @Override
     protected void onPause() {
+        restoreCloudDialog = cloudService.isShowing();
+        cloudService.stop();
         sdkInstall.onPause();
         clientInstall.onPause();
         super.onPause();
@@ -52,6 +58,7 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("system.cloud_dialog", restoreCloudDialog || cloudService.isShowing());
         sdkInstall.saveState(state);
         clientInstall.saveState(state);
         super.onSaveInstanceState(state);
@@ -116,6 +123,23 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         });
         settingsAction(form, R.id.settings_voice_row, voice::toggle);
         settingsAction(form, R.id.settings_capabilities, this::showCapabilities);
+        cloudService.bind();
+    }
+
+    @Override
+    protected void onSettingsResumed() {
+        cloudService.refresh();
+        if (restoreCloudDialog) {
+            restoreCloudDialog = false;
+            cloudService.open();
+        }
+    }
+
+    @Override
+    protected void releaseSettingsView() {
+        if (cloudService == null) return;
+        restoreCloudDialog |= cloudService.isShowing();
+        cloudService.stop();
     }
 
     @Override
@@ -174,6 +198,7 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
     @Override
     protected void refreshStatus() {
         super.refreshStatus();
+        if (cloudService != null) cloudService.refresh();
         if (formView != null) {
             String version = sdkSession.certificate().optString("sdk_version", "").trim();
             TextView sdkVersion = formView.findViewById(R.id.settings_system_sdk_version);
