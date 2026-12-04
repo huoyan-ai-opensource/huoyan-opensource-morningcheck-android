@@ -25,16 +25,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_people"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -72,16 +73,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_checklist"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -119,16 +121,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_connection"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -166,16 +169,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_light"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -213,16 +217,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_shield"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -260,16 +265,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_face"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -306,16 +312,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_checklist"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -352,16 +359,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_thermometer"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
@@ -398,16 +406,17 @@
         android:padding="@dimen/dp_8">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_24"
+            android:layout_height="@dimen/dp_24"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_info"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
+            android:layout_marginStart="@dimen/dp_6"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView

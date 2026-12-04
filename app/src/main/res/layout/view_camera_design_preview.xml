@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/PenPanel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:background="@drawable/mc_panel"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12">
 
     <TextView
         style="@style/PenTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/ui_view_camera_design_preview_label_text" />
+        android:text="@string/ui_view_camera_design_preview_label_text"
+        android:textSize="@dimen/sp_12" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -17,7 +19,8 @@
         android:layout_marginTop="@dimen/dp_8"
         android:layout_weight="1"
         android:background="@drawable/mc_preview"
-        android:clipToOutline="true">
+        android:clipToOutline="true"
+        android:minHeight="@dimen/dp_112">
 
         <TextureView
             android:id="@+id/settings_camera_texture"
@@ -40,7 +43,8 @@
             android:gravity="center"
             android:padding="@dimen/dp_12"
             android:text="@string/ui_view_camera_design_preview_settings_camera_preview_message_text"
-            android:textColor="@color/mc_white" />
+            android:textColor="@color/mc_white"
+            android:textSize="@dimen/sp_10" />
     </FrameLayout>
 
     <TextView
@@ -48,7 +52,8 @@
         style="@style/PenCaption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dp_6"
-        android:ellipsize="end"
-        android:maxLines="2" />
+        android:layout_marginTop="@dimen/dp_8"
+        android:lineSpacingExtra="@dimen/dp_4"
+        android:textColor="#637187"
+        android:textSize="@dimen/sp_8" />
 </LinearLayout>

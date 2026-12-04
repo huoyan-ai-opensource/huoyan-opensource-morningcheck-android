@@ -3,8 +3,8 @@
     android:shape="rectangle">
     <solid android:color="@color/mc_button_primary_fill" />
     <corners
-        android:bottomLeftRadius="@dimen/dp_3"
+        android:bottomLeftRadius="@dimen/mc_corner_control"
         android:bottomRightRadius="@dimen/dp_0"
-        android:topLeftRadius="@dimen/dp_3"
+        android:topLeftRadius="@dimen/mc_corner_control"
         android:topRightRadius="@dimen/dp_0" />
 </shape>

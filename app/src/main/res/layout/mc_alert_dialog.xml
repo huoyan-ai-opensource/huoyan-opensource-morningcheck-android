@@ -20,6 +20,8 @@
     android:id="@+id/parentPanel"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/mc_dialog_surface"
+    android:clipToOutline="true"
     android:gravity="start|left|top"
     android:orientation="vertical">
 

@@ -13,6 +13,11 @@ public final class BusinessCloudSettingsActivity extends BaseDeviceSettingsActiv
     }
 
     @Override
+    protected boolean designPanels() {
+        return true;
+    }
+
+    @Override
     protected int regularFormLayout() {
         return R.layout.settings_cloud;
     }
@@ -24,6 +29,7 @@ public final class BusinessCloudSettingsActivity extends BaseDeviceSettingsActiv
 
     @Override
     protected void bindRegular(View form) {
+        content.setPadding(0, 0, 0, 0);
         EditText url = settingsInput(form, R.id.settings_cloud_url, "cloud_url", "");
         EditText token = settingsInput(form, R.id.settings_cloud_token, "cloud_token", "");
         settingsAction(form, R.id.settings_save_cloud, () -> {
@@ -39,6 +45,7 @@ public final class BusinessCloudSettingsActivity extends BaseDeviceSettingsActiv
 
     @Override
     protected void bindCompact(View form) {
+        content.setPadding(0, 0, 0, 0);
         settingsAction(form, R.id.settings_edit_cloud_url, () -> editSetting(getString(R.string.i18n_a_business_cloud_url), "cloud_url", "", false));
         settingsAction(form, R.id.settings_edit_cloud_token, () -> editSetting("X-USER-TOKEN", "cloud_token", "", true));
     }

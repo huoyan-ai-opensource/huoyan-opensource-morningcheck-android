@@ -12,13 +12,19 @@
         android:id="@+id/settings_preview_face"
         style="@style/PenSegment"
         android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="@string/ui_view_camera_design_tabs_settings_preview_face_text" />
+        android:minHeight="@dimen/dp_24"
+        android:text="@string/ui_view_camera_design_tabs_settings_preview_face_text"
+        android:textSize="@dimen/sp_8" />
 
     <RadioButton
         android:id="@+id/settings_preview_hand"
         style="@style/PenSegment"
         android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="@string/ui_view_camera_design_tabs_settings_preview_hand_text" />
+        android:minHeight="@dimen/dp_24"
+        android:text="@string/ui_view_camera_design_tabs_settings_preview_hand_text"
+        android:textSize="@dimen/sp_8" />
 </RadioGroup>

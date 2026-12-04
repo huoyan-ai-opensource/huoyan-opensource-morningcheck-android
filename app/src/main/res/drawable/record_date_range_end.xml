@@ -4,7 +4,7 @@
     <solid android:color="@color/mc_button_primary_fill" />
     <corners
         android:bottomLeftRadius="@dimen/dp_0"
-        android:bottomRightRadius="@dimen/dp_3"
+        android:bottomRightRadius="@dimen/mc_corner_control"
         android:topLeftRadius="@dimen/dp_0"
-        android:topRightRadius="@dimen/dp_3" />
+        android:topRightRadius="@dimen/mc_corner_control" />
 </shape>

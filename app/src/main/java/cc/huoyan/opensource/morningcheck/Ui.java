@@ -13,7 +13,7 @@ final class Ui {
     private Ui() {
     }
 
-    static final int INK = 0xff293A51, MUTED = 0xff69788C, BLUE = 0xff3F3EED,
+    static final int INK = 0xff293A51, MUTED = 0xff637187, BLUE = 0xff3F3EED,
             ORANGE = 0xffC85B08, GREEN = 0xff137C64;
 
     static ArrayAdapter<String> spinnerAdapter(Context context, int entries) {

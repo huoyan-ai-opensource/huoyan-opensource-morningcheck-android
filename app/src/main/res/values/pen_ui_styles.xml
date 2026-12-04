@@ -3,7 +3,8 @@
 
     <style name="PenText" parent="McText">
         <item name="android:textSize">@dimen/sp_8</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:fontFamily">@font/retail_sans</item>
+        <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:minHeight">@dimen/dp_0</item>
     </style>
@@ -19,27 +20,30 @@
     </style>
 
     <style name="PenTitle" parent="PenText">
-        <item name="android:textSize">@dimen/sp_10</item>
+        <item name="android:textSize">@dimen/sp_12</item>
         <item name="android:textStyle">bold</item>
     </style>
 
     <style name="PenPage">
-        <item name="android:padding">@dimen/dp_12</item>
+        <item name="android:paddingLeft">@dimen/dp_16</item>
+        <item name="android:paddingRight">@dimen/dp_16</item>
+        <item name="android:paddingTop">@dimen/dp_8</item>
+        <item name="android:paddingBottom">@dimen/dp_8</item>
     </style>
 
     <style name="PenPanel">
-        <item name="android:paddingTop">@dimen/dp_8</item>
-        <item name="android:paddingBottom">@dimen/dp_8</item>
-        <item name="android:paddingLeft">@dimen/dp_8</item>
-        <item name="android:paddingRight">@dimen/dp_8</item>
+        <item name="android:paddingTop">@dimen/dp_12</item>
+        <item name="android:paddingBottom">@dimen/dp_12</item>
+        <item name="android:paddingLeft">@dimen/dp_12</item>
+        <item name="android:paddingRight">@dimen/dp_12</item>
         <item name="android:background">@drawable/mc_panel</item>
     </style>
 
     <style name="PenButton" parent="PenText">
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:minHeight">@dimen/dp_26</item>
-        <item name="android:paddingStart">@dimen/dp_11</item>
-        <item name="android:paddingEnd">@dimen/dp_11</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:paddingStart">@dimen/dp_6</item>
+        <item name="android:paddingEnd">@dimen/dp_6</item>
         <item name="android:paddingTop">@dimen/dp_4</item>
         <item name="android:paddingBottom">@dimen/dp_4</item>
         <item name="android:background">@drawable/mc_button</item>
@@ -64,8 +68,8 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">@dimen/dp_26</item>
         <item name="android:background">@drawable/mc_field</item>
-        <item name="android:paddingStart">@dimen/dp_8</item>
-        <item name="android:paddingEnd">@dimen/dp_8</item>
+        <item name="android:paddingStart">@dimen/dp_6</item>
+        <item name="android:paddingEnd">@dimen/dp_6</item>
         <item name="android:paddingTop">@dimen/dp_4</item>
         <item name="android:paddingBottom">@dimen/dp_4</item>
         <item name="android:singleLine">true</item>
@@ -103,9 +107,9 @@
     <style name="PenFooter">
         <item name="android:background">@color/mc_white</item>
         <item name="android:minHeight">@dimen/dp_42</item>
-        <item name="android:paddingStart">@dimen/dp_12</item>
-        <item name="android:paddingEnd">@dimen/dp_12</item>
-        <item name="android:paddingTop">@dimen/dp_8</item>
-        <item name="android:paddingBottom">@dimen/dp_8</item>
+        <item name="android:paddingStart">@dimen/dp_16</item>
+        <item name="android:paddingEnd">@dimen/dp_16</item>
+        <item name="android:paddingTop">@dimen/dp_6</item>
+        <item name="android:paddingBottom">@dimen/dp_6</item>
     </style>
 </resources>

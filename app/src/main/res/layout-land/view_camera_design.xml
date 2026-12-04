@@ -7,50 +7,53 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
-        android:layout_marginStart="@dimen/dp_12"
-        android:layout_marginTop="@dimen/dp_12"
-        android:layout_marginEnd="@dimen/dp_12"
-        android:layout_marginBottom="@dimen/dp_12"
         android:layout_weight="1"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/dp_16"
+        android:paddingVertical="@dimen/dp_8">
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="@dimen/dp_0"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <include
-                layout="@layout/view_camera_design_tabs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+            android:layout_weight="440"
+            android:background="@drawable/mc_panel"
+            android:clipToOutline="true"
+            android:fillViewport="true">
 
             <include
                 layout="@layout/view_camera_design_config"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/dp_0"
-                android:layout_marginTop="@dimen/dp_10"
-                android:layout_weight="1" />
-        </LinearLayout>
+                android:layout_height="wrap_content" />
+        </ScrollView>
 
         <include
             layout="@layout/view_camera_design_preview"
             android:layout_width="@dimen/dp_0"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1.8" />
+            android:layout_marginStart="@dimen/dp_8"
+            android:layout_weight="752" />
     </LinearLayout>
 
     <LinearLayout
         style="@style/PenFooter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/dp_42"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/dp_16"
+        android:paddingTop="@dimen/dp_6"
+        android:paddingEnd="@dimen/dp_16"
+        android:paddingBottom="@dimen/dp_6"
+        android:paddingHorizontal="@dimen/dp_16"
+        android:paddingVertical="@dimen/dp_6">
 
         <TextView
             android:id="@+id/settings_camera_lighting"
             style="@style/PenButton"
-            android:layout_width="@dimen/dp_100"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/dp_24"
             android:text="@string/ui_view_camera_design_settings_camera_lighting_text" />
     </LinearLayout>
 </LinearLayout>

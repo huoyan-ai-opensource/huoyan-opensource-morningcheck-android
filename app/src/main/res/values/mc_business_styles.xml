@@ -88,7 +88,8 @@
         <item name="android:paddingEnd">@dimen/dp_11</item>
         <item name="android:textSize">?attr/mcTextBodySize</item>
         <item name="android:textColor">#3F3EED</item>
-        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:fontFamily">@font/retail_sans</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:background">?attr/selectableItemBackground</item>

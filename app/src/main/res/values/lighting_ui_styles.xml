@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
     <style name="McLightingRow" parent="McSystemRow">
-        <item name="android:paddingTop">@dimen/dp_0</item>
-        <item name="android:paddingBottom">@dimen/dp_0</item>
+        <item name="android:layout_marginTop">@dimen/dp_0</item>
+        <item name="android:minHeight">@dimen/dp_32</item>
+        <item name="android:paddingTop">@dimen/dp_6</item>
+        <item name="android:paddingBottom">@dimen/dp_6</item>
     </style>
 
     <style name="McLightingLabel" parent="McSystemText">
+        <item name="android:textSize">@dimen/sp_8</item>
         <item name="android:layout_width">@dimen/dp_0</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
@@ -15,8 +19,8 @@
     <style name="McLightingInput" parent="PenInput">
         <item name="android:layout_width">@dimen/dp_0</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_weight">2</item>
-        <item name="android:textSize">@dimen/sp_9</item>
+        <item name="android:layout_weight">1.2</item>
+        <item name="android:textSize">@dimen/sp_8</item>
         <item name="android:fontFamily">?attr/mcFontRegular</item>
         <item name="android:gravity">end|center_vertical</item>
     </style>
@@ -24,17 +28,17 @@
     <style name="McLightingPicker" parent="McLightingInput">
         <item name="android:background">?attr/selectableItemBackground</item>
         <item name="android:singleLine">false</item>
-        <item name="android:textColor">#6E7C90</item>
+        <item name="android:textColor">@color/mc_muted</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:drawableEnd">@drawable/mc_chevron_right</item>
-        <item name="android:drawablePadding">@dimen/dp_6</item>
+        <item name="android:drawableEnd">@drawable/mc_settings_chevron</item>
+        <item name="android:drawablePadding">@dimen/dp_4</item>
         <item name="android:paddingStart">@dimen/dp_0</item>
         <item name="android:paddingEnd">@dimen/dp_0</item>
     </style>
 
     <style name="McLightingButton" parent="PenButton">
-        <item name="android:textSize">@dimen/sp_9</item>
+        <item name="android:textSize">@dimen/sp_8</item>
         <item name="android:fontFamily">?attr/mcFontRegular</item>
     </style>
 

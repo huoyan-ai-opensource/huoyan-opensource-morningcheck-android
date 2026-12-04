@@ -1,181 +1,187 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/McSystemCard"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
-
-    <TextView
-        style="@style/McSystemTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/lighting_configuration_title" />
+    android:fillViewport="false">
 
     <LinearLayout
-        style="@style/McLightingRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <TextView
-            style="@style/McLightingLabel"
-            android:text="@string/lighting_control_mode" />
-
-        <include
-            layout="@layout/view_lighting_tabs"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="2" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/lighting_serial_fields"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_path"
-                android:text="@string/ui_view_lighting_configuration_label_text" />
-
-            <TextView
-                android:id="@+id/lighting_path"
-                style="@style/McLightingPicker" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_baud"
-                android:text="@string/ui_view_lighting_configuration_label_text_2" />
-
-            <TextView
-                android:id="@+id/lighting_baud"
-                style="@style/McLightingPicker" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_command_format"
-                android:text="@string/lighting_command_format" />
-
-            <TextView
-                android:id="@+id/lighting_command_format"
-                style="@style/McLightingPicker"
-                android:text="@string/lighting_format_character" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_on_command"
-                android:text="@string/ui_view_lighting_configuration_label_text_3" />
-
-            <EditText
-                android:id="@+id/lighting_on_command"
-                style="@style/McLightingInput"
-                android:inputType="textNoSuggestions"
-                android:hint="@string/lighting_character_hint" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_off_command"
-                android:text="@string/ui_view_lighting_configuration_label_text_4" />
-
-            <EditText
-                android:id="@+id/lighting_off_command"
-                style="@style/McLightingInput"
-                android:inputType="textNoSuggestions"
-                android:hint="@string/lighting_character_hint" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/lighting_gpio_fields"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_gpio"
-                android:text="@string/ui_view_lighting_configuration_label_text_5" />
-
-            <EditText
-                android:id="@+id/lighting_gpio"
-                style="@style/McLightingInput"
-                android:inputType="textNoSuggestions" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_on_level"
-                android:text="@string/ui_view_lighting_configuration_label_text_6" />
-
-            <EditText
-                android:id="@+id/lighting_on_level"
-                style="@style/McLightingInput"
-                android:inputType="number" />
-        </LinearLayout>
-
-        <LinearLayout
-            style="@style/McLightingRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                style="@style/McLightingLabel"
-                android:labelFor="@id/lighting_off_level"
-                android:text="@string/ui_view_lighting_configuration_label_text_7" />
-
-            <EditText
-                android:id="@+id/lighting_off_level"
-                style="@style/McLightingInput"
-                android:inputType="number" />
-        </LinearLayout>
-
         <TextView
-            android:id="@+id/lighting_gpio_map"
-            style="@style/McSystemValue"
+            style="@style/McSystemTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/dp_6"
-            android:gravity="start|center_vertical"
-            android:text="@string/lighting_gpio_mapping"
-            android:textSize="@dimen/sp_8" />
+            android:text="@string/lighting_configuration_title" />
+
+        <LinearLayout
+            style="@style/McLightingRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <TextView
+                style="@style/McLightingLabel"
+                android:text="@string/lighting_control_mode" />
+
+            <include
+                layout="@layout/view_lighting_tabs"
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.2" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/lighting_serial_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_path"
+                    android:text="@string/ui_view_lighting_configuration_label_text" />
+
+                <TextView
+                    android:id="@+id/lighting_path"
+                    style="@style/McLightingPicker" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_baud"
+                    android:text="@string/ui_view_lighting_configuration_label_text_2" />
+
+                <TextView
+                    android:id="@+id/lighting_baud"
+                    style="@style/McLightingPicker" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_command_format"
+                    android:text="@string/lighting_command_format" />
+
+                <TextView
+                    android:id="@+id/lighting_command_format"
+                    style="@style/McLightingPicker"
+                    android:text="@string/lighting_format_character" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_on_command"
+                    android:text="@string/ui_view_lighting_configuration_label_text_3" />
+
+                <EditText
+                    android:id="@+id/lighting_on_command"
+                    style="@style/McLightingInput"
+                    android:inputType="textNoSuggestions"
+                    android:hint="@string/lighting_character_hint" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_off_command"
+                    android:text="@string/ui_view_lighting_configuration_label_text_4" />
+
+                <EditText
+                    android:id="@+id/lighting_off_command"
+                    style="@style/McLightingInput"
+                    android:inputType="textNoSuggestions"
+                    android:hint="@string/lighting_character_hint" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/lighting_gpio_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_gpio"
+                    android:text="@string/ui_view_lighting_configuration_label_text_5" />
+
+                <EditText
+                    android:id="@+id/lighting_gpio"
+                    style="@style/McLightingInput"
+                    android:inputType="textNoSuggestions" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_on_level"
+                    android:text="@string/ui_view_lighting_configuration_label_text_6" />
+
+                <EditText
+                    android:id="@+id/lighting_on_level"
+                    style="@style/McLightingInput"
+                    android:inputType="number" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/McLightingRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    style="@style/McLightingLabel"
+                    android:labelFor="@id/lighting_off_level"
+                    android:text="@string/ui_view_lighting_configuration_label_text_7" />
+
+                <EditText
+                    android:id="@+id/lighting_off_level"
+                    style="@style/McLightingInput"
+                    android:inputType="number" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/lighting_gpio_map"
+                style="@style/McSystemValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_6"
+                android:gravity="start|center_vertical"
+                android:text="@string/lighting_gpio_mapping"
+                android:textSize="@dimen/sp_8" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</ScrollView>

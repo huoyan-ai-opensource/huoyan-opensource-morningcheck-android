@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/PenPanel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:background="@drawable/mc_panel"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12">
 
     <TextView
         android:id="@+id/settings_temperature_reading"
@@ -12,14 +13,17 @@
         android:layout_height="wrap_content"
         android:background="@drawable/mc_field"
         android:padding="@dimen/dp_8"
-        android:text="@string/ui_view_temperature_design_reading_settings_temperature_reading_text" />
+        android:text="@string/ui_view_temperature_design_reading_settings_temperature_reading_text"
+        android:textColor="#637187"
+        android:textSize="@dimen/sp_8" />
 
     <TextView
-        style="@style/PenCaption"
+        style="@style/PenTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dp_12"
-        android:text="@string/ui_view_temperature_design_reading_label_text" />
+        android:layout_marginTop="@dimen/dp_8"
+        android:text="@string/ui_view_temperature_design_reading_label_text"
+        android:textSize="@dimen/sp_12" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -39,12 +43,17 @@
             style="@style/PenCaption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text=" °C" />
+            android:text=" °C"
+            android:textColor="#637187"
+            android:textSize="@dimen/sp_8" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/settings_temperature_updated"
         style="@style/PenCaption"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:lineSpacingExtra="@dimen/dp_4"
+        android:textColor="#637187"
+        android:textSize="@dimen/sp_8" />
 </LinearLayout>

@@ -4,35 +4,41 @@
     android:layout_height="match_parent"
     android:orientation="horizontal">
 
-    <LinearLayout
+    <ScrollView
         android:id="@+id/settings_sdk_address_panel"
         style="@style/PenPanel"
         android:layout_width="@dimen/dp_180"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:fillViewport="false">
 
-        <TextView
-            style="@style/PenText"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/ui_view_sdk_lan_content_label_text" />
+            android:orientation="vertical">
 
-        <EditText
-            android:id="@+id/settings_sdk_url"
-            style="@style/PenInput"
-            android:layout_width="match_parent"
-            android:layout_marginTop="@dimen/dp_6"
-            android:hint="192.168.1.100"
-            android:inputType="textNoSuggestions"
-            android:maxLength="15" />
+            <TextView
+                style="@style/PenTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_view_sdk_lan_content_label_text" />
 
-        <TextView
-            style="@style/PenCaption"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/dp_8"
-            android:text="@string/ui_view_sdk_lan_content_label_text_2" />
-    </LinearLayout>
+            <EditText
+                android:id="@+id/settings_sdk_url"
+                style="@style/PenInput"
+                android:layout_width="match_parent"
+                android:layout_marginTop="@dimen/dp_6"
+                android:hint="192.168.1.100"
+                android:inputType="textNoSuggestions"
+                android:maxLength="15" />
+
+            <TextView
+                style="@style/PenCaption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/dp_8"
+                android:text="@string/ui_view_sdk_lan_content_label_text_2" />
+        </LinearLayout>
+    </ScrollView>
 
     <LinearLayout
         style="@style/PenPanel"
@@ -44,7 +50,7 @@
 
         <TextView
             android:id="@+id/settings_sdk_discovery_title"
-            style="@style/PenText"
+            style="@style/PenTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ui_view_sdk_lan_content_settings_sdk_discovery_title_text" />

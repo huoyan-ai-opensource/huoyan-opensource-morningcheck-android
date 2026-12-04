@@ -89,8 +89,9 @@ public abstract class BaseDeviceSettingsActivity extends BaseMorningActivity {
         title.setText(getResources().getStringArray(R.array.settings_sections)[settingsSection()]);
         ViewGroup body = content.findViewById(R.id.settings_body);
         if (designPanels()) {
-            int inset = getResources().getDimensionPixelSize(R.dimen.dp_12);
-            content.setPadding(inset, inset, inset, inset);
+            int horizontal = getResources().getDimensionPixelSize(R.dimen.dp_16);
+            int vertical = getResources().getDimensionPixelSize(R.dimen.dp_8);
+            content.setPadding(horizontal, vertical, horizontal, vertical);
             body.setPadding(0, 0, 0, 0);
             body.setBackground(null);
         }

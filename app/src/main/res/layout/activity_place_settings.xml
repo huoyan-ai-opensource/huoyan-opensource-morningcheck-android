@@ -11,7 +11,6 @@
 
     <LinearLayout
         android:id="@+id/page_content"
-        style="@style/PenPage"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
         android:layout_weight="1"
@@ -24,67 +23,74 @@
             android:fillViewport="false">
 
             <LinearLayout
-                style="@style/PenPanel"
+                style="@style/PenPage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
-                    style="@style/PenCaption"
+                <LinearLayout
+                    style="@style/PenPanel"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:labelFor="@id/place_name"
-                    android:text="@string/ui_activity_place_settings_label_text" />
+                    android:orientation="vertical">
 
-                <EditText
-                    android:id="@+id/place_name"
-                    style="@style/PenInput"
-                    android:layout_width="match_parent"
-                    android:layout_marginTop="@dimen/dp_6"
-                    android:hint="@string/ui_activity_place_settings_place_name_hint"
-                    android:imeOptions="actionNext"
-                    android:inputType="text" />
+                    <TextView
+                        style="@style/PenCaption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:labelFor="@id/place_name"
+                        android:text="@string/ui_activity_place_settings_label_text" />
 
-                <TextView
-                    style="@style/PenCaption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    android:labelFor="@id/place_phone"
-                    android:text="@string/ui_activity_place_settings_label_text_2" />
+                    <EditText
+                        android:id="@+id/place_name"
+                        style="@style/PenInput"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="@dimen/dp_6"
+                        android:hint="@string/ui_activity_place_settings_place_name_hint"
+                        android:imeOptions="actionNext"
+                        android:inputType="text" />
 
-                <EditText
-                    android:id="@+id/place_phone"
-                    style="@style/PenInput"
-                    android:layout_width="match_parent"
-                    android:layout_marginTop="@dimen/dp_6"
-                    android:hint="@string/ui_activity_place_settings_place_phone_hint"
-                    android:imeOptions="actionNext"
-                    android:inputType="phone" />
+                    <TextView
+                        style="@style/PenCaption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/dp_10"
+                        android:labelFor="@id/place_phone"
+                        android:text="@string/ui_activity_place_settings_label_text_2" />
 
-                <TextView
-                    style="@style/PenCaption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_10"
-                    android:labelFor="@id/place_address"
-                    android:text="@string/ui_activity_place_settings_label_text_3" />
+                    <EditText
+                        android:id="@+id/place_phone"
+                        style="@style/PenInput"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="@dimen/dp_6"
+                        android:hint="@string/ui_activity_place_settings_place_phone_hint"
+                        android:imeOptions="actionNext"
+                        android:inputType="phone" />
 
-                <EditText
-                    android:id="@+id/place_address"
-                    style="@style/PenInput"
-                    android:layout_width="match_parent"
-                    android:layout_marginTop="@dimen/dp_6"
-                    android:hint="@string/ui_activity_place_settings_place_address_hint"
-                    android:imeOptions="actionDone"
-                    android:inputType="textPostalAddress" />
+                    <TextView
+                        style="@style/PenCaption"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/dp_10"
+                        android:labelFor="@id/place_address"
+                        android:text="@string/ui_activity_place_settings_label_text_3" />
+
+                    <EditText
+                        android:id="@+id/place_address"
+                        style="@style/PenInput"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="@dimen/dp_6"
+                        android:hint="@string/ui_activity_place_settings_place_address_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPostalAddress" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
 
         <LinearLayout
+            style="@style/PenFooter"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/dp_10"
             android:baselineAligned="false"
             android:gravity="end|center_vertical"
             android:orientation="horizontal">

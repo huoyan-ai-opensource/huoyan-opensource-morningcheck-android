@@ -5,6 +5,7 @@
         <item name="android:textSize">?attr/mcTextBodySize</item>
         <item name="android:textColor">@color/mc_ink</item>
         <item name="fontFamily">?attr/mcFontRegular</item>
+        <item name="android:fontFamily">?attr/mcFontRegular</item>
         <item name="android:includeFontPadding">false</item>
         <item name="android:gravity">center_vertical</item>
     </style>
@@ -16,6 +17,7 @@
 
     <style name="McTitle" parent="McText">
         <item name="fontFamily">?attr/mcFontBold</item>
+        <item name="android:fontFamily">?attr/mcFontBold</item>
         <item name="android:textSize">?attr/mcTextTitleSize</item>
     </style>
 

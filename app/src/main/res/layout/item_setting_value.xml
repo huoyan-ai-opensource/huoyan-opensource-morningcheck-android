@@ -1,8 +1,8 @@
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/PenText"
+    style="@style/PenCaption"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:ellipsize="end"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/dp_26"
     android:gravity="end|center_vertical"
-    android:maxLines="1"
-    android:paddingEnd="@dimen/dp_8" />
+    android:paddingTop="@dimen/dp_4"
+    android:paddingBottom="@dimen/dp_4" />

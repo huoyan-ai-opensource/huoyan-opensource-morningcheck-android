@@ -15,7 +15,7 @@ public final class FaceSampleCardLayout extends LinearLayout {
 
     public FaceSampleCardLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
-        cornerRadius = getResources().getDimension(R.dimen.dp_4);
+        cornerRadius = getResources().getDimension(R.dimen.mc_corner_control);
     }
 
     @Override

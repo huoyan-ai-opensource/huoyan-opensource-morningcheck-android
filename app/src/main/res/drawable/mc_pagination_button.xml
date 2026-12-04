@@ -9,7 +9,7 @@
                     <stroke
                         android:width="@dimen/dp_0_5"
                         android:color="@color/mc_blue" />
-                    <corners android:radius="@dimen/dp_2" />
+                    <corners android:radius="@dimen/mc_corner_control" />
                 </shape>
             </item>
             <item>
@@ -18,7 +18,7 @@
                     <stroke
                         android:width="@dimen/dp_0_5"
                         android:color="#D4DEEB" />
-                    <corners android:radius="@dimen/dp_2" />
+                    <corners android:radius="@dimen/mc_corner_control" />
                 </shape>
             </item>
         </selector>

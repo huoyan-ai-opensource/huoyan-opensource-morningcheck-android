@@ -550,6 +550,22 @@ public final class FontSizeUiTest {
                 for (int index = 0; index < 4; index++) {
                     Context context = configurationContext(size[0], size[1], AppFontSettings.scaleFor(index));
                     for (int resource : pages) {
+                        if (resource == R.layout.activity_lighting_settings) {
+                            for (boolean serial : new boolean[]{true, false}) {
+                                measurementCase = caseLabel(context, resource, index, size) + (serial ? "-serial" : "-gpio");
+                                try {
+                                    ViewGroup root = (ViewGroup) LayoutInflater.from(context).inflate(resource, null);
+                                    preparePage(root, resource, context);
+                                    prepareLightingMode(root, serial);
+                                    measure(root, size[0], size[1]);
+                                    checkTree(root, root, false);
+                                    if (index == 1 || index == 3) captureXml(root);
+                                } catch (Throwable failure) {
+                                    issue(null, "灯光模式布局构建失败：" + failure);
+                                }
+                            }
+                            continue;
+                        }
                         measurementCase = caseLabel(context, resource, index, size);
                         try {
                             ViewGroup root = (ViewGroup) LayoutInflater.from(context).inflate(resource, null);
@@ -677,16 +693,22 @@ public final class FontSizeUiTest {
                                     ? R.layout.activity_devices_compact : R.layout.activity_devices, null);
                             preparePage(root, resource, context);
                             FrameLayout body = root.findViewById(R.id.settings_body);
-                            if (resource != R.layout.settings_cloud && resource != R.layout.settings_cloud_compact) {
-                                int inset = resource == R.layout.view_system_design ? 0
-                                        : context.getResources().getDimensionPixelSize(R.dimen.dp_12);
-                                root.findViewById(R.id.page_content).setPadding(inset, inset, inset, inset);
-                                body.setPadding(0, 0, 0, 0);
-                                body.setBackground(null);
-                            }
+                            boolean insetForm = resource == R.layout.view_rules_design || resource == R.layout.view_license_design;
+                            int horizontal = insetForm ? context.getResources().getDimensionPixelSize(R.dimen.dp_16) : 0;
+                            int vertical = insetForm ? context.getResources().getDimensionPixelSize(R.dimen.dp_8) : 0;
+                            root.findViewById(R.id.page_content).setPadding(horizontal, vertical, horizontal, vertical);
+                            body.setPadding(0, 0, 0, 0);
+                            body.setBackground(null);
                             body.addView(inflater.inflate(resource, body, false));
                             prepareValues(root);
                             prepareSpinners(root, context);
+                            if (resource == R.layout.view_temperature_design) {
+                                // 初次进入测温设置时没有读取任务，实际页面使用开始读取文案并隐藏过程状态。
+                                required(root, "settings_temperature_reading").setVisibility(View.GONE);
+                                ((TextView) required(root, "settings_read_temperature")).setText(R.string.settings_read_temperature_button);
+                                ((TextView) required(root, "settings_temperature_value")).setText(R.string.settings_temperature_no_value);
+                                ((TextView) required(root, "settings_temperature_updated")).setText(R.string.settings_temperature_no_update);
+                            }
                             TextView fontLabel = root.findViewById(R.id.settings_font_label);
                             TextView fontValue = root.findViewById(R.id.settings_font_value);
                             if (fontLabel != null) fontLabel.setText(context.getResources()
@@ -757,6 +779,22 @@ public final class FontSizeUiTest {
         if (layout == R.layout.activity_records)
             ((TextView) required(root, "records_date_filter")).setText("日期范围");
         prepareSpinners(root, context);
+    }
+
+    private static void prepareLightingMode(View root, boolean serial) {
+        // 真实页面由 showMode 互斥显示两组字段，不能把两个模式叠在一起当作同一张表单验收。
+        root.findViewById(R.id.lighting_serial_fields).setVisibility(serial ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.lighting_gpio_fields).setVisibility(serial ? View.GONE : View.VISIBLE);
+        root.findViewById(R.id.lighting_gpio_map).setVisibility(serial ? View.GONE : View.VISIBLE);
+        int[] modes = {R.id.lighting_serial_mode, R.id.lighting_gpio_mode};
+        for (int index = 0; index < modes.length; index++) {
+            TextView button = root.findViewById(modes[index]);
+            boolean selected = index == 0 ? serial : !serial;
+            button.setBackgroundResource(R.drawable.mc_segment_item);
+            button.setTextColor(androidx.core.content.ContextCompat.getColor(root.getContext(),
+                    selected ? R.color.mc_blue : R.color.mc_muted));
+            button.setSelected(selected);
+        }
     }
 
     /**
@@ -928,7 +966,12 @@ public final class FontSizeUiTest {
                     Arrays.asList(context.getResources().getStringArray(R.array.list_filter_staff_statuses)), "启用状态"));
             else if (name.equals("records_filter")) spinner.setAdapter(Ui.filterAdapter(context,
                     Arrays.asList(context.getResources().getStringArray(R.array.list_filter_record_results)), "结果"));
-            else if (name.contains("department_filter"))
+            else if (name.equals("settings_temperature_mode")) {
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.item_setting_value,
+                        context.getResources().getStringArray(R.array.settings_temperature_modes));
+                adapter.setDropDownViewResource(R.layout.item_spinner_option);
+                spinner.setAdapter(adapter);
+            } else if (name.contains("department_filter"))
                 spinner.setAdapter(Ui.filterAdapter(context,
                         Arrays.asList("全部部门", LONG_DEPARTMENT), "部门"));
             else
@@ -1364,16 +1407,7 @@ public final class FontSizeUiTest {
             if (previous != null)
                 assertTrue("横竖屏系统设置均应按完整列表顺序排列：" + name, previous.bottom <= bounds.top);
             if (first == null) first = bounds;
-            else if (name.equals("settings_auto_check_row") || name.equals("settings_security_password")) {
-                View group = (View) item.getParent();
-                Rect groupBounds = descendantBounds(root, group);
-                assertEquals("安全设置分组左侧应与列表对齐：" + name, first.left, groupBounds.left);
-                assertEquals("安全设置分组右侧应与列表对齐：" + name, first.right, groupBounds.right);
-                assertEquals("安全设置行左侧应按分组内边距对齐：" + name,
-                        groupBounds.left + group.getPaddingLeft(), bounds.left);
-                assertEquals("安全设置行右侧应按分组内边距对齐：" + name,
-                        groupBounds.right - group.getPaddingRight(), bounds.right);
-            } else {
+            else {
                 assertEquals("设置行左侧应统一对齐：" + name, first.left, bounds.left);
                 assertEquals("设置行右侧应统一对齐：" + name, first.right, bounds.right);
             }
@@ -1384,7 +1418,8 @@ public final class FontSizeUiTest {
 
     private static void assertSystemEntryReachable(View item) {
         ViewParent ancestor = item.getParent();
-        while (ancestor instanceof View && !(ancestor instanceof ScrollView)) ancestor = ancestor.getParent();
+        while (ancestor instanceof View && !(ancestor instanceof ScrollView))
+            ancestor = ancestor.getParent();
         assertTrue("系统设置列表应保留内部滚动区域", ancestor instanceof ScrollView);
         ScrollView viewport = (ScrollView) ancestor;
         View content = viewport.getChildAt(0);

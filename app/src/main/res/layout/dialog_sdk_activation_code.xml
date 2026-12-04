@@ -5,6 +5,7 @@
     style="@style/McActivationCodePanel"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/mc_dialog_surface"
     android:baselineAligned="false"
     tools:theme="@style/AppPreviewTheme">
 

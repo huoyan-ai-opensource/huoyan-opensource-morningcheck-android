@@ -5,6 +5,7 @@
     style="@style/PenPanel"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@drawable/mc_dialog_surface"
     android:focusableInTouchMode="true"
     android:orientation="vertical"
     tools:theme="@style/AppPreviewTheme">

@@ -8,7 +8,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_30"
+        android:minHeight="@dimen/dp_32"
+        android:paddingTop="@dimen/dp_6"
+        android:paddingBottom="@dimen/dp_6"
         android:orientation="horizontal">
 
         <TextView
@@ -20,7 +22,7 @@
 
         <TextView
             android:id="@+id/settings_current_model"
-            style="@style/PenCaption"
+            style="@style/McDetailSettingValue"
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1.2"
@@ -35,7 +37,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_30"
+        android:minHeight="@dimen/dp_32"
+        android:paddingTop="@dimen/dp_6"
+        android:paddingBottom="@dimen/dp_6"
         android:orientation="horizontal">
 
         <TextView
@@ -47,7 +51,7 @@
 
         <TextView
             android:id="@+id/settings_model_version"
-            style="@style/PenCaption"
+            style="@style/McDetailSettingValue"
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1.2"

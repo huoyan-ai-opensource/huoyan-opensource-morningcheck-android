@@ -198,7 +198,7 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
         if (resolution.isEmpty() && cameraPreviewSource != null)
             resolution = cameraPreviewSource.activeResolution();
         ((TextView) formView.findViewById(R.id.settings_camera_resolution)).setText(
-                resolution.isEmpty() ? getString(R.string.i18n_a_auto) : resolution.replace("x", " × ") + "  ›");
+                resolution.isEmpty() ? getString(R.string.i18n_a_auto) : resolution.replace("x", " × "));
     }
 
     private void chooseResolution() {
@@ -257,7 +257,7 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
         View form = formView;
         if (form == null) return;
         ((TextView) form.findViewById(R.id.settings_choose_active_camera))
-                .setText(cameraLabel(selectedPreviewCamera()) + "  ›");
+                .setText(cameraLabel(selectedPreviewCamera()));
     }
 
     private String cameraLabel(String id) {

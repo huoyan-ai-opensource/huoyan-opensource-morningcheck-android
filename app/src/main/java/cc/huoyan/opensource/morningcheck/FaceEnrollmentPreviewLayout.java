@@ -17,7 +17,7 @@ public final class FaceEnrollmentPreviewLayout extends FrameLayout {
 
     public FaceEnrollmentPreviewLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
-        cornerRadius = getResources().getDimension(R.dimen.dp_6);
+        cornerRadius = getResources().getDimension(R.dimen.mc_corner_control);
     }
 
     public void setFrameSize(int width, int height) {

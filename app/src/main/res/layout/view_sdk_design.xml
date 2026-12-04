@@ -7,9 +7,9 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_12"
-        android:layout_marginTop="@dimen/dp_12"
-        android:layout_marginEnd="@dimen/dp_12"
+        android:layout_marginStart="@dimen/dp_16"
+        android:layout_marginTop="@dimen/dp_8"
+        android:layout_marginEnd="@dimen/dp_16"
         android:layout_marginBottom="@dimen/dp_8"
         android:background="@drawable/mc_segment_background"
         android:minHeight="@dimen/dp_24"
@@ -33,13 +33,13 @@
         style="@style/PenPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_12"
-        android:layout_marginEnd="@dimen/dp_12"
+        android:layout_marginStart="@dimen/dp_16"
+        android:layout_marginEnd="@dimen/dp_16"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/settings_sdk_transport"
-            style="@style/PenText"
+            style="@style/PenTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/ui_view_sdk_design_settings_sdk_transport_text" />
@@ -59,7 +59,7 @@
 
         <TextView
             android:id="@+id/settings_open_sdk"
-            style="@style/PenButton"
+            style="@style/McDetailSettingOption"
             android:layout_width="wrap_content"
             android:layout_marginTop="@dimen/dp_8"
             android:text="@string/ui_view_sdk_design_settings_open_sdk_text"
@@ -78,9 +78,9 @@
             layout="@layout/view_sdk_lan_content"
             android:layout_width="match_parent"
             android:layout_height="@dimen/dp_0"
-            android:layout_marginStart="@dimen/dp_12"
-            android:layout_marginEnd="@dimen/dp_12"
-            android:layout_marginBottom="@dimen/dp_12"
+            android:layout_marginStart="@dimen/dp_16"
+            android:layout_marginEnd="@dimen/dp_16"
+            android:layout_marginBottom="@dimen/dp_8"
             android:layout_weight="1" />
 
         <include layout="@layout/view_sdk_actions" />

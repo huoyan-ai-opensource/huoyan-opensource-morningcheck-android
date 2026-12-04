@@ -2,14 +2,14 @@
     <item android:state_pressed="true">
         <shape>
             <solid android:color="@color/mc_soft" />
-            <corners android:radius="@dimen/dp_4" />
+            <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
     <item>
         <shape>
             <solid android:color="@color/mc_bg" />
             <stroke android:width="@dimen/dp_0_5" android:color="#DCE1E9" />
-            <corners android:radius="@dimen/dp_4" />
+            <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
 </selector>

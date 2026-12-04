@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与识物、收菜和留样共用用途分级；复用原始尺寸表，不按横竖屏另减半径。 -->
+    <dimen name="mc_corner_control">@dimen/dp_4</dimen>
+    <dimen name="mc_corner_card">@dimen/dp_6</dimen>
+    <dimen name="mc_corner_dialog">@dimen/dp_8</dimen>
+    <!-- 开关与进度条保持胶囊形，系统会将半径限制到高度的一半。 -->
+    <dimen name="mc_corner_capsule">@dimen/dp_25</dimen>
+</resources>

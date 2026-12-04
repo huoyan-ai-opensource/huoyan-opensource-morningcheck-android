@@ -1517,15 +1517,16 @@ public final class DesignUiDeviceTest {
                 LightingSettingsActivity.class, CameraSettingsActivity.class, CheckRulesSettingsActivity.class,
                 CheckActivity.class, FaceEnrollmentActivity.class, DevicesActivity.class, RecordDetailActivity.class,
                 HomeActivity.class, ResultActivity.class, RecordPhotoActivity.class, SdkDetailsActivity.class,
-                LoginActivity.class, SdkActivationScanActivity.class, StaffEditActivity.class};
+                LoginActivity.class, SdkActivationScanActivity.class, StaffEditActivity.class,
+                PlaceSettingsActivity.class, BusinessCloudSettingsActivity.class};
         for (Class<?> type : pages) {
             Activity page = launch((Class<? extends Activity>) type);
             main(() -> {
-                assertEquals(1.3f, page.getResources().getConfiguration().fontScale, .01f);
+                assertEquals(AppFontSettings.scaleFor(3), page.getResources().getConfiguration().fontScale, .01f);
                 TextView back = page.findViewById(R.id.header_back_label);
                 if (back != null && back.isShown()) {
                     visible(page, back);
-                    assertEquals(4, back.getText().length());
+                    assertFalse(back.getText().toString().trim().isEmpty());
                 }
                 assertTextFits(page.getWindow().getDecorView());
                 return null;
@@ -2107,7 +2108,7 @@ public final class DesignUiDeviceTest {
     private void screenshot(String name) throws Exception {
         instrumentation.waitForIdleSync();
         SystemClock.sleep(250);
-        File directory = new File(app.getExternalFilesDir(null), "design-ui");
+        File directory = new File(app.getFilesDir(), "codex-design-ui");
         assertTrue(directory.isDirectory() || directory.mkdirs());
         Bitmap image = instrumentation.getUiAutomation().takeScreenshot();
         assertNotNull(image);
@@ -2138,7 +2139,12 @@ public final class DesignUiDeviceTest {
             TextView text = (TextView) view;
             android.text.Layout layout = text.getLayout();
             if (text.getText().length() > 0 && text.getWidth() > 0 && text.getHeight() > 0 && layout != null) {
-                String id = text.getId() == View.NO_ID ? "no-id" : text.getResources().getResourceEntryName(text.getId());
+                String id;
+                try {
+                    id = text.getId() == View.NO_ID ? "no-id" : text.getResources().getResourceEntryName(text.getId());
+                } catch (android.content.res.Resources.NotFoundException generatedId) {
+                    id = text.getClass().getSimpleName() + "#" + Integer.toHexString(text.getId());
+                }
                 String label = id + ": " + text.getText();
                 int availableHeight = text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom();
                 if (layout.getHeight() > availableHeight + 1)

@@ -5,5 +5,5 @@
     <stroke
         android:width="@dimen/dp_1"
         android:color="@color/mc_check_prompt_warning_border" />
-    <corners android:radius="@dimen/dp_4" />
+    <corners android:radius="@dimen/mc_corner_control" />
 </shape>

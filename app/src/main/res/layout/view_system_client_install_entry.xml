@@ -16,9 +16,9 @@
         style="@style/McSystemValue"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_8"
         android:layout_weight="1.5"
         android:text="@string/system_settings_download_client" />
 
-    <TextView
-        style="@style/McSystemChevron" />
+    <TextView style="@style/McSystemChevron" />
 </LinearLayout>

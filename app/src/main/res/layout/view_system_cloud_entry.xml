@@ -5,38 +5,42 @@
     android:orientation="vertical"
     android:visibility="gone">
 
-    <TextView
-        style="@style/PenCaption"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/mc_home_design_cloud" />
-
     <LinearLayout
         android:id="@+id/settings_business_cloud"
-        style="@style/PenInput"
+        style="@style/McSystemActionRow"
         android:layout_width="match_parent"
-        android:layout_marginTop="@dimen/dp_6"
-        android:baselineAligned="false"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical">
+        android:layout_height="wrap_content">
 
         <TextView
-            android:id="@+id/settings_business_cloud_value"
-            style="@style/PenText"
+            style="@style/McSystemText"
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/ui_view_system_cloud_entry_settings_business_cloud_value_text" />
+            android:text="@string/mc_home_design_cloud" />
 
-        <TextView
-            android:id="@+id/settings_business_cloud_action"
-            style="@style/PenCaption"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_6"
-            android:text="@string/ui_view_system_cloud_entry_settings_business_cloud_action_text" />
+            android:layout_marginStart="@dimen/dp_8"
+            android:layout_weight="1.5"
+            android:gravity="end|center_vertical"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/settings_business_cloud_value"
+                style="@style/McSystemValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_view_system_cloud_entry_settings_business_cloud_value_text" />
+
+            <TextView
+                android:id="@+id/settings_business_cloud_action"
+                style="@style/McSystemValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_view_system_cloud_entry_settings_business_cloud_action_text" />
+        </LinearLayout>
+
+        <TextView style="@style/McSystemChevron" />
     </LinearLayout>
 </LinearLayout>

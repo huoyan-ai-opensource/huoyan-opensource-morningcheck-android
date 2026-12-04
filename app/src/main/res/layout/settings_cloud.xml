@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -7,47 +7,81 @@
     tools:context=".BusinessCloudSettingsActivity"
     tools:theme="@style/AppPreviewTheme">
 
-    <TextView
-        style="@style/McSettingsLabel"
+    <ScrollView
         android:layout_width="match_parent"
-        android:text="@string/settings_cloud_url_label" />
-
-    <EditText
-        android:id="@+id/settings_cloud_url"
-        style="@style/McSettingsInput"
-        android:layout_width="match_parent"
-        android:layout_marginBottom="@dimen/dp_4"
-        android:hint="@string/settings_cloud_url_label"
-        android:inputType="textUri"
-        tools:text="https://example.com" />
-
-    <TextView
-        style="@style/McSettingsLabel"
-        android:layout_width="match_parent"
-        android:text="@string/settings_cloud_token_label" />
-
-    <EditText
-        android:id="@+id/settings_cloud_token"
-        style="@style/McSettingsInput"
-        android:layout_width="match_parent"
-        android:layout_marginBottom="@dimen/dp_4"
-        android:hint="@string/settings_cloud_token_label"
-        android:inputType="textPassword"
-        android:saveEnabled="false" />
-
-    <TextView
-        style="@style/McSettingsHint"
-        android:layout_width="match_parent"
-        android:text="@string/settings_cloud_tip" />
-
-    <Space
-        android:layout_width="@dimen/dp_0_5"
         android:layout_height="@dimen/dp_0"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:fillViewport="false">
 
-    <TextView
-        android:id="@+id/settings_save_cloud"
-        style="@style/McSettingsButtonPrimary"
+        <LinearLayout
+            style="@style/PenPage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                style="@style/PenPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PenCaption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:labelFor="@id/settings_cloud_url"
+                    android:text="@string/settings_cloud_url_label" />
+
+                <EditText
+                    android:id="@+id/settings_cloud_url"
+                    style="@style/PenInput"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="@dimen/dp_6"
+                    android:hint="@string/settings_cloud_url_label"
+                    android:imeOptions="actionNext"
+                    android:inputType="textUri"
+                    tools:text="https://example.com" />
+
+                <TextView
+                    style="@style/PenCaption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/dp_10"
+                    android:labelFor="@id/settings_cloud_token"
+                    android:text="@string/settings_cloud_token_label" />
+
+                <EditText
+                    android:id="@+id/settings_cloud_token"
+                    style="@style/PenInput"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="@dimen/dp_6"
+                    android:hint="@string/settings_cloud_token_label"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPassword"
+                    android:saveEnabled="false" />
+
+                <TextView
+                    style="@style/PenCaption"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/dp_10"
+                    android:text="@string/settings_cloud_tip" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        style="@style/PenFooter"
         android:layout_width="match_parent"
-        android:text="@string/settings_save_cloud_button" />
+        android:layout_height="wrap_content"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/settings_save_cloud"
+            style="@style/PenPrimary"
+            android:layout_width="wrap_content"
+            android:minWidth="@dimen/dp_72"
+            android:text="@string/settings_save_cloud_button" />
+    </LinearLayout>
 </LinearLayout>

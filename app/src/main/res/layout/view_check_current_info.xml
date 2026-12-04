@@ -50,7 +50,8 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/dp_20"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/dp_20"
             android:gravity="center_vertical">
 
             <TextView
@@ -69,7 +70,8 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/dp_20"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/dp_20"
             android:gravity="center_vertical">
 
             <TextView
@@ -88,7 +90,8 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/dp_20"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/dp_20"
             android:gravity="center_vertical">
 
             <TextView

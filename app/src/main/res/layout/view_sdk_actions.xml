@@ -6,10 +6,10 @@
     android:background="@color/mc_white"
     android:gravity="center_vertical"
     android:minHeight="@dimen/dp_42"
-    android:paddingStart="@dimen/dp_12"
-    android:paddingTop="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_12"
-    android:paddingBottom="@dimen/dp_8">
+    android:paddingStart="@dimen/dp_16"
+    android:paddingTop="@dimen/dp_6"
+    android:paddingEnd="@dimen/dp_16"
+    android:paddingBottom="@dimen/dp_6">
 
     <TextView
         android:id="@+id/settings_sdk_test"

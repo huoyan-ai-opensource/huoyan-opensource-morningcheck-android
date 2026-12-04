@@ -4,7 +4,7 @@
     <item>
         <shape>
             <solid android:color="@color/mc_button_danger_fill" />
-            <corners android:radius="@dimen/dp_2" />
+            <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
 </ripple>

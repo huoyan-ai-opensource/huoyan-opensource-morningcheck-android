@@ -12,6 +12,14 @@ Follow the workspace rules and these repository-specific rules when working on `
 - Do not expose SDK readiness or key diagnostics in normal UI. Display only business states explicitly requested by the user; that exception does not allow extra internal states or operation results.
 - Support the application's maximum 130% font size in every page, list, form, navigation element, and dialog. Allow wrapping or content scrolling and keep essential actions reachable.
 
+## Shared interface styles
+
+- Match the sibling retail, receipt and sampling Apps: use the existing light blue and white palette, font family and role based corners. `app/src/main/res/values/mc_corners.xml` is the single source for rectangular corners. Reference existing `dp_*` resources and do not shrink radii in landscape or wide screen overrides.
+- Buttons, inputs, search fields, choices, status fields, image frames and Toasts use `mc_corner_control` (base 4); content cards and home tiles use `mc_corner_card` (base 6); non-fullscreen dialog surfaces use `mc_dialog_surface` / `mc_corner_dialog` (base 8). Edge headers, footers and ordinary table rows stay square. Switches and progress tracks remain capsules; circular indicators remain circles.
+- Primary, secondary, danger, pressed, selected and disabled states share the same control radius. Image and preview clipping must match the background. Check default, landscape, portrait and wide screen resources together.
+- Use the existing `retail_sans` font family, primary `#3F3EED`, page background `#F2F4F8`, body `#293A51`, secondary text `#637187` and soft action background `#EDF0FF`. Preserve business status colors and the maximum 130% application font setting.
+- Follow the sibling receipt App's settings and maintenance layouts: page insets 16 horizontally and 8 vertically, card padding 12, card gap 8, labels on the left and values/arrows on the right, and a white footer with insets 16 horizontally and 6 vertically. Use existing dimension resources. Let rows and buttons grow from their minimum height and allow card content to scroll; do not shrink spacing or fonts for landscape.
+
 ## Code style
 
 - Follow adjacent code and the project's existing reformat. Preserve indentation, wrapping, blank lines, and comment style.

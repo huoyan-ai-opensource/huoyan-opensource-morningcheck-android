@@ -5,5 +5,5 @@
     <stroke
         android:width="@dimen/dp_1"
         android:color="@color/mc_blue" />
-    <corners android:radius="@dimen/dp_6" />
+    <corners android:radius="@dimen/mc_corner_control" />
 </shape>

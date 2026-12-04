@@ -24,9 +24,10 @@
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/retail_sans"
             android:text="@string/login_scan_title"
-            android:textColor="#202C44" />
+            android:textColor="#202C44"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView

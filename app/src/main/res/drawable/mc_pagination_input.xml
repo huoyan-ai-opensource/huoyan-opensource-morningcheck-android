@@ -4,14 +4,14 @@
         <shape android:shape="rectangle">
             <solid android:color="@color/mc_white" />
             <stroke android:width="@dimen/dp_1" android:color="@color/mc_blue" />
-            <corners android:radius="@dimen/dp_2" />
+            <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/mc_white" />
             <stroke android:width="@dimen/dp_0_5" android:color="#CCD7E6" />
-            <corners android:radius="@dimen/dp_2" />
+            <corners android:radius="@dimen/mc_corner_control" />
         </shape>
     </item>
 </selector>

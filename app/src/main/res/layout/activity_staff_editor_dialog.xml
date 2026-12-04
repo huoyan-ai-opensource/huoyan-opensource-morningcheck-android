@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_gravity="center"
-        android:background="@drawable/mc_panel"
+        android:background="@drawable/mc_dialog_surface"
         android:clickable="true"
         android:clipToOutline="true"
         android:focusableInTouchMode="true"

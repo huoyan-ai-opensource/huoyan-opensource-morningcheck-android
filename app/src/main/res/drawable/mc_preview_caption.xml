@@ -4,6 +4,6 @@
 
     <solid android:color="#88203148" />
     <corners
-        android:topLeftRadius="@dimen/dp_6"
-        android:topRightRadius="@dimen/dp_6" />
+        android:topLeftRadius="@dimen/mc_corner_control"
+        android:topRightRadius="@dimen/mc_corner_control" />
 </shape>

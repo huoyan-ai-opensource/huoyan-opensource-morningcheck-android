@@ -1,83 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/PenPanel"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:layout_height="wrap_content"
+    android:background="@drawable/mc_panel"
+    android:orientation="vertical"
+    android:padding="@dimen/dp_12">
 
     <TextView
         style="@style/PenTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/ui_view_camera_design_config_label_text" />
+        android:layout_marginBottom="@dimen/dp_8"
+        android:text="@string/ui_view_camera_design_config_label_text"
+        android:textSize="@dimen/sp_12" />
+
+    <include
+        layout="@layout/view_camera_design_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/dp_6" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_36">
+        android:minHeight="@dimen/dp_32"
+        android:paddingVertical="@dimen/dp_6">
 
         <TextView
             style="@style/PenText"
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:text="@string/ui_view_camera_design_config_label_text_2" />
+            android:layout_weight="1"
+            android:text="@string/ui_view_camera_design_config_label_text_2"
+            android:textSize="@dimen/sp_8" />
 
         <TextView
             android:id="@+id/settings_choose_active_camera"
             style="@style/PenCaption"
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_weight="1.2"
+            android:background="?android:attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
             android:gravity="end|center_vertical"
-            android:text="@string/ui_view_camera_design_config_settings_choose_active_camera_text" />
+            android:drawableEnd="@drawable/mc_settings_chevron"
+            android:drawablePadding="@dimen/dp_6"
+            android:paddingVertical="@dimen/dp_4"
+            android:text="@string/ui_view_camera_design_config_settings_choose_active_camera_text"
+            android:textColor="#637187"
+            android:textSize="@dimen/sp_8" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_30"
-        android:gravity="center_vertical">
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/dp_32"
+        android:paddingVertical="@dimen/dp_6">
 
         <TextView
             style="@style/PenText"
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
-            android:text="@string/ui_view_camera_design_config_label_text_3" />
+            android:layout_weight="1"
+            android:text="@string/ui_view_camera_design_config_label_text_3"
+            android:textSize="@dimen/sp_8" />
 
         <TextView
             android:id="@+id/settings_camera_resolution"
             style="@style/PenCaption"
             android:layout_width="@dimen/dp_0"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.2"
+            android:background="?android:attr/selectableItemBackground"
             android:clickable="true"
             android:focusable="true"
             android:gravity="end|center_vertical"
-            android:text="@string/ui_view_camera_design_config_settings_camera_resolution_text" />
+            android:drawableEnd="@drawable/mc_settings_chevron"
+            android:drawablePadding="@dimen/dp_6"
+            android:paddingVertical="@dimen/dp_4"
+            android:text="@string/ui_view_camera_design_config_settings_camera_resolution_text"
+            android:textColor="#637187"
+            android:textSize="@dimen/sp_8" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_30"
-        android:gravity="center_vertical">
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/dp_32"
+        android:paddingVertical="@dimen/dp_6">
 
         <TextView
             style="@style/PenText"
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/ui_view_camera_design_config_label_text_4" />
+            android:text="@string/ui_view_camera_design_config_label_text_4"
+            android:textSize="@dimen/sp_8" />
 
         <cc.huoyan.opensource.morningcheck.LandscapeSwitch
             android:id="@+id/settings_camera_mirror"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
+            android:layout_width="@dimen/dp_26"
+            android:layout_height="@dimen/dp_24"
             android:contentDescription="@string/ui_view_camera_design_config_label_text_4"
             android:showText="false"
             android:splitTrack="false"
-            android:switchMinWidth="@dimen/dp_52"
+            android:switchMinWidth="@dimen/dp_26"
             android:thumb="@drawable/land_switch_thumb"
             android:thumbTint="@null"
             android:track="@drawable/land_switch_track"

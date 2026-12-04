@@ -3,7 +3,7 @@
     style="@style/ChoiceDialogPanel"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/mc_panel"
+    android:background="@drawable/mc_dialog_surface"
     android:orientation="vertical">
 
     <TextView
@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:accessibilityHeading="true"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/retail_sans"
         android:gravity="center_vertical"
         android:includeFontPadding="false"
         android:minHeight="@dimen/dp_13"
@@ -25,7 +25,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/dp_2"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/retail_sans"
         android:includeFontPadding="false"
         android:text="@string/ui_dialog_design_choice_choice_subtitle_text"
         android:textColor="#6E7C90" />
@@ -43,7 +43,7 @@
         android:id="@+id/department_filter_empty"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_36"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/retail_sans"
         android:gravity="center"
         android:text="@string/ui_dialog_design_choice_department_filter_empty_text"
         android:textColor="#6E7C90"
@@ -58,7 +58,7 @@
         android:background="@drawable/mc_field_action"
         android:clickable="true"
         android:focusable="true"
-        android:fontFamily="sans-serif"
+        android:fontFamily="@font/retail_sans"
         android:gravity="center"
         android:paddingTop="@dimen/dp_5"
         android:paddingBottom="@dimen/dp_5"

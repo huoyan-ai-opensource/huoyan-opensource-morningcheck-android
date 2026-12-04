@@ -13,6 +13,6 @@
         layout="@layout/view_rules_design_temperature"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
-        android:layout_marginTop="@dimen/dp_10"
+        android:layout_marginTop="@dimen/dp_8"
         android:layout_weight="1" />
 </LinearLayout>
