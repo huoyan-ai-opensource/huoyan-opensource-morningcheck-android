@@ -1,7 +1,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/dp_30"
-    android:layout_marginTop="@dimen/dp_8"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/dp_32"
+    android:paddingStart="@dimen/dp_16"
+    android:paddingEnd="@dimen/dp_16"
+    android:paddingBottom="@dimen/dp_8"
     android:gravity="center_vertical">
 
     <TextView
@@ -11,7 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:maxLines="2"
-        android:textSize="@dimen/sp_7" />
+        android:textSize="@dimen/sp_6" />
 
     <TextView
         style="@style/PenCaption"
@@ -29,5 +32,5 @@
         android:layout_weight="1"
         android:gravity="end"
         android:maxLines="2"
-        android:textSize="@dimen/sp_7" />
+        android:textSize="@dimen/sp_6" />
 </LinearLayout>

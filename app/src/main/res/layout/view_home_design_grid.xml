@@ -9,6 +9,7 @@
 
     <LinearLayout
         android:id="@+id/home_staff"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_0"
@@ -20,46 +21,41 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_people"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_2"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_2" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_records"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_8"
+        android:layout_marginStart="@dimen/dp_6"
         android:layout_marginBottom="@dimen/dp_6"
         android:layout_column="1"
         android:layout_columnWeight="1"
@@ -68,43 +64,38 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_checklist"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text_3"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_4"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_4" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_connection"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_0"
@@ -116,46 +107,41 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_connection"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text_5"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_6"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_6" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_lighting"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_8"
+        android:layout_marginStart="@dimen/dp_6"
         android:layout_marginBottom="@dimen/dp_6"
         android:layout_column="1"
         android:layout_columnWeight="1"
@@ -164,43 +150,38 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_light"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_camera_design_settings_camera_lighting_text"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_7"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_7" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_authorization"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_0"
@@ -212,46 +193,41 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_shield"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text_8"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_9"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_9" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_camera"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_8"
+        android:layout_marginStart="@dimen/dp_6"
         android:layout_marginBottom="@dimen/dp_6"
         android:layout_column="1"
         android:layout_columnWeight="1"
@@ -260,43 +236,38 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_face"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text_10"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_11"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_11" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_items"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_0"
@@ -308,46 +279,41 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_checklist"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text_12"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_13"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_13" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_temperature"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_8"
+        android:layout_marginStart="@dimen/dp_6"
         android:layout_marginBottom="@dimen/dp_6"
         android:layout_column="1"
         android:layout_columnWeight="1"
@@ -356,43 +322,38 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_thermometer"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_check_current_info_label_text_2"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_14"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_14" />
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/home_system"
+        style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_0"
@@ -404,38 +365,32 @@
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_50"
-        android:padding="@dimen/dp_8">
+        android:minHeight="@dimen/dp_38">
 
         <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_28"
-            android:layout_height="@dimen/dp_28"
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
             android:importantForAccessibility="no"
             android:src="@drawable/mc_home_info"
             app:tint="@color/mc_blue" />
 
         <LinearLayout
-            android:layout_width="@dimen/dp_0"
+            style="@style/HomeDesignTileText"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_10"
-            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
-                style="@style/PenText"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/ui_view_home_design_grid_label_text_15"
                 android:textStyle="bold" />
 
             <TextView
-                style="@style/PenCaption"
-                android:layout_width="wrap_content"
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/dp_2"
-                android:text="@string/ui_view_home_design_grid_label_text_16"
-                android:textSize="@dimen/sp_7" />
+                android:text="@string/ui_view_home_design_grid_label_text_16" />
         </LinearLayout>
     </LinearLayout>
 </GridLayout>

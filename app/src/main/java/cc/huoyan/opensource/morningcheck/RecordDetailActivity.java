@@ -98,7 +98,7 @@ public final class RecordDetailActivity extends RecordSupportActivity {
     @Override
     protected void bindPage() {
         findViewById(R.id.header_home).setOnClickListener(v -> finish());
-        ((TextView) findViewById(R.id.header_back_label)).setText(getString(R.string.i18n_b_back_records));
+        ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
         findViewById(R.id.header_home).setContentDescription(getString(R.string.i18n_b_back_record_list));
         content.findViewById(R.id.record_detail_empty).setOnClickListener(v -> {
             if (!reading) reload(false, null);

@@ -2,7 +2,7 @@
 <resources>
 
     <style name="ChoiceDialogPanel" parent="">
-        <item name="android:padding">@dimen/dp_8</item>
+        <item name="android:padding">@dimen/dp_12</item>
     </style>
 
     <style name="FontChoiceList" parent="">

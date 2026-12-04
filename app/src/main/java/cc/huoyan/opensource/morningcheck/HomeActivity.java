@@ -2,7 +2,6 @@ package cc.huoyan.opensource.morningcheck;
 
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -76,17 +75,6 @@ public final class HomeActivity extends BaseMorningActivity {
     @Override
     protected void bindPage() {
         View view = content;
-        int iconDp = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                && getResources().getConfiguration().screenWidthDp < 1100 ? 24 : 28;
-        for (int id : new int[]{R.id.home_staff, R.id.home_records, R.id.home_connection,
-                R.id.home_lighting, R.id.home_authorization, R.id.home_camera,
-                R.id.home_items, R.id.home_temperature, R.id.home_system}) {
-            android.view.ViewGroup tile = view.findViewById(id);
-            View icon = tile.getChildAt(0);
-            int size = Math.round(iconDp * getResources().getDisplayMetrics().density);
-            icon.getLayoutParams().width = size;
-            icon.getLayoutParams().height = size;
-        }
         ((TextView) findViewById(R.id.home_settings)).setText(getString(R.string.i18n_a_about_device));
         android.widget.LinearLayout.LayoutParams trailing =
                 (android.widget.LinearLayout.LayoutParams) findViewById(R.id.header_trailing).getLayoutParams();
@@ -339,7 +327,7 @@ public final class HomeActivity extends BaseMorningActivity {
         content.findViewById(R.id.home_hero_panel).setBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(background));
         ((TextView) content.findViewById(R.id.home_hero_detail)).setText(detail);
-        TextView badge = content.findViewById(R.id.home_status_badge);
+        TextView badge = findViewById(R.id.home_status_badge);
         String sdkVersion = sdkSession.certificate().optString("sdk_version", "");
         badge.setText(getString(R.string.i18n_a_app_sdk_version, BuildConfig.VERSION_NAME, (sdkVersion.isEmpty() ? title.replace("SDK ", "") : sdkVersion)));
         badge.setOnLongClickListener(v -> {
@@ -348,7 +336,7 @@ public final class HomeActivity extends BaseMorningActivity {
         });
         badge.setTextColor(ContextCompat.getColor(this, R.color.mc_muted));
         badge.setBackgroundTintList(null);
-        ((TextView) content.findViewById(R.id.home_status_message)).setText(
+        ((TextView) findViewById(R.id.home_status_message)).setText(
                 getString(R.string.i18n_a_device_connection, UiMessages.text(this, DeviceIdentity.hardwareSerial(this)),
                         MorningSdkSettings.transportIndex(prefs) == 2 ? getString(R.string.i18n_a_lan)
                                 : getString(R.string.i18n_a_local)));

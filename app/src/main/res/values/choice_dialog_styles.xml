@@ -2,7 +2,7 @@
 <resources>
 
     <style name="ChoiceDialogPanel" parent="">
-        <item name="android:padding">@dimen/dp_6</item>
+        <item name="android:padding">@dimen/dp_12</item>
     </style>
 
     <style name="FontChoiceList" parent="">
@@ -11,7 +11,7 @@
     </style>
 
     <style name="ChoiceContent" parent="">
-        <item name="android:layout_marginTop">@dimen/dp_4</item>
+        <item name="android:layout_marginTop">@dimen/dp_10</item>
     </style>
 
     <style name="ChoiceList" parent="ChoiceContent">
@@ -19,11 +19,11 @@
     </style>
 
     <style name="ChoiceRow" parent="">
-        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:minHeight">@dimen/dp_32</item>
     </style>
 
     <style name="ChoiceClose" parent="ChoiceContent">
-        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:minHeight">@dimen/dp_26</item>
     </style>
 
     <style name="FontChoicePreview" parent="PenText">
@@ -40,7 +40,7 @@
     </style>
 
     <style name="ChoiceTitle" parent="">
-        <item name="android:textSize">@dimen/sp_10</item>
+        <item name="android:textSize">@dimen/sp_12</item>
     </style>
 
     <style name="FontChoiceTitle" parent="PenTitle">
@@ -48,7 +48,7 @@
     </style>
 
     <style name="ChoiceSubtitle" parent="">
-        <item name="android:textSize">@dimen/sp_7</item>
+        <item name="android:textSize">@dimen/sp_8</item>
     </style>
 
     <style name="FontChoiceSubtitle" parent="PenCaption">

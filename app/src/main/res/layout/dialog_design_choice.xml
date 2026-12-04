@@ -47,7 +47,7 @@
         android:gravity="center"
         android:text="@string/ui_dialog_design_choice_department_filter_empty_text"
         android:textColor="#6E7C90"
-        android:textSize="@dimen/sp_8"
+        android:textSize="@dimen/sp_9"
         android:visibility="gone" />
 
     <TextView

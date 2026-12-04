@@ -24,14 +24,14 @@
     <style name="McButton" parent="McText">
         <item name="android:background">@drawable/mc_button</item>
         <item name="android:textColor">@color/mc_blue</item>
-        <item name="fontFamily">?attr/mcFontBold</item>
+        <item name="fontFamily">?attr/mcFontRegular</item>
         <item name="android:textSize">?attr/mcTextBodySize</item>
         <item name="android:gravity">center</item>
-        <item name="android:paddingLeft">@dimen/dp_12</item>
-        <item name="android:paddingRight">@dimen/dp_12</item>
-        <item name="android:paddingTop">@dimen/dp_8</item>
-        <item name="android:paddingBottom">@dimen/dp_8</item>
-        <item name="android:minHeight">@dimen/dp_50</item>
+        <item name="android:paddingLeft">@dimen/dp_6</item>
+        <item name="android:paddingRight">@dimen/dp_6</item>
+        <item name="android:paddingTop">@dimen/dp_4</item>
+        <item name="android:paddingBottom">@dimen/dp_4</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
         <item name="android:maxLines">2</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -42,23 +42,23 @@
         <item name="android:textSize">?attr/mcTextBodySize</item>
         <item name="android:textColorHint">@color/mc_muted</item>
         <item name="android:singleLine">true</item>
-        <item name="android:paddingLeft">@dimen/dp_12</item>
-        <item name="android:paddingRight">@dimen/dp_12</item>
-        <item name="android:paddingTop">@dimen/dp_10</item>
-        <item name="android:paddingBottom">@dimen/dp_10</item>
+        <item name="android:paddingLeft">@dimen/dp_6</item>
+        <item name="android:paddingRight">@dimen/dp_6</item>
+        <item name="android:paddingTop">@dimen/dp_4</item>
+        <item name="android:paddingBottom">@dimen/dp_4</item>
         <item name="android:inputType">text</item>
     </style>
 
     <style name="McPanel">
         <item name="android:background">@drawable/mc_panel</item>
-        <item name="android:padding">@dimen/dp_20</item>
+        <item name="android:padding">@dimen/dp_12</item>
     </style>
 
     <style name="McTypographyTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="mcTextPageTitleSize">@dimen/sp_18</item>
-        <item name="mcTextTitleSize">@dimen/sp_18</item>
-        <item name="mcTextBodySize">@dimen/sp_16</item>
-        <item name="mcTextCaptionSize">@dimen/sp_14</item>
+        <item name="mcTextPageTitleSize">@dimen/sp_12</item>
+        <item name="mcTextTitleSize">@dimen/sp_12</item>
+        <item name="mcTextBodySize">@dimen/sp_8</item>
+        <item name="mcTextCaptionSize">@dimen/sp_7</item>
 
         <item name="android:textAppearance">@style/McAppearanceBody</item>
         <item name="android:textAppearanceSmall">@style/McAppearanceSmall</item>
@@ -160,19 +160,19 @@
 
     <style name="McHeader">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">@dimen/dp_68</item>
-        <item name="android:paddingLeft">@dimen/dp_18</item>
-        <item name="android:paddingRight">@dimen/dp_18</item>
+        <item name="android:layout_height">@dimen/dp_32</item>
+        <item name="android:paddingLeft">@dimen/dp_8</item>
+        <item name="android:paddingRight">@dimen/dp_8</item>
     </style>
 
     <style name="McHeaderLogo">
-        <item name="android:layout_width">@dimen/dp_34</item>
-        <item name="android:layout_height">@dimen/dp_34</item>
+        <item name="android:layout_width">@dimen/dp_18</item>
+        <item name="android:layout_height">@dimen/dp_18</item>
     </style>
 
     <style name="McHeaderBrand" parent="McTitle">
         <item name="android:textSize">?attr/mcTextTitleSize</item>
-        <item name="android:layout_marginLeft">@dimen/dp_12</item>
+        <item name="android:layout_marginLeft">@dimen/dp_5</item>
     </style>
 
     <style name="McHeaderWorkspace" parent="McTitle">
@@ -180,28 +180,28 @@
     </style>
 
     <style name="McHeaderBack">
-        <item name="android:layout_height">@dimen/dp_50</item>
-        <item name="android:minWidth">@dimen/dp_50</item>
-        <item name="android:paddingLeft">@dimen/dp_8</item>
-        <item name="android:paddingRight">@dimen/dp_8</item>
+        <item name="android:layout_height">@dimen/dp_24</item>
+        <item name="android:minWidth">@dimen/dp_56</item>
+        <item name="android:paddingLeft">@dimen/dp_5</item>
+        <item name="android:paddingRight">@dimen/dp_5</item>
     </style>
 
     <style name="McHeaderTrailing">
-        <item name="android:layout_marginLeft">@dimen/dp_12</item>
+        <item name="android:layout_marginLeft">@dimen/dp_8</item>
     </style>
 
     <style name="McHeaderShop" parent="McText">
         <item name="android:textSize">?attr/mcTextBodySize</item>
-        <item name="android:minHeight">@dimen/dp_50</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
     </style>
 
     <style name="McPreviewCaption" parent="McLabel">
-        <item name="android:layout_height">@dimen/dp_34</item>
-        <item name="android:paddingLeft">@dimen/dp_12</item>
-        <item name="android:paddingRight">@dimen/dp_12</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingLeft">@dimen/dp_6</item>
+        <item name="android:paddingRight">@dimen/dp_6</item>
     </style>
 
     <style name="McDialogPanel">
-        <item name="android:minHeight">@dimen/dp_50</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
     </style>
 </resources>

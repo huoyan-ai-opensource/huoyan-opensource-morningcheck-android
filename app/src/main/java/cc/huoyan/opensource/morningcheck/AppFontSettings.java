@@ -11,8 +11,7 @@ public final class AppFontSettings {
     public static final String KEY = "app_font_size_v2";
     public static final int DEFAULT_INDEX = 1;
     private static final String LEGACY_KEY = "app_font_size";
-    private static final int[] LEGACY_CHOICES = {0, 0, 1, 2};
-    private static final float[] SCALES = {0.9775f, 1.15f, 1.3225f, 1.495f};
+    private static final float[] SCALES = {0.85f, 1f, 1.15f, 1.3f};
 
     private AppFontSettings() {
     }
@@ -25,8 +24,8 @@ public final class AppFontSettings {
                 return valid(index) ? index : DEFAULT_INDEX;
             }
             int legacy = saved.getInt(LEGACY_KEY, -1);
-            // 新标准采用原大号的实际字号；旧设备按最接近的视觉大小映射，读取不写盘。
-            return valid(legacy) ? LEGACY_CHOICES[legacy] : DEFAULT_INDEX;
+            // 与收菜 App 的标准字号一致；旧版四档沿用相同档位语义，兼容读取不写盘。
+            return valid(legacy) ? legacy : DEFAULT_INDEX;
         } catch (ClassCastException invalidValue) {
             return DEFAULT_INDEX;
         }

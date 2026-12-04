@@ -5,21 +5,21 @@
     android:layout_height="wrap_content"
     android:background="@drawable/mc_list_table_header"
     android:baselineAligned="false"
-    android:minHeight="@dimen/dp_24"
+    android:minHeight="@dimen/dp_26"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_8">
+    android:paddingStart="@dimen/dp_16"
+    android:paddingEnd="@dimen/dp_16">
 
     <TextView
         android:id="@+id/record_row_name_title"
-        style="@style/PenHeaderCell"
+        style="@style/McListHeaderCell"
         android:gravity="start|center_vertical"
         android:paddingEnd="@dimen/dp_4"
         android:text="@string/ui_view_record_table_header_record_row_name_title_text" />
 
     <TextView
         android:id="@+id/record_row_date_title"
-        style="@style/PenHeaderCell"
+        style="@style/McListHeaderCell"
         android:layout_weight="1.5"
         android:gravity="start|center_vertical"
         android:paddingEnd="@dimen/dp_4"
@@ -27,14 +27,14 @@
 
     <TextView
         android:id="@+id/record_row_result_title"
-        style="@style/PenHeaderCell"
+        style="@style/McListHeaderCell"
         android:gravity="start|center_vertical"
         android:paddingEnd="@dimen/dp_4"
         android:text="@string/ui_view_record_table_header_record_row_result_title_text" />
 
     <TextView
         android:id="@+id/record_row_actions_title"
-        style="@style/PenHeaderCell"
+        style="@style/McListHeaderCell"
         android:layout_width="@dimen/dp_36"
         android:layout_weight="0"
         android:text="@string/department_table_actions" />

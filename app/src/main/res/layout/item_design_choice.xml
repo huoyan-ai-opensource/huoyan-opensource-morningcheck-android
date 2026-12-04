@@ -7,9 +7,9 @@
     android:background="@drawable/mc_choice_row"
     android:gravity="center_vertical"
     android:paddingStart="@dimen/dp_8"
-    android:paddingTop="@dimen/dp_4"
+    android:paddingTop="@dimen/dp_8"
     android:paddingEnd="@dimen/dp_8"
-    android:paddingBottom="@dimen/dp_4">
+    android:paddingBottom="@dimen/dp_8">
 
     <TextView
         android:id="@+id/department_filter_option_name"
@@ -17,7 +17,7 @@
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textSize="@dimen/sp_8" />
+        android:textSize="@dimen/sp_9" />
 
     <TextView
         android:id="@+id/department_filter_option_selected"

@@ -24,12 +24,13 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/dp_26"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/dp_28"
                 android:orientation="horizontal">
 
                 <EditText
                     android:id="@+id/department_search"
-                    style="@style/PenInput"
+                    style="@style/McListSearch"
                     android:layout_width="@dimen/dp_0"
                     android:layout_weight="1"
                     android:hint="@string/ui_view_departments_design_department_search_hint"
@@ -65,13 +66,13 @@
                     android:layout_height="wrap_content"
                     android:background="@drawable/mc_list_table_header"
                     android:baselineAligned="false"
-                    android:minHeight="@dimen/dp_24"
+                    android:minHeight="@dimen/dp_26"
                     android:orientation="horizontal"
-                    android:paddingStart="@dimen/dp_8"
-                    android:paddingEnd="@dimen/dp_8">
+                    android:paddingStart="@dimen/dp_16"
+                    android:paddingEnd="@dimen/dp_16">
 
                     <TextView
-                        style="@style/PenHeaderCell"
+                        style="@style/McListHeaderCell"
                         android:layout_weight="1"
                         android:gravity="start|center_vertical"
                         android:paddingStart="@dimen/dp_18"
@@ -80,7 +81,7 @@
                         android:textAlignment="gravity" />
 
                     <TextView
-                        style="@style/PenHeaderCell"
+                        style="@style/McListHeaderCell"
                         android:layout_width="@dimen/dp_40"
                         android:layout_weight="0"
                         android:gravity="center"
@@ -88,7 +89,7 @@
 
                     <TextView
                         android:id="@+id/department_title_actions"
-                        style="@style/PenHeaderCell"
+                        style="@style/McListHeaderCell"
                         android:layout_width="@dimen/dp_90"
                         android:layout_weight="0"
                         android:gravity="center"

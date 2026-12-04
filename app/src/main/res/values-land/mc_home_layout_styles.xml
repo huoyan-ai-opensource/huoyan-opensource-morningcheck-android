@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="HomeDesignTile" parent="HomeDesignTileWide">
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:padding">@dimen/dp_4</item>
+    </style>
+
+    <style name="HomeDesignTileText" parent="HomeDesignTileTextWide">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_weight">0</item>
+        <item name="android:layout_marginStart">@dimen/dp_0</item>
+        <item name="android:layout_marginTop">@dimen/dp_3</item>
+    </style>
+
+    <style name="HomeDesignTileTitle" parent="PenText">
+        <item name="android:textSize">@dimen/sp_10</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">@dimen/dp_14_5</item>
+        <item name="android:gravity">center</item>
+    </style>
+
+    <style name="HomeDesignTileCaption" parent="PenCaption">
+        <item name="android:textSize">@dimen/sp_7</item>
+        <item name="android:minHeight">@dimen/dp_10</item>
+        <item name="android:layout_marginTop">@dimen/dp_4</item>
+        <item name="android:gravity">center</item>
+    </style>
+</resources>

@@ -3,12 +3,12 @@
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/McHeader"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/dp_36"
+    android:layout_height="@dimen/dp_32"
     android:background="@color/mc_white"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_12"
-    android:paddingEnd="@dimen/dp_12"
+    android:paddingStart="@dimen/dp_8"
+    android:paddingEnd="@dimen/dp_8"
     tools:theme="@style/AppPreviewTheme">
 
     <FrameLayout
@@ -48,8 +48,8 @@
         <LinearLayout
             android:id="@+id/header_home"
             style="@style/McHeaderBack"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/dp_26"
+            android:layout_width="@dimen/dp_56"
+            android:layout_height="@dimen/dp_24"
             android:layout_gravity="start|center_vertical"
             android:background="@drawable/mc_button"
             android:clickable="true"
@@ -58,8 +58,8 @@
             android:gravity="center"
             android:minWidth="@dimen/dp_0"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/dp_8"
-            android:paddingEnd="@dimen/dp_8"
+            android:paddingStart="@dimen/dp_5"
+            android:paddingEnd="@dimen/dp_5"
             android:visibility="gone">
 
             <ImageView
@@ -73,7 +73,6 @@
                 style="@style/PenText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:ems="4"
                 android:gravity="center"
                 android:singleLine="true"
                 android:text="@string/department_back"

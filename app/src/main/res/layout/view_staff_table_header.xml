@@ -5,10 +5,10 @@
     android:layout_height="wrap_content"
     android:background="@drawable/mc_list_table_header"
     android:baselineAligned="false"
-    android:minHeight="@dimen/dp_24"
+    android:minHeight="@dimen/dp_26"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_8">
+    android:paddingStart="@dimen/dp_16"
+    android:paddingEnd="@dimen/dp_16">
 
     <TextView
         style="@style/McStaffListHeaderCell"

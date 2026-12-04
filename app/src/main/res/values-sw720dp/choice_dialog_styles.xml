@@ -2,7 +2,7 @@
 <resources>
 
     <style name="ChoiceTitle" parent="">
-        <item name="android:textSize">@dimen/sp_11</item>
+        <item name="android:textSize">@dimen/sp_12</item>
     </style>
 
     <style name="FontChoiceTitle" parent="PenTitle">

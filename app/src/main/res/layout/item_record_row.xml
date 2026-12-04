@@ -1,35 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/dp_37"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/dp_36"
     android:background="@drawable/mc_list_table_row"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_8">
+    android:paddingStart="@dimen/dp_16"
+    android:paddingEnd="@dimen/dp_16"
+    android:paddingTop="@dimen/dp_6"
+    android:paddingBottom="@dimen/dp_6">
 
     <TextView
         android:id="@+id/record_row_name"
-        style="@style/PenRowCell" />
+        style="@style/McListBodyCell" />
 
     <TextView
         android:id="@+id/record_row_date"
-        style="@style/PenRowCell"
+        style="@style/McListBodyCell"
         android:layout_weight="1.5"
         android:maxLines="1" />
 
     <TextView
         android:id="@+id/record_row_result"
-        style="@style/PenRowCell" />
+        style="@style/McListBodyCell" />
 
     <TextView
         android:id="@+id/record_row_number"
-        style="@style/PenRowCell"
+        style="@style/McListBodyCell"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/record_row_department"
-        style="@style/PenRowCell"
+        style="@style/McListBodyCell"
         android:visibility="gone" />
 
     <TextView

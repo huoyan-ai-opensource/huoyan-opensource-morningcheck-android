@@ -217,7 +217,7 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
     @Override
     protected void bindPage() {
         findViewById(R.id.header_home).setOnClickListener(view -> onBackPressed());
-        ((TextView) findViewById(R.id.header_back_label)).setText(getString(R.string.i18n_a_home));
+        ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
         findViewById(R.id.header_back_label).setContentDescription(getString(R.string.i18n_a_home));
         findViewById(R.id.header_home).setContentDescription(getString(R.string.i18n_a_home));
         updateWorkspaceVisibility();

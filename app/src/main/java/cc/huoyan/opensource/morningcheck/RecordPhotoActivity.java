@@ -71,7 +71,7 @@ public final class RecordPhotoActivity extends BaseMorningActivity {
     @Override
     protected void bindPage() {
         findViewById(R.id.header_home).setOnClickListener(v -> finish());
-        ((TextView) findViewById(R.id.header_back_label)).setText(getString(R.string.i18n_b_back_details));
+        ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
         ((TextView) findViewById(R.id.header_page_title)).setText(getString(R.string.i18n_b_check_photos));
         pager = content.findViewById(R.id.photo_pager);
         pager.setLayoutManager(new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));

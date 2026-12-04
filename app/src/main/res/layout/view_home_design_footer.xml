@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="@dimen/dp_48"
-    android:layout_marginTop="@dimen/dp_8">
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/dp_42"
+    android:paddingStart="@dimen/dp_10"
+    android:paddingEnd="@dimen/dp_10"
+    android:paddingBottom="@dimen/dp_8">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -40,13 +43,12 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/dp_0"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical">
 
             <TextView
@@ -56,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:maxLines="2"
-                android:textSize="@dimen/sp_7" />
+                android:textSize="@dimen/sp_6" />
 
             <TextView
                 android:id="@+id/home_status_message"
@@ -66,13 +68,14 @@
                 android:layout_weight="1"
                 android:gravity="end"
                 android:maxLines="2"
-                android:textSize="@dimen/sp_7" />
+                android:textSize="@dimen/sp_6" />
         </LinearLayout>
 
         <TextView
             style="@style/PenCaption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/dp_8"
             android:gravity="center"
             android:text="@string/ui_view_home_design_footer_label_text"
             android:textSize="@dimen/sp_6" />

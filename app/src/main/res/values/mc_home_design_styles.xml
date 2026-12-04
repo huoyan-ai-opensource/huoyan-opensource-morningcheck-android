@@ -1,6 +1,40 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
 
+    <!-- 首页与收菜使用相同卡片比例，窄横屏仅改变图文排列。 -->
+    <style name="HomeDesignTileWide">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:padding">@dimen/dp_10</item>
+    </style>
+
+    <style name="HomeDesignTileTextWide">
+        <item name="android:layout_width">@dimen/dp_0</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginStart">@dimen/dp_8</item>
+        <item name="android:layout_marginTop">@dimen/dp_0</item>
+    </style>
+
+    <style name="HomeDesignTile" parent="HomeDesignTileWide">
+        <item name="android:padding">@dimen/dp_7</item>
+    </style>
+
+    <style name="HomeDesignTileText" parent="HomeDesignTileTextWide">
+        <item name="android:layout_marginStart">@dimen/dp_6</item>
+    </style>
+
+    <style name="HomeDesignTileTitle" parent="PenText">
+        <item name="android:textSize">@dimen/sp_9</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="HomeDesignTileCaption" parent="PenCaption">
+        <item name="android:textSize">@dimen/sp_6</item>
+        <item name="android:layout_marginTop">@dimen/dp_2</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
     <style name="HomeDesignAbout" parent="McButton">
         <item name="android:textSize">?attr/mcTextBodySize</item>
         <item name="android:background">@drawable/mc_home_design_about</item>

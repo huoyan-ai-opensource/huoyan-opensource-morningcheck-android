@@ -205,7 +205,7 @@ public final class RecordsActivity extends RecordSupportActivity {
         dateFilter.restoreState(dateFilterState);
         dateFilterState = null;
         if (fromDepartment()) {
-            ((TextView) findViewById(R.id.header_back_label)).setText(R.string.list_filter_back_department);
+            ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
             findViewById(R.id.header_home).setContentDescription(getString(R.string.list_filter_back_department));
             findViewById(R.id.header_home).setOnClickListener(v -> finish());
         }

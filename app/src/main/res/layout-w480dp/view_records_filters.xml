@@ -2,12 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/dp_26"
+    android:minHeight="@dimen/dp_28"
     android:orientation="horizontal">
 
     <EditText
         android:id="@+id/records_search"
-        style="@style/PenInput"
+        style="@style/McListSearch"
         android:layout_width="@dimen/dp_0"
         android:layout_weight="1.5"
         android:drawableEnd="@drawable/mc_list_search_icon"
@@ -19,7 +19,7 @@
         android:id="@+id/records_date_filter"
         style="@style/PenButton"
         android:layout_width="@dimen/dp_0"
-        android:layout_marginStart="@dimen/dp_6"
+        android:layout_marginStart="@dimen/dp_4"
         android:layout_weight="1.2"
         android:paddingStart="@dimen/dp_4"
         android:paddingEnd="@dimen/dp_4"
@@ -27,20 +27,22 @@
         android:textSize="@dimen/sp_8" />
 
     <cc.huoyan.opensource.morningcheck.ChoiceSpinner
+        style="@style/McListFilter"
         android:id="@+id/records_filter"
         android:layout_width="@dimen/dp_0"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/dp_6"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_4"
         android:layout_weight="1.2"
         android:background="@drawable/mc_button"
         android:prompt="@string/choice_check_result"
         android:spinnerMode="dialog" />
 
     <cc.huoyan.opensource.morningcheck.DepartmentFilterSpinner
+        style="@style/McListFilter"
         android:id="@+id/records_department_filter"
         android:layout_width="@dimen/dp_0"
-        android:layout_height="match_parent"
-        android:layout_marginStart="@dimen/dp_6"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_4"
         android:layout_weight="1.2"
         android:background="@drawable/mc_button" />
 </LinearLayout>

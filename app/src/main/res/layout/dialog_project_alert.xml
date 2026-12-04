@@ -11,6 +11,7 @@
         style="@style/PenTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:textSize="@dimen/sp_10"
         android:gravity="center" />
 
     <ScrollView
@@ -30,7 +31,8 @@
                 android:id="@+id/confirmation_message"
                 style="@style/PenText"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+                android:layout_height="wrap_content"
+                android:textSize="@dimen/sp_9" />
         </LinearLayout>
     </ScrollView>
 

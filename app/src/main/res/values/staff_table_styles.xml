@@ -1,7 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <style name="McListHeaderCell" parent="PenHeaderCell">
+        <item name="android:textSize">@dimen/sp_7_5</item>
+        <item name="android:minHeight">@dimen/dp_26</item>
+    </style>
+
+    <style name="McListBodyCell" parent="PenRowCell">
+        <item name="android:textSize">@dimen/sp_8</item>
+    </style>
+
+    <style name="McListSearch" parent="PenInput">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:paddingStart">@dimen/dp_5</item>
+        <item name="android:paddingEnd">@dimen/dp_5</item>
+        <item name="android:textSize">@dimen/sp_8</item>
+    </style>
+
+    <style name="McListFilter" parent="">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
+    </style>
+
     <!-- 表头与数据列共用相同留白；姓名靠左，其余列居中。 -->
-    <style name="McStaffListCell" parent="PenRowCell">
+    <style name="McStaffListCell" parent="McListBodyCell">
         <item name="android:gravity">center</item>
         <item name="android:textAlignment">gravity</item>
         <item name="android:paddingStart">@dimen/dp_2</item>
@@ -9,6 +32,7 @@
     </style>
 
     <style name="McStaffListNumberCell" parent="PenText">
+        <item name="android:textSize">@dimen/sp_8</item>
         <item name="android:layout_width">@dimen/dp_0</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:gravity">center</item>
@@ -17,7 +41,7 @@
         <item name="android:paddingEnd">@dimen/dp_2</item>
     </style>
 
-    <style name="McStaffListHeaderCell" parent="PenHeaderCell">
+    <style name="McStaffListHeaderCell" parent="McListHeaderCell">
         <item name="android:textAlignment">gravity</item>
         <item name="android:paddingStart">@dimen/dp_2</item>
         <item name="android:paddingEnd">@dimen/dp_2</item>

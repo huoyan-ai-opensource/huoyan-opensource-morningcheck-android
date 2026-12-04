@@ -9,7 +9,8 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_40"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/dp_40"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -34,7 +35,8 @@
                     style="@style/PenTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/dp_11"
+                    android:layout_marginStart="@dimen/dp_8"
+                    android:textSize="@dimen/sp_12"
                     android:text="@string/ui_view_home_design_header_label_contentdescription" />
 
                 <TextView
@@ -59,7 +61,7 @@
 
         <View
             android:layout_width="@dimen/dp_0_5"
-            android:layout_height="@dimen/dp_20"
+            android:layout_height="@dimen/dp_16"
             android:layout_marginStart="@dimen/dp_12"
             android:background="#DFE4ED" />
 
@@ -78,6 +80,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:textSize="@dimen/sp_9"
                 android:textStyle="bold" />
 
             <TextClock
@@ -86,7 +89,7 @@
                 android:layout_height="wrap_content"
                 android:format12Hour="yyyy-MM-dd EEEE  HH:mm:ss"
                 android:format24Hour="yyyy-MM-dd EEEE  HH:mm:ss"
-                android:textSize="@dimen/sp_7" />
+                android:textSize="@dimen/sp_6_5" />
         </LinearLayout>
 
         <TextView
@@ -104,7 +107,8 @@
             android:id="@+id/home_cloud_pending"
             style="@style/PenCaption"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/dp_26"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/dp_24"
             android:background="@drawable/mc_field"
             android:clickable="true"
             android:focusable="true"
@@ -117,9 +121,11 @@
         <TextView
             android:id="@+id/home_settings"
             style="@style/PenButton"
-            android:layout_width="wrap_content"
+            android:layout_width="@dimen/dp_64"
+            android:minHeight="@dimen/dp_24"
             android:layout_marginStart="@dimen/dp_8"
             android:text="@string/mc_home_design_about"
+            android:textStyle="bold"
             android:textSize="@dimen/sp_8" />
     </LinearLayout>
 

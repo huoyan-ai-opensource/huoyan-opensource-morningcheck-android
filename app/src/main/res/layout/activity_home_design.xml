@@ -14,7 +14,10 @@
         android:layout_height="@dimen/dp_0"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:padding="@dimen/dp_12">
+        android:paddingStart="@dimen/dp_10"
+        android:paddingTop="@dimen/dp_8"
+        android:paddingEnd="@dimen/dp_10"
+        android:paddingBottom="@dimen/dp_0">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -25,20 +28,20 @@
             <include
                 layout="@layout/view_home_design_hero"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/dp_100" />
+                android:layout_height="wrap_content" />
 
             <ScrollView
                 android:id="@+id/home_shortcut_scroll"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/dp_0"
-                android:layout_marginTop="@dimen/dp_12"
+                android:layout_marginTop="@dimen/dp_8"
                 android:layout_weight="1">
 
                 <include layout="@layout/view_home_design_grid" />
             </ScrollView>
         </LinearLayout>
 
-        <include layout="@layout/view_home_design_footer" />
-
     </LinearLayout>
+
+    <include layout="@layout/view_home_design_footer" />
 </LinearLayout>

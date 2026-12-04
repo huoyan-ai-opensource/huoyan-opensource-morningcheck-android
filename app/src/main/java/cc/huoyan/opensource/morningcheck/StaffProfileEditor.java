@@ -235,7 +235,7 @@ final class StaffProfileEditor {
             if (dialogTitle != null)
                 dialogTitle.setText(staffId > 0 ? host.getString(R.string.i18n_b_edit_staff) : host.getString(R.string.i18n_b_add_staff));
             host.findViewById(R.id.header_home).setOnClickListener(view -> requestCancel());
-            ((TextView) host.findViewById(R.id.header_back_label)).setText(host.getString(R.string.i18n_b_back_staff));
+            ((TextView) host.findViewById(R.id.header_back_label)).setText(R.string.department_back);
             host.findViewById(R.id.header_home).setContentDescription(host.getString(R.string.i18n_b_back_staff));
         }
         nameInput = content.findViewById(R.id.staff_edit_name);

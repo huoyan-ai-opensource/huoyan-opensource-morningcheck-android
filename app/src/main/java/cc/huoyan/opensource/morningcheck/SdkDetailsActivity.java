@@ -59,7 +59,7 @@ public final class SdkDetailsActivity extends BaseMorningActivity {
     @Override
     protected void bindPage() {
         ((TextView) findViewById(R.id.header_page_title)).setText(title());
-        ((TextView) findViewById(R.id.header_back_label)).setText(getString(R.string.i18n_b_back_settings));
+        ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
         findViewById(R.id.header_home).setContentDescription(getString(R.string.i18n_b_back_previous_settings));
         findViewById(R.id.header_home).setOnClickListener(view -> finish());
         View refresh = content.findViewById(R.id.sdk_detail_refresh);

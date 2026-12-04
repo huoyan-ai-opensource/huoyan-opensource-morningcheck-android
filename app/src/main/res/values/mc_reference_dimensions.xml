@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 直接复用收菜同限定符尺寸，保留原始尺寸表。 -->
+    <dimen name="dp_14_5">14.5dp</dimen>
+    <dimen name="sp_13_5">13.5sp</dimen>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="HomeDesignTile" parent="HomeDesignTileWide" />
+
+    <style name="HomeDesignTileText" parent="HomeDesignTileTextWide" />
+
+    <style name="HomeDesignTileTitle" parent="PenText">
+        <item name="android:textSize">@dimen/sp_10</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">@dimen/dp_14_5</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="HomeDesignTileCaption" parent="PenCaption">
+        <item name="android:textSize">@dimen/sp_7</item>
+        <item name="android:minHeight">@dimen/dp_10</item>
+        <item name="android:layout_marginTop">@dimen/dp_4</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+</resources>

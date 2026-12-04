@@ -395,39 +395,43 @@ public final class FontSizeUiTest {
     }
 
     @Test
-    public void newFontBaselineMapsLegacyChoicesAndPreservesPreviousLargeTextSize() throws Exception {
+    public void standardFontMatchesReceiptBaselineAndPreservesLegacyChoiceSemantics() throws Exception {
         Map<String, Object> initial = new HashMap<>(device.getAll());
         try {
             assertTrue(device.edit().remove(AppFontSettings.KEY).remove("app_font_size").commit());
-            assertEquals("首次使用应默认新标准字号", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
-            assertEquals("新标准应与原大号保持同样大小", 1.15f, AppFontSettings.scaleFor(1), .0001f);
-            assertEquals("小号应为新标准的 85%", 1.15f * .85f, AppFontSettings.scaleFor(0), .0001f);
-            assertEquals("大号应为新标准的 115%", 1.15f * 1.15f, AppFontSettings.scaleFor(2), .0001f);
-            assertEquals("特大应为新标准的 130%", 1.15f * 1.3f, AppFontSettings.scaleFor(3), .0001f);
+            assertEquals("首次使用应默认标准字号", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
+            assertEquals("标准100%应与收菜App的1.0基线一致", 1f, AppFontSettings.scaleFor(1), .0001f);
+            assertEquals("小号应为标准的85%", .85f, AppFontSettings.scaleFor(0), .0001f);
+            assertEquals("大号应为标准的115%", 1.15f, AppFontSettings.scaleFor(2), .0001f);
+            assertEquals("特大应为标准的130%", 1.3f, AppFontSettings.scaleFor(3), .0001f);
             for (int legacy = 0; legacy < 4; legacy++) {
                 assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", legacy).commit());
-                int expected = new int[]{0, 0, 1, 2}[legacy];
-                assertEquals("旧设备应映射最接近的视觉字号：" + legacy, expected, AppFontSettings.readIndex(app));
+                assertEquals("旧设备应保留小号、标准、大号和特大的档位语义：" + legacy, legacy, AppFontSettings.readIndex(app));
                 assertFalse("读取兼容字号不应写盘", device.contains(AppFontSettings.KEY));
             }
             assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", 2).commit());
-            assertEquals("原大号设备升级后应显示新标准", 1, AppFontSettings.readIndex(app));
-            assertEquals("原大号设备升级不能再放大字体", 1.15f,
+            assertEquals("原大号设备升级后仍为大号", 2, AppFontSettings.readIndex(app));
+            assertEquals("原大号设备升级保留115%实际字号", 1.15f,
                     AppFontSettings.wrap(app).getResources().getConfiguration().fontScale, .0001f);
-            assertFalse("再次应用相同实际字号无需重建", AppFontSettings.save(app, 1));
+            assertFalse("再次应用相同实际字号无需重建", AppFontSettings.save(app, 2));
             assertFalse("未改变字号无需写入新版偏好", device.contains(AppFontSettings.KEY));
+            for (int current = 0; current < 4; current++) {
+                assertTrue(device.edit().putInt(AppFontSettings.KEY, current).putInt("app_font_size", (current + 1) % 4).commit());
+                assertEquals("新版已保存的四档选择不能因残留旧值改变", current, AppFontSettings.readIndex(app));
+            }
+            assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", 2).commit());
             assertTrue("主动切换字号应保存新版偏好", AppFontSettings.save(app, 3));
             assertEquals(3, device.getInt(AppFontSettings.KEY, -1));
             assertTrue(device.edit().putInt("app_font_size", 0).commit());
             assertEquals("新版偏好应优先于残留旧值", 3, AppFontSettings.readIndex(app));
             for (int invalid : new int[]{-1, 4, Integer.MAX_VALUE}) {
                 assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", invalid).commit());
-                assertEquals("坏的旧值应回到新标准", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
+                assertEquals("坏的旧值应回到标准", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
             }
             assertTrue(device.edit().remove(AppFontSettings.KEY).putString("app_font_size", "旧类型错误").commit());
-            assertEquals("旧偏好类型错误应回到新标准", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
+            assertEquals("旧偏好类型错误应回到标准", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
             assertTrue(device.edit().putInt("app_font_size", 0).putString(AppFontSettings.KEY, "新类型错误").commit());
-            assertEquals("新版坏值应回到新标准，不能重用旧值", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
+            assertEquals("新版坏值应回到标准，不能重用旧值", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
         } finally {
             restore(device, initial);
         }

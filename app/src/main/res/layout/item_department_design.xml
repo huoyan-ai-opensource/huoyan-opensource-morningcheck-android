@@ -3,14 +3,16 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="@dimen/dp_30"
+    android:minHeight="@dimen/dp_36"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_8">
+    android:paddingStart="@dimen/dp_16"
+    android:paddingEnd="@dimen/dp_16"
+    android:paddingTop="@dimen/dp_6"
+    android:paddingBottom="@dimen/dp_6">
 
     <TextView
         android:id="@+id/business_row_name"
-        style="@style/PenRowCell"
+        style="@style/McListBodyCell"
         android:gravity="start|center_vertical"
         android:maxLines="1"
         android:textAlignment="gravity" />

@@ -563,7 +563,7 @@ public final class TemperatureSettingsUiTest {
     @Test
     public void currentLayoutsOmitSaveAndKeepTestControlReachableAtEveryWindowAndFontSize() {
         instrumentation.runOnMainSync(() -> {
-            for (float scale : new float[]{1.15f, 1.495f})
+            for (float scale : new float[]{AppFontSettings.scaleFor(AppFontSettings.DEFAULT_INDEX), AppFontSettings.scaleFor(3)})
                 for (int[] size : new int[][]{{360, 640}, {640, 320}, {1280, 800}, {800, 1280}})
                     assertCurrentLayout(size[0], size[1], scale);
         });

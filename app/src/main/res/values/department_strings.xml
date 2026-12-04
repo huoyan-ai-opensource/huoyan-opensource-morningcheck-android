@@ -5,7 +5,7 @@
     <string name="department_edit_title">部门详情</string>
     <string name="department_empty">暂无部门，可新增部门；导入员工名册后会自动收录已有部门</string>
     <string name="department_no_match">没有找到匹配的部门</string>
-    <string name="department_back">返回首页</string>
+    <string name="department_back">返回</string>
     <string name="department_name_label">部门名称</string>
     <string name="department_name_hint">请输入部门名称</string>
     <string name="department_local_hint">在本机维护部门目录</string>

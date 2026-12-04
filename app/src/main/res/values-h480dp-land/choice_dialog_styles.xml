@@ -2,7 +2,7 @@
 <resources>
 
     <style name="ChoiceDialogPanel" parent="">
-        <item name="android:padding">@dimen/dp_9</item>
+        <item name="android:padding">@dimen/dp_12</item>
     </style>
 
     <style name="FontChoiceList" parent="">
@@ -11,7 +11,7 @@
     </style>
 
     <style name="ChoiceContent" parent="">
-        <item name="android:layout_marginTop">@dimen/dp_5</item>
+        <item name="android:layout_marginTop">@dimen/dp_10</item>
     </style>
 
     <style name="ChoiceList" parent="ChoiceContent">
@@ -19,7 +19,7 @@
     </style>
 
     <style name="ChoiceRow" parent="">
-        <item name="android:minHeight">@dimen/dp_26</item>
+        <item name="android:minHeight">@dimen/dp_32</item>
     </style>
 
     <style name="ChoiceClose" parent="ChoiceContent">

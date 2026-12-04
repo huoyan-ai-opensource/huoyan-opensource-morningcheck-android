@@ -175,8 +175,14 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
     protected void refreshStatus() {
         super.refreshStatus();
         if (formView != null) {
-            ((TextView) formView.findViewById(R.id.settings_system_sdk_version))
-                    .setText(sdkSession.certificate().optString("sdk_version", getString(R.string.system_settings_unknown_version)));
+            String version = sdkSession.certificate().optString("sdk_version", "").trim();
+            TextView sdkVersion = formView.findViewById(R.id.settings_system_sdk_version);
+            TextView sdkDetails = formView.findViewById(R.id.settings_system_sdk_details);
+            // 证书快照变更时同时更新文字与占位，未知版本只保留原详情入口。
+            boolean knownVersion = !version.isEmpty() && !getString(R.string.system_settings_unknown_version).equals(version);
+            sdkVersion.setText(knownVersion ? version : "");
+            sdkVersion.setVisibility(knownVersion ? View.VISIBLE : View.GONE);
+            sdkDetails.setVisibility(knownVersion ? View.GONE : View.VISIBLE);
             ((TextView) formView.findViewById(R.id.settings_shop_name)).setText(currentShopName());
         }
     }

@@ -1350,6 +1350,14 @@ public final class DesignUiDeviceTest {
                 return null;
             });
             screenshot("home-" + state.toLowerCase(java.util.Locale.ROOT));
+            main(() -> {
+                visible(home, home.findViewById(R.id.home_status_badge));
+                visible(home, home.findViewById(R.id.home_status_message));
+                assertTextFits(home.findViewById(R.id.home_status_badge));
+                assertTextFits(home.findViewById(R.id.home_status_message));
+                assertTrue("首页底栏文字不能裁切：" + textFailures, textFailures.isEmpty());
+                return null;
+            });
         }
         CheckActivity check = launch(CheckActivity.class);
         main(() -> {
@@ -1361,10 +1369,97 @@ public final class DesignUiDeviceTest {
         });
         screenshot("check-disconnected");
         main(() -> {
-            visible(check, check.findViewById(R.id.check_disconnected_home));
-            visible(check, check.findViewById(R.id.check_disconnected_settings));
+            assertFalse("断开页不能绕过密码直接回到首页", check.findViewById(R.id.check_disconnected_home).isShown());
+            assertFalse("断开页不能绕过密码直接进入设置", check.findViewById(R.id.check_disconnected_settings).isShown());
+            visible(check, check.findViewById(R.id.check_exit));
+            assertTextFits(check.findViewById(R.id.check_exit));
+            assertTrue("断开页退出操作不能裁切：" + textFailures, textFailures.isEmpty());
             return null;
         });
+    }
+
+    @Test
+    public void systemSdkVersionSwitchesBetweenKnownAndUnknownThroughSession() throws Exception {
+        AtomicReference<String> certificateVersion = new AtomicReference<>("");
+        AtomicReference<Throwable> serverFailure = new AtomicReference<>();
+        java.util.concurrent.atomic.AtomicInteger businessRequests = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicInteger cloudRequests = new java.util.concurrent.atomic.AtomicInteger();
+        assertTrue(preferences.edit().putString("update_url", endpoint.url("/updates").toString()).commit());
+        endpoint.setDispatcher(new Dispatcher() {
+            @Override
+            public MockResponse dispatch(RecordedRequest request) {
+                if (!"/sdk".equals(request.getPath())) {
+                    businessRequests.incrementAndGet();
+                    return new MockResponse().setResponseCode(503);
+                }
+                return new MockResponse().withWebSocketUpgrade(new okhttp3.WebSocketListener() {
+                    @Override
+                    public void onMessage(okhttp3.WebSocket connection, String text) {
+                        try {
+                            JSONObject query = new JSONObject(text), data = new JSONObject();
+                            String command = query.getString("cmd");
+                            if ("getCloudStatus".equals(command) || "setCloudStatus".equals(command))
+                                cloudRequests.incrementAndGet();
+                            if (!java.util.Arrays.asList("init", "getStatus", "getCertInfo",
+                                    "getDownloadProgress", "getCapabilities", "get_class_table").contains(command))
+                                businessRequests.incrementAndGet();
+                            if ("getStatus".equals(command))
+                                data.put("sdk_state", "READY").put("model_ready", true)
+                                        .put("certificate_valid", true).put("device_id", "UI-VERSION-FIXTURE");
+                            if ("getCertInfo".equals(command) && !certificateVersion.get().isEmpty())
+                                data.put("sdk_version", certificateVersion.get());
+                            connection.send(new JSONObject().put("requestId", query.getString("requestId"))
+                                    .put("code", 0).put("data", data).toString());
+                        } catch (Throwable error) {
+                            serverFailure.compareAndSet(null, error);
+                        }
+                    }
+
+                    @Override
+                    public void onMessage(okhttp3.WebSocket connection, okio.ByteString bytes) {
+                        businessRequests.incrementAndGet();
+                    }
+                });
+            }
+        });
+        SystemSettingsActivity system = launch(SystemSettingsActivity.class);
+        await(() -> app.sdkSession().viewState().ready);
+        int transition = 0;
+        for (String version : new String[]{"", "2.1.0-UI-TEST", ""}) {
+            certificateVersion.set(version);
+            java.util.concurrent.atomic.AtomicInteger result = new java.util.concurrent.atomic.AtomicInteger(Integer.MIN_VALUE);
+            main(() -> {
+                app.sdkSession().read("getCertInfo", (code, reason, data) -> result.set(code));
+                return null;
+            });
+            await(() -> result.get() != Integer.MIN_VALUE);
+            assertEquals("版本回归必须经过真实会话与成功的本机证书回执", 0, result.get());
+            boolean known = !version.isEmpty();
+            await(() -> {
+                TextView shownVersion = system.findViewById(R.id.settings_system_sdk_version);
+                View details = system.findViewById(R.id.settings_system_sdk_details);
+                return shownVersion.getVisibility() == (known ? View.VISIBLE : View.GONE)
+                        && details.getVisibility() == (known ? View.GONE : View.VISIBLE)
+                        && version.contentEquals(shownVersion.getText());
+            });
+            main(() -> {
+                View row = system.findViewById(R.id.settings_system_sdk);
+                visible(system, row);
+                assertTrue("版本状态变化后SDK详情整行仍可交互", row.isClickable());
+                View value = system.findViewById(known ? R.id.settings_system_sdk_version : R.id.settings_system_sdk_details);
+                visible(system, value);
+                assertTextFits(value);
+                assertTrue("SDK版本与详情入口文字不能裁切：" + textFailures, textFailures.isEmpty());
+                assertSame("证书更新不能离开系统设置页", system, resumed());
+                return null;
+            });
+            screenshot("system-sdk-version-" + transition++);
+        }
+        scenario.close();
+        instrumentation.waitForIdleSync();
+        assertNull("证书回归夹具不得出现协议异常", serverFailure.get());
+        assertEquals("版本状态切换不能请求业务接口、App更新或写入SDK", 0, businessRequests.get());
+        assertEquals("系统设置版本展示不能读取或提交云托管", 0, cloudRequests.get());
     }
 
     @Test

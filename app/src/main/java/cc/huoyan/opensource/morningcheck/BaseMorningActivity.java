@@ -173,15 +173,15 @@ public abstract class BaseMorningActivity extends AppFontActivity implements Mor
         View leading = root.findViewById(R.id.header_leading);
         LinearLayout.LayoutParams leadingLayout = (LinearLayout.LayoutParams) leading.getLayoutParams();
         boolean phone = getResources().getBoolean(R.bool.mc_phone);
-        // 手机返回键按触控宽度布局，把剩余空间交给标题；平板保留对称页头。
+        // 与收菜页共用返回槽宽度，左右对称保留居中的页面标题。
         leadingLayout.width = home ? LinearLayout.LayoutParams.WRAP_CONTENT
-                : (Math.round(((TextView) root.findViewById(R.id.header_back_label)).getTextSize() * 4) + getResources().getDimensionPixelSize(R.dimen.dp_30));
+                : getResources().getDimensionPixelSize(R.dimen.dp_56);
         leadingLayout.weight = 0;
         leading.setLayoutParams(leadingLayout);
         View trailing = root.findViewById(R.id.header_trailing);
         LinearLayout.LayoutParams trailingLayout = (LinearLayout.LayoutParams) trailing.getLayoutParams();
         if (!home || phone) {
-            trailingLayout.width = home ? 0 : (Math.round(((TextView) root.findViewById(R.id.header_back_label)).getTextSize() * 4) + getResources().getDimensionPixelSize(R.dimen.dp_30));
+            trailingLayout.width = home ? 0 : getResources().getDimensionPixelSize(R.dimen.dp_56);
             trailingLayout.weight = home ? 1 : 0;
             trailing.setLayoutParams(trailingLayout);
         }
