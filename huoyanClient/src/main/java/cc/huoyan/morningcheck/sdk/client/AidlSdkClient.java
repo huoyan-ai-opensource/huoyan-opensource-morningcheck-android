@@ -18,11 +18,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import cc.huoyan.morningcheck.app.aidl.BindDeviceParcel;
@@ -42,13 +40,13 @@ final class AidlSdkClient implements ClientTransport {
      * 宿主 APK 版本，自动初始化与显式重试共用。
      */
     private final String appVersion;
+    private volatile String language = "zh";
     private final HuoyanClient.Listener listener;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ScheduledThreadPoolExecutor control = new ScheduledThreadPoolExecutor(1,
             task -> new Thread(task, "晨检-AIDL-调度"));
-    // 有界队列避免 Binder 卡住时不断堆积帧；不因超时反复新建工作线程。
-    private final ThreadPoolExecutor actions = worker("晨检-AIDL-调用");
-    private final ThreadPoolExecutor queries = worker("晨检-AIDL-状态");
+    // 三个有界工作池隔离动作、即时状态和可能缓慢的更新查询。
+    private final AidlCallWorkers workers = new AidlCallWorkers();
     private final Map<String, Pending> pending = new LinkedHashMap<>();
     private volatile boolean destroyed;
     private volatile boolean connected;
@@ -82,15 +80,13 @@ final class AidlSdkClient implements ClientTransport {
     }
 
     @Override
-    public void setInitializationListener(Runnable listener) {
-        initializationListener = listener;
+    public void setLanguage(String language) {
+        this.language = SdkConfig.validateLanguage(language);
     }
 
-    private static ThreadPoolExecutor worker(String name) {
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(8), task -> new Thread(task, name));
-        executor.allowCoreThreadTimeOut(true);
-        return executor;
+    @Override
+    public void setInitializationListener(Runnable listener) {
+        initializationListener = listener;
     }
 
     @Override
@@ -217,17 +213,11 @@ final class AidlSdkClient implements ClientTransport {
         operation.timeout = control.schedule(() -> timeout(operation),
                 MorningWsProtocol.timeoutMs(command), TimeUnit.MILLISECONDS);
         try {
-            (isQuery(command) ? queries : actions).execute(() -> invoke(operation));
+            workers.execute(command, () -> invoke(operation));
         } catch (RejectedExecutionException busy) {
             if (id.equals(activeImageId)) activeImageId = null;
             complete(operation, new AidlResultMapper.Reply(HuoyanClient.ERROR_BUSY, "调用队列已满，本次请求未发送", new JSONObject()));
         }
-    }
-
-    private static boolean isQuery(String command) {
-        return "getStatus".equals(command) || "getCapabilities".equals(command)
-                || "get_class_table".equals(command) || "getCertInfo".equals(command)
-                || "getDownloadProgress".equals(command);
     }
 
     /**
@@ -251,6 +241,9 @@ final class AidlSdkClient implements ClientTransport {
             Object result = call(operation, carrier, feedback);
             AidlResultMapper.Reply reply = AidlResultMapper.map(result);
             completion = () -> complete(operation, reply);
+        } catch (UnsupportedOperationException unsupported) {
+            completion = () -> complete(operation, new AidlResultMapper.Reply(
+                    HuoyanClient.ERROR_UNSUPPORTED, unsupported.getMessage(), new JSONObject()));
         } catch (RemoteException failure) {
             completion = () -> lost(operation.epoch, "SDK Binder 已断开，已发送请求结果未知");
         } catch (Exception failure) {
@@ -274,6 +267,10 @@ final class AidlSdkClient implements ClientTransport {
         ISdkCommService sdk = op.service;
         JSONObject p = op.params;
         switch (op.command) {
+            case "checkAppUpdate":
+                return AidlUpdateCalls.query(sdk.asBinder(), p, language);
+            case "configureLanguage":
+                return AidlUpdateCalls.configure(sdk.asBinder(), p.getString("language"));
             case "getCapabilities":
                 return sdk.getCapabilities();
             case "getStatus":
@@ -313,6 +310,10 @@ final class AidlSdkClient implements ClientTransport {
             case "uploadPhoto":
                 return sdk.uploadPhoto(carrier.photo);
             case "init":
+                // 先完成语言配置再初始化，防止首次更新提醒先按中文弹出。
+                cc.huoyan.morningcheck.app.aidl.BaseResultParcel configured =
+                        AidlUpdateCalls.configure(sdk.asBinder(), language);
+                if (configured.getCode() != 0) return configured;
                 return sdk.init(appVersion);
             case "bindDevice":
                 return sdk.bindDevice(new BindDeviceParcel(p.getLong("account_id"),
@@ -481,11 +482,11 @@ final class AidlSdkClient implements ClientTransport {
         try {
             control.execute(() -> {
                 stopCurrent("客户端已销毁");
-                actions.shutdown();
-                queries.shutdown();
+                workers.close();
                 control.shutdownNow();
             });
         } catch (RejectedExecutionException ignored) {
+            workers.close();
         }
     }
 

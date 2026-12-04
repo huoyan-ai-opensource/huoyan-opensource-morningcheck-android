@@ -1,10 +1,10 @@
 # Huoyan Morning Check SDK Android Integration Guide
 
-Client JAR 2.0.0 · Android developers
+Client JAR 2.1.0 · Android developers
 
 This guide covers connecting an Android host to the morning check SDK shell, activating a model, managing face samples, and processing identity, head, and hand results. The host owns cameras, employee records, the inspection workflow, and result storage. The JAR communicates with the separately installed SDK shell through AIDL or WebSocket; the shell owns authorization and model inference.
 
-Read chapters 1–6 in order for a first integration. Chapters 7–10 provide the API reference, request rules, deployment options, and acceptance checks. Use `huoyan-morningcheck-client-2.0.0.jar` with a compatible morning check SDK shell. App, JAR, and shell versions are independent.
+Read chapters 1–6 in order for a first integration. Chapters 7–10 provide the API reference, request rules, deployment options, and acceptance checks. Use `huoyan-morningcheck-client-2.1.0.jar` with a compatible morning check SDK shell. App, JAR, and shell versions are independent.
 
 ## 1 Environment and project configuration
 
@@ -24,7 +24,7 @@ android {
 
 dependencies {
     implementation files(
-        'src/main/libs/huoyan-morningcheck-client-2.0.0.jar')
+        'src/main/libs/huoyan-morningcheck-client-2.1.0.jar')
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     coreLibraryDesugaring(
         'com.android.tools:desugar_jdk_libs:2.1.5')
@@ -445,4 +445,29 @@ The distribution account associates bindings with a customer; it is not client a
 
 For diagnostics, record the client version, actual transport, request ID, command, error code, message, and relevant state snapshot. Redact activation codes and personal information. Mock tests and example compilation do not establish camera quality, authorization connectivity, or model accuracy on actual hardware.
 
-This guide follows the public client JAR 2.0.0 API and its paired shell contract. After replacing the JAR or shell, verify capability versions, image interfaces, person ID types, and activation readiness again.
+This guide follows the public client JAR 2.1.0 API and its paired shell contract. After replacing the JAR or shell, verify capability versions, image interfaces, person ID types, and activation readiness again.
+
+
+## 11 Languages and application updates
+
+Client 2.1.0 adds application update queries and language configuration while retaining the existing public methods and morning check Binder transaction IDs. The App, client JAR and SDK shell versions remain independent.
+
+Before connecting, use SdkConfig.aidl().withLanguage("en") or SdkConfig.webSocket(endpoint).withLanguage("en"). Automatic mode supports the same option. Only zh and en are accepted; the default is zh. Configurations are immutable. Changing the language changes the connection generation without changing the Android system language.
+
+```java
+client.checkAppUpdate(appChannel, versionCode, callback);
+```
+
+```java
+client.checkAppUpdate(appChannel, versionCode, "en", callback);
+```
+
+Use the channel registered by your application publisher. Do not copy another App's channel. Its format is [a-z][a-z0-9_]{0,49}; versionCode must be a positive int. The first overload uses the client configuration language; the second overrides the language for that query only. Both return a cancellable request ID and deliver results asynchronously.
+
+Only code=0 with data.available=false means there is no update. An available update returns app_channel, version_code, version_name, package_url, package_sha256, package_size, is_force, changelog and related metadata. latest_version_code=null means no package has been published for that channel. A query never downloads or installs a package; the host handles validation and installation.
+
+The SDK translates Chinese release notes to English offline. The response includes changelog_original, changelog_language and changelog_translation_status. translated indicates a translation, original indicates unchanged text, and unavailable indicates a failed or timed out translation. An unavailable translation preserves the original notes and real update metadata; it never means no update.
+
+The appended AIDL offsets relative to FIRST_CALL_TRANSACTION are 24, 25 and 26: checkAppUpdate, checkAppUpdateLocalized and configureLanguage. The original 24 IDs remain unchanged. Chinese initialization may skip unsupported language configuration on an older SDK. An unsupported English AIDL configuration or update query returns ERROR_UNSUPPORTED (-20004); ask the operator to upgrade the SDK. WS retains a nonzero unknown-command response from an older SDK. Never interpret it as no update.
+
+The SDK has one self-update task, whose display language follows the most recent client configuration. Each business App query keeps its own requested notes language. The morning check App passes its actual interface language to the JAR. Existing connection generation, cancellation and callback rules still apply. The JAR does not replay a download or installation.

@@ -61,7 +61,13 @@ final class AidlResultMapper {
             return new Reply(HuoyanClient.ERROR_RESULT_UNKNOWN, "SDK 未返回回执，结果未知", data);
         int code;
         String reason;
-        if (value instanceof BaseResultParcel) {
+        if (value instanceof cc.huoyan.morningcheck.app.aidl.AppUpdateResultParcel) {
+            cc.huoyan.morningcheck.app.aidl.AppUpdateResultParcel p =
+                    (cc.huoyan.morningcheck.app.aidl.AppUpdateResultParcel) value;
+            code = p.getCode();
+            reason = p.getReason();
+            if (code == 0) data = new JSONObject(p.getDataJson());
+        } else if (value instanceof BaseResultParcel) {
             BaseResultParcel p = (BaseResultParcel) value;
             code = p.getCode();
             reason = p.getReason();

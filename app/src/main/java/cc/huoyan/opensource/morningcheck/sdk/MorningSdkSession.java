@@ -9,6 +9,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 import cc.huoyan.morningcheck.sdk.client.HuoyanClient;
 import cc.huoyan.morningcheck.sdk.client.SdkConfig;
@@ -89,6 +90,7 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
 
     private final Port port;
     private final Timer timer;
+    private final UnaryOperator<SdkConfig> configuration;
     private final Set<Listener> listeners = new LinkedHashSet<>();
     private final Set<String> queries = new LinkedHashSet<>();
     private SdkConfig config;
@@ -134,11 +136,17 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
                     return sdk;
                 }
             };
-        }, mainTimer());
+        }, mainTimer(), config -> config.withLanguage(
+                cc.huoyan.opensource.morningcheck.UiMessages.isEnglish(context) ? "en" : "zh"));
     }
 
     MorningSdkSession(Factory factory, Timer timer) {
+        this(factory, timer, UnaryOperator.identity());
+    }
+
+    MorningSdkSession(Factory factory, Timer timer, UnaryOperator<SdkConfig> configuration) {
         this.timer = timer;
+        this.configuration = configuration;
         port = factory.create(this);
     }
 
@@ -174,7 +182,7 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
     }
 
     public boolean matchesConfiguration(SdkConfig value) {
-        return value != null && value.equals(config);
+        return value != null && configuration.apply(value).equals(config);
     }
 
     public String connectionMessage() {
@@ -233,6 +241,8 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
     }
 
     public void connect(SdkConfig next) {
+        // 语言也是实际连接身份的一部分；Activity 因语言切换重建时不能复用旧语言通道。
+        next = configuration.apply(next);
         if (next.equals(config)) return;
         generation++;
         config = next;

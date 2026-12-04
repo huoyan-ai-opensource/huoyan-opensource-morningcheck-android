@@ -33,6 +33,8 @@ import cc.huoyan.morningcheck.app.aidl.UserDetailParcel;
 
 import cc.huoyan.morningcheck.app.aidl.LicenseModelsParcel;
 
+import cc.huoyan.morningcheck.app.aidl.AppUpdateResultParcel;
+
 interface ISdkCommService {
     // ---- 版本/能力 ----
     // 接口版本（晨检面定稿为 3：识物 detect/recognize/item 族移除，改晨检
@@ -95,4 +97,8 @@ interface ISdkCommService {
       LicenseModelsParcel queryLicenseModels(String activationCode);
       // 无参查询当前设备绑定授权的支持模型，不依赖本地激活码。
       LicenseModelsParcel queryDeviceModels();
+    // 尾部追加，原 24 个 Binder 事务码保持不变。
+    AppUpdateResultParcel checkAppUpdate(String appChannel, int versionCode);
+    AppUpdateResultParcel checkAppUpdateLocalized(String appChannel, int versionCode, String language);
+    BaseResultParcel configureLanguage(String language);
 }

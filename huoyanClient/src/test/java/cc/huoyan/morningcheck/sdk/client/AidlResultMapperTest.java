@@ -13,6 +13,23 @@ import static org.junit.Assert.*;
  */
 public class AidlResultMapperTest {
     @Test
+    public void appUpdateKeepsNoReleaseAndUntranslatedFailureDistinct() throws Exception {
+        AidlResultMapper.Reply none = AidlResultMapper.map(new AppUpdateResultParcel(0, null,
+                "{\"available\":false,\"latest_version_code\":null}"));
+        assertEquals(0, none.code);
+        assertFalse(none.data.getBoolean("available"));
+        assertTrue(none.data.isNull("latest_version_code"));
+        AidlResultMapper.Reply failed = AidlResultMapper.map(new AppUpdateResultParcel(-40, "网络故障", null));
+        assertEquals(-40, failed.code);
+        assertFalse(failed.data.has("available"));
+        AidlResultMapper.Reply fallback = AidlResultMapper.map(new AppUpdateResultParcel(0, null,
+                "{\"available\":true,\"changelog\":\"原文\",\"changelog_translation_status\":\"unavailable\"}"));
+        assertEquals("原文", fallback.data.getString("changelog"));
+        assertEquals("unavailable", fallback.data.getString("changelog_translation_status"));
+        assertThrows(Exception.class, () -> AidlResultMapper.map(new AppUpdateResultParcel(0, null, "[]")));
+    }
+
+    @Test
     public void licenseModelsPreserveWireFieldsAndFailureCode() throws Exception {
         cc.huoyan.morningcheck.app.aidl.LicenseModelParcel model =
                 new cc.huoyan.morningcheck.app.aidl.LicenseModelParcel("mc", "晨检", "rk3576", true);

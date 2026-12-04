@@ -2,14 +2,14 @@
 
 App、客户端 JAR、晨检 SDK APK 和模型分别版本，不要求相同；不要用 App 版本推断 SDK 原生引擎、API 或模型版本。
 
-当前 App 为 `2.0.3`，客户端 JAR 为 `2.0.0`。
+当前 App 为 `2.0.3`，客户端 JAR 为 `2.1.0`。
 
 ## 当前源码基线
 
 | 部分 | 当前基线 | 位置 |
 | --- | --- | --- |
 | App | `2.0.3`，`versionCode=5`，包名 `cc.huoyan.opensource.morningcheck` | `app/build.gradle` |
-| 客户端 JAR | `2.0.0`，Java 11，minSdk 21 | 根 `build.gradle` 的 `morningcheckClientVersion`，`app/src/main/libs/` |
+| 客户端 JAR | `2.1.0`，Java 11，minSdk 21 | 根 `build.gradle` 的 `morningcheckClientVersion`，`app/src/main/libs/` |
 | 晨检 SDK | 配套 2.0 壳，包名 `cc.huoyan.morningcheck` | 交付 APK、SDK 状态与能力回执 |
 | 人脸/头部/手部模型 | 由设备芯片、授权和选择决定 | 设备授权、当前模型及 SDK 实际状态 |
 
@@ -51,3 +51,7 @@ Windows 使用 `.\gradlew.bat`。完整交付采用 `:huoyanClient:clientDistrib
 覆盖安装要求签名兼容且 versionCode 不低于已装版本。正式签名、公开实验签名和本机 Debug 签名分别管理，见[签名说明](../signing/README.md)。
 
 发布时记录实际构建提交、版本组合、真机与外设、执行过的流程、已知限制和 SHA-256；未测试的组合明确说明，不把源码编译通过当作硬件支持承诺。
+
+## 客户端 2.1.0 新增能力
+
+中英文展示配置与应用更新查询需要支持新接口的晨检 SDK；现有晨检功能不因此改变。原 AIDL 的24个方法顺序保持，末尾追加的偏移24/25/26分别为 `checkAppUpdate`、`checkAppUpdateLocalized`、`configureLanguage`。中文连接旧 SDK 仍兼容；英文 AIDL 配置和应用更新查询不支持时返回 `ERROR_UNSUPPORTED=-20004`，不能报告为没有更新。WS 的未知命令保持 SDK 错误回执。

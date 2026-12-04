@@ -53,6 +53,7 @@ final class WsSdkClient implements ClientTransport {
      * 宿主 APK 版本；首次、重连、自动重试与显式 init 使用同一来源。
      */
     private final String appVersion;
+    private volatile String language = "zh";
     private volatile boolean connected;
     private volatile boolean destroyed;
     private volatile JSONObject status = new JSONObject();
@@ -92,6 +93,11 @@ final class WsSdkClient implements ClientTransport {
         this.deliveries = deliveries;
         this.io = io;
         this.connector = connector;
+    }
+
+    @Override
+    public void setLanguage(String language) {
+        this.language = SdkConfig.validateLanguage(language);
     }
 
     @Override
@@ -273,6 +279,10 @@ final class WsSdkClient implements ClientTransport {
             if ("init".equals(command)) {
                 wireParams = MorningWsProtocol.copy(params);
                 wireParams.put("app_version", appVersion);
+                wireParams.put("language", language);
+            } else if ("checkAppUpdate".equals(command) && !params.has("language")) {
+                wireParams = MorningWsProtocol.copy(params);
+                wireParams.put("language", language);
             }
             String text = MorningWsProtocol.text(id, command, wireParams);
             pending.put(id, operation);

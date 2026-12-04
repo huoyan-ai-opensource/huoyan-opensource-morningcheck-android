@@ -4,4 +4,4 @@ plugins {
 }
 
 // JAR、发行 ZIP 和 App 本地依赖共用此版本；升级后执行 :huoyanClient:updateAppSdkJar。
-ext.morningcheckClientVersion = '2.0.0'
+ext.morningcheckClientVersion = '2.1.0'

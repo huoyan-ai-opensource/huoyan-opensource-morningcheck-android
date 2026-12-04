@@ -86,6 +86,25 @@ public class WsSdkClientTest {
     }
 
     @Test
+    public void englishInitializationAndAppUpdateKeepPerRequestLanguage() throws Exception {
+        client.setLanguage("en");
+        FakeSocket socket = connect();
+        assertEquals("en", new JSONObject((String) socket.frames.get(0))
+                .getJSONObject("params").getString("language"));
+        String id = client.request("checkAppUpdate", new JSONObject()
+                .put("app_channel", "morning_app_test").put("version_code", 1), null, null);
+        idle();
+        JSONObject sent = new JSONObject((String) socket.frames.get(socket.frames.size() - 1));
+        assertEquals(id, sent.getString("requestId"));
+        assertEquals("en", sent.getJSONObject("params").getString("language"));
+        client.request("checkAppUpdate", new JSONObject().put("app_channel", "morning_app_test")
+                .put("version_code", 1).put("language", "zh"), null, null);
+        idle();
+        sent = new JSONObject((String) socket.frames.get(socket.frames.size() - 1));
+        assertEquals("zh", sent.getJSONObject("params").getString("language"));
+    }
+
+    @Test
     public void offlineReadinessAndOnlineRecoveryUseStatusWithoutRepeatingInitialization() throws Exception {
         FakeSocket socket = connect();
         reply(socket, requestId(socket, "init"), 0, new JSONObject());

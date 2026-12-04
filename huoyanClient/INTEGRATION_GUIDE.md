@@ -1,6 +1,6 @@
 # 火眼晨检 SDK Android 接入指南
 
-客户端 JAR 2.0.0 · 面向 Android 开发者
+客户端 JAR 2.1.0 · 面向 Android 开发者
 
 业务 App 负责相机、员工档案、晨检流程和结果保存。客户端 JAR 通过 AIDL 或 WebSocket 连接独立安装的晨检 SDK 壳，由壳完成授权与模型推理。首次接入建议按顺序阅读前六章，后续章节提供接口索引、请求规则、部署和联调检查。
 
@@ -21,7 +21,7 @@ android {
 }
 dependencies {
     implementation files(
-        'src/main/libs/huoyan-morningcheck-client-2.0.0.jar')
+        'src/main/libs/huoyan-morningcheck-client-2.1.0.jar')
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     coreLibraryDesugaring(
         'com.android.tools:desugar_jdk_libs:2.1.5')
@@ -440,4 +440,29 @@ JAR 内发行账号用于绑定归属，不是客户端访问鉴权。此版本�
 
 联调日志建议保留客户端版本、实际通道、请求 ID、命令、错误码、message 和状态快照；激活码及业务个人信息按宿主的日志规则处理。模拟测试与代码编译不能代替现场相机、授权服务器及真实模型验收。
 
-本指南按客户端发行 JAR 2.0.0 的公共接口和配套晨检壳契约核对。升级 JAR 或 SDK 壳后，应重新验证能力版本、图像接口、人员 ID 类型及激活流程。
+本指南按客户端发行 JAR 2.1.0 的公共接口和配套晨检壳契约核对。升级 JAR 或 SDK 壳后，应重新验证能力版本、图像接口、人员 ID 类型及激活流程。
+
+
+## 11 中英文与业务应用更新
+
+客户端 2.1.0 新增更新查询和语言配置，原有方法与晨检 AIDL 事务码保持不变。App 版本不要求与 JAR 或 SDK 相同。
+
+连接前使用 SdkConfig.aidl().withLanguage("en") 或 SdkConfig.webSocket(endpoint).withLanguage("en")；自动通道同样支持 withLanguage。只接受 zh 与 en，缺省 zh。配置对象不可变，切换语言会切换客户端连接代次，不修改 Android 系统语言。
+
+```java
+client.checkAppUpdate(appChannel, versionCode, callback);
+```
+
+```java
+client.checkAppUpdate(appChannel, versionCode, "en", callback);
+```
+
+appChannel 必须使用应用发布方登记的通道，不能照搬其他 App 的通道；格式为 [a-z][a-z0-9_]{0,49}。versionCode 必须为正 int 整数。第一个入口采用实例语言，第二个仅覆盖本次查询语言。方法异步回调，返回可取消的请求标识。
+
+code=0 且 data.available=false 才表示没有更新。available=true 时，data 携带 app_channel、version_code、version_name、package_url、package_sha256、package_size、is_force 和 changelog 等字段；latest_version_code=null 表示该通道还没有发布包。查询不下载或安装，宿主自行校验并处理升级。
+
+英文说明由 SDK 在本机离线翻译；回执还包含 changelog_original、changelog_language 和 changelog_translation_status。translated 表示已翻译，original 表示保留原文；unavailable 表示翻译失败或超时，仍保留真实原文与更新信息。不得把 unavailable 当作没有更新。
+
+新增 AIDL 相对 FIRST_CALL_TRANSACTION 偏移为 24、25、26：checkAppUpdate、checkAppUpdateLocalized、configureLanguage。原 24 个事务码不变。旧 SDK 的中文初始化可以跳过不支持的语言配置；英文 AIDL 连接以及更新查询遇到未实现事务会返回 ERROR_UNSUPPORTED（-20004），应提示升级 SDK。WS 遇到未知命令时保留 SDK 的非零错误回执，不能当作无更新。
+
+SDK 自身只有一个更新任务，其界面语言采用最近一次客户端配置；每次业务应用更新查询的正文语言仍属于当前请求。晨检 App 会把自身实际中英文界面语言传给 JAR。请求换连接、取消或断开后按原有代次与回调规则处理，不重放更新下载或安装。

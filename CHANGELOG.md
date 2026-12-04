@@ -2,6 +2,13 @@
 
 本文件记录源码的用户可见变化；实际安装包和构建记录以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/releases) 与 [Actions](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/actions) 为准。App、客户端 JAR、SDK 壳和模型分别版本，配套要求见[兼容表](docs/version-compatibility.md)。
 
+## 客户端 JAR 2.1.0（2026-12-04）
+
+- 新增 `SdkConfig.withLanguage("zh"/"en")`，晨检 App 将实际界面语言传给 SDK。
+- 新增只读 `checkAppUpdate`，由调用方提供应用通道和版本，可按单次请求指定语言，保留原始更新说明及翻译状态。
+- AIDL 在原24个方法尾部追加新事务，旧 SDK 中文连接保持兼容；不支持新增查询时明确提示升级 SDK。
+- 更新配套 JAR、交付 ZIP 与中英文 Word 接入指南；App 版本保持 `2.0.3`。
+
 ## 2.0.3（2026-11-30）
 
 - App 升级为 `2.0.3`（`versionCode=5`），配套客户端 JAR 仍为 `2.0.0`。

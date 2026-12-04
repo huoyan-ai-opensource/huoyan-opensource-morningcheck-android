@@ -21,6 +21,35 @@ public class MorningSdkSessionTest {
     private static final SdkConfig SECOND = SdkConfig.webSocket("ws://127.0.0.1:18088/");
 
     @Test
+    public void currentLanguageIsAppliedBeforeReusingTheSameEndpoint() {
+        AtomicReference<String> language = new AtomicReference<>("zh");
+        FakePort port = new FakePort();
+        MorningSdkSession session = new MorningSdkSession(listener -> {
+            port.listener = listener;
+            return port;
+        }, new FakeTimer(), config -> config.withLanguage(language.get()));
+        session.connect(FIRST);
+        assertEquals(1, port.connects);
+        assertEquals("zh", port.lastConfig.getLanguage());
+        long originalGeneration = session.generation();
+        session.connect(FIRST);
+        assertEquals(1, port.connects);
+        language.set("en");
+        assertFalse("同地址旧语言不再匹配当前展示语言", session.matchesConfiguration(FIRST));
+        session.connect(FIRST);
+        assertEquals(2, port.connects);
+        assertEquals("en", port.lastConfig.getLanguage());
+        assertTrue(session.generation() > originalGeneration);
+        assertTrue(session.matchesConfiguration(FIRST));
+        session.connect(FIRST);
+        assertEquals(2, port.connects);
+        language.set("zh");
+        session.connect(FIRST);
+        assertEquals(3, port.connects);
+        assertEquals("zh", port.lastConfig.getLanguage());
+    }
+
+    @Test
     public void certificatePageImmediatelyReadsAndSharesOneFiveSecondReservation() {
         Fixture f = new Fixture();
         f.port.immediate = true;
@@ -816,11 +845,13 @@ public class MorningSdkSessionTest {
         boolean connected;
         boolean rejectConnect;
         boolean immediate;
+        SdkConfig lastConfig;
         final List<Call> calls = new ArrayList<>();
 
         @Override
         public void connect(SdkConfig config) {
             connects++;
+            lastConfig = config;
             if (rejectConnect) throw new IllegalArgumentException("连接配置不可用");
             connected = true;
             listener.onConnection(true, "已连接");

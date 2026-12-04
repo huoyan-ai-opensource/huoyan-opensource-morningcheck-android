@@ -25,6 +25,7 @@ public final class HuoyanClient implements AutoCloseable {
     public static final int ERROR_NOT_CONNECTED = -20001;
     public static final int ERROR_CANCELLED = -20002;
     public static final int ERROR_INVALID_REQUEST = -20003;
+    public static final int ERROR_UNSUPPORTED = -20004;
     public static final int ERROR_RESULT_UNKNOWN = 40009;
     public static final int ERROR_BUSY = 40010;
 
@@ -129,6 +130,7 @@ public final class HuoyanClient implements AutoCloseable {
                 });
             }
         });
+        transport.setLanguage(config.getLanguage());
         transport.setInitializationListener(() -> initialized(current));
         transport.connect(config.getWsEndpoint());
     }
@@ -233,6 +235,26 @@ public final class HuoyanClient implements AutoCloseable {
      */
     public String getCertInfo(Callback callback) {
         return submit("getCertInfo", null, null, callback);
+    }
+
+    /**
+     * 使用当前实例语言查询业务 App 更新；通道必须由发布方登记，不推测应用通道。
+     */
+    public String checkAppUpdate(String appChannel, int versionCode, Callback callback) {
+        String language;
+        synchronized (this) {
+            language = config == null ? "zh" : config.getLanguage();
+        }
+        return checkAppUpdate(appChannel, versionCode, language, callback);
+    }
+
+    /**
+     * 只读查询任意已登记通道，不下载或安装；语言属于本次请求，不改其他查询。
+     * 回执 available=false 才表示无更新；失败与旧 SDK 不支持须按 code 处理。
+     */
+    public String checkAppUpdate(String appChannel, int versionCode, String language, Callback callback) {
+        return submit("checkAppUpdate", params("app_channel", appChannel,
+                "version_code", versionCode, "language", SdkConfig.validateLanguage(language)), null, callback);
     }
 
     /**

@@ -18,9 +18,15 @@ public final class SdkConfig {
 
     private final Channel channel;
     private final String wsEndpoint;
+    private final String language;
 
     private SdkConfig(Channel channel, String endpoint) {
+        this(channel, endpoint, "zh");
+    }
+
+    private SdkConfig(Channel channel, String endpoint, String language) {
         this.channel = channel;
+        this.language = validateLanguage(language);
         String address = endpoint == null ? "" : endpoint.trim();
         try {
             URI uri = new URI(address);
@@ -56,6 +62,23 @@ public final class SdkConfig {
         return new SdkConfig(Channel.WS, endpoint);
     }
 
+    /**
+     * 仅影响本实例的更新查询及所连接壳的展示，不修改 Android 系统语言。
+     */
+    public SdkConfig withLanguage(String language) {
+        return new SdkConfig(channel, wsEndpoint, language);
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    static String validateLanguage(String value) {
+        if (!"zh".equals(value) && !"en".equals(value))
+            throw new IllegalArgumentException("语言只支持 zh 或 en");
+        return value;
+    }
+
     public Channel getChannel() {
         return channel;
     }
@@ -86,11 +109,11 @@ public final class SdkConfig {
     public boolean equals(Object other) {
         if (!(other instanceof SdkConfig)) return false;
         SdkConfig config = (SdkConfig) other;
-        return channel == config.channel && wsEndpoint.equals(config.wsEndpoint);
+        return channel == config.channel && wsEndpoint.equals(config.wsEndpoint) && language.equals(config.language);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(channel, wsEndpoint);
+        return Objects.hash(channel, wsEndpoint, language);
     }
 }

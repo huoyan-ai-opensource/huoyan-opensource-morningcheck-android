@@ -14,6 +14,35 @@ import static org.junit.Assert.*;
  */
 public class NamedClientOperationsTest {
     @Test
+    public void appUpdateUsesRequestedChannelVersionAndLanguageOnBothChannels() throws Exception {
+        for (int api : new int[]{21, 30}) {
+            Fixture f = new Fixture(api);
+            f.client.connect(SdkConfig.automatic(SdkConfig.DEFAULT_WS_ENDPOINT).withLanguage("en"));
+            List<JSONObject> results = new ArrayList<>();
+            f.client.checkAppUpdate("morning_app_test", 7, (code, message, data) -> results.add(data));
+            assertEquals("checkAppUpdate", f.last().command);
+            assertEquals("morning_app_test", f.last().params.getString("app_channel"));
+            assertEquals(7, f.last().params.getInt("version_code"));
+            assertEquals("en", f.last().params.getString("language"));
+            JSONObject reply = new JSONObject().put("available", true).put("changelog", "Translated notes")
+                    .put("changelog_original", "后台说明").put("changelog_language", "en")
+                    .put("changelog_translation_status", "translated");
+            f.last().callback.onResult(0, "", reply);
+            assertEquals("后台说明", results.get(0).getString("changelog_original"));
+            f.client.checkAppUpdate("other_app", 1, "zh", null);
+            assertEquals("zh", f.last().params.getString("language"));
+            f.client.checkAppUpdate("morning_app_test", 8, null);
+            assertEquals("en", f.last().params.getString("language"));
+            for (String invalid : new String[]{"", " receipt_app", "ReceiptApp", "a-b"})
+                assertThrows(IllegalArgumentException.class, () -> f.client.checkAppUpdate(invalid, 1, null));
+            assertThrows(IllegalArgumentException.class, () -> f.client.checkAppUpdate("test", 0, null));
+            assertThrows(IllegalArgumentException.class, () -> f.client.checkAppUpdate("test", 1, "fr", null));
+            assertEquals(3, f.calls.size());
+            f.client.destroy();
+        }
+    }
+
+    @Test
     public void lifecycleQueriesAndSettingsDispatchOnBothChannels() throws Exception {
         for (int api : new int[]{21, 30}) {
             Fixture f = new Fixture(api);

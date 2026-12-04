@@ -16,6 +16,20 @@ final class RequestParameters {
      */
     static void validate(String command, JSONObject p) throws JSONException {
         switch (command) {
+            case "checkAppUpdate":
+                String channel = requiredString(p, "app_channel");
+                if (!channel.matches("[a-z][a-z0-9_]{0,49}"))
+                    throw new IllegalArgumentException("app_channel 格式无效");
+                Object version = p.opt("version_code");
+                if (!(version instanceof Integer || version instanceof Long)
+                        || ((Number) version).longValue() <= 0
+                        || ((Number) version).longValue() > Integer.MAX_VALUE)
+                    throw new IllegalArgumentException("version_code 必须为正 int 整数");
+                if (p.has("language")) SdkConfig.validateLanguage(requiredString(p, "language"));
+                break;
+            case "configureLanguage":
+                SdkConfig.validateLanguage(requiredString(p, "language"));
+                break;
             case "activate":
                 requiredString(p, "activation_code");
                 requiredString(p, "model_code");

@@ -2,7 +2,7 @@
 
 简体中文 | [English](README.en.md)
 
-完整开发步骤见[中文接入指南](INTEGRATION_GUIDE.md)和[English Integration Guide](INTEGRATION_GUIDE.en.md)。离线 Word 为 `docs/huoyan-morningcheck-client-2.0.0-integration-guide.zh-CN.docx` 和 `docs/huoyan-morningcheck-client-2.0.0-integration-guide.en.docx`，随 `clientDistribution` ZIP 一并交付；项目源文件保存在 `app/src/main/libs/`。将来发布 GitHub Release 时，也必须按原文件名同时附加两份 Word，规则见项目根目录或 ZIP 内的 `docs/releasing.md`。
+完整开发步骤见[中文接入指南](INTEGRATION_GUIDE.md)和[English Integration Guide](INTEGRATION_GUIDE.en.md)。离线 Word 为 `docs/huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx` 和 `docs/huoyan-morningcheck-client-2.1.0-integration-guide.en.docx`，随 `clientDistribution` ZIP 一并交付；项目源文件保存在 `app/src/main/libs/`。将来发布 GitHub Release 时，也必须按原文件名同时附加两份 Word，规则见项目根目录或 ZIP 内的 `docs/releasing.md`。
 
 客户端自动读取宿主 APK 的 `versionName`，首次初始化、重连后的初始化和显式重试
 均携带该版本：AIDL 调用 `init(String appVersion)`，WS 发送 `params.app_version`。
@@ -29,7 +29,7 @@ implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 其他 App 可将发行 JAR 放入宿主 `app/src/main/libs/`，按实际交付版本配置：
 
 ```groovy
-implementation files('src/main/libs/huoyan-morningcheck-client-2.0.0.jar')
+implementation files('src/main/libs/huoyan-morningcheck-client-2.1.0.jar')
 implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 ```
 
@@ -139,7 +139,7 @@ RGB888 必须是连续 HWC 数据，长度精确等于 width×height×3，最大
 JAR 版本统一在根 `build.gradle` 中配置，独立于 App 的 `versionName`：
 
 ```groovy
-ext.morningcheckClientVersion = '2.0.0'
+ext.morningcheckClientVersion = '2.1.0'
 ```
 
 `huoyanClient/build.gradle` 的 `releaseVersion` 和 App 的 JAR 引用读取同一个值。修改这一处后，JAR 文件名、JAR Manifest 的 `Implementation-Version`、发行 ZIP 文件名和 App 引用的文件名同步更新；随后仍需显式执行 `updateAppSdkJar` 生成对应文件。
@@ -152,13 +152,13 @@ $env:GRADLE_USER_HOME='D:\Gradle'
 .\gradlew.bat :huoyanClient:packageReleaseJar --offline --console=plain
 ```
 
-默认输出 `huoyanClient/build/outputs/jar/huoyan-morningcheck-client-2.0.0.jar`。原 `clientJar` 任务仍可使用。更新本项目 App 的客户端时执行：
+默认输出 `huoyanClient/build/outputs/jar/huoyan-morningcheck-client-2.1.0.jar`。原 `clientJar` 任务仍可使用。更新本项目 App 的客户端时执行：
 
 ```powershell
 .\gradlew.bat :huoyanClient:updateAppSdkJar --offline --console=plain
 ```
 
-该命令会先构建客户端 JAR，再复制到 `app/src/main/libs/huoyan-morningcheck-client-2.0.0.jar`。交付包含运行依赖和示例的完整包时，执行 `:huoyanClient:clientDistribution`。
+该命令会先构建客户端 JAR，再复制到 `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`。交付包含运行依赖和示例的完整包时，执行 `:huoyanClient:clientDistribution`。
 
 验证命令：
 
@@ -169,6 +169,10 @@ $env:GRADLE_USER_HOME='D:\Gradle'
 .\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug --offline --console=plain
 ```
 
-输出位于 `huoyanClient/build/outputs/jar/` 和 `huoyanClient/build/distributions/`，文件名包含配置的版本（默认 `2.0.0`）。`compileExample` 独立编译 samples，`verifySdkBoundary` 检查 App/UI 反向依赖。
+输出位于 `huoyanClient/build/outputs/jar/` 和 `huoyanClient/build/distributions/`，文件名包含配置的版本（默认 `2.1.0`）。`compileExample` 独立编译 samples，`verifySdkBoundary` 检查 App/UI 反向依赖。
 
 测试用模拟传输核对回执关联、未知结果、取消、断连重连、初始化退避、字段映射与通道切换。模拟传输通过不代表真实模型、激活、相机和云端业务验收完成。
+
+## 中英文与应用更新
+
+客户端 2.1.0 支持 `SdkConfig.aidl().withLanguage("en")`（WS、自动模式相同）与 `client.checkAppUpdate(appChannel, versionCode, callback)`。可用四参数重载指定本次查询 `zh/en`。查询不下载或安装；失败不能当作无更新。后台说明由 SDK 离线翻译，保留原文与翻译状态。旧 SDK 英文配置或查询不支持时须升级 SDK；中文连接继续兼容。完整回执和旧版边界见[指南第11章](INTEGRATION_GUIDE.md#11-中英文与业务应用更新)。

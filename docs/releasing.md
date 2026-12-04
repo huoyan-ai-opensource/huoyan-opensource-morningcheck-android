@@ -10,10 +10,10 @@
 | --- | --- | --- |
 | App versionName | 2.0.3 | `app/build.gradle` 的 `appVersionName`；可用 `-PappVersionName` 覆盖 |
 | App versionCode | 5 | `app/build.gradle` 的 `defaultConfig.versionCode`；发布新安装包需递增 |
-| 晨检客户端 JAR / ZIP | 2.0.0 | 根 `build.gradle` 的 `morningcheckClientVersion` |
+| 晨检客户端 JAR / ZIP | 2.1.0 | 根 `build.gradle` 的 `morningcheckClientVersion` |
 | 晨检 SDK 壳 | 按实际交付版本 | 与客户端、设备和模型一同验证，见兼容表 |
 
-App 与 JAR 版本独立管理，App 为 `2.0.3`、JAR 为 `2.0.0`。App 构建只使用已经提交的 `app/src/main/libs/huoyan-morningcheck-client-<JAR版本>.jar`。修改客户端源码后，维护者显式执行 `:huoyanClient:updateAppSdkJar`，确认本次计划交付的账号配置和 JAR 适合公开发布，再运行 App 验证；普通 App 构建不会自动替换该文件。
+App 与 JAR 版本独立管理，App 为 `2.0.3`、JAR 为 `2.1.0`。App 构建只使用已经提交的 `app/src/main/libs/huoyan-morningcheck-client-<JAR版本>.jar`。修改客户端源码后，维护者显式执行 `:huoyanClient:updateAppSdkJar`，确认本次计划交付的账号配置和 JAR 适合公开发布，再运行 App 验证；普通 App 构建不会自动替换该文件。
 
 APK 名称为 `huoyan-morningcheck-<App版本>-<versionCode>-<时间戳>-<构建类型>.apk`。发布说明记录实际构建提交，不仅记录 tag 名称。
 
@@ -23,8 +23,8 @@ APK 名称为 `huoyan-morningcheck-<App版本>-<versionCode>-<时间戳>-<构建
 
 | 语言 | 项目源文件与 Release Assets 文件名 | ZIP 内路径 |
 | --- | --- | --- |
-| 中文 | `huoyan-morningcheck-client-2.0.0-integration-guide.zh-CN.docx` | `docs/huoyan-morningcheck-client-2.0.0-integration-guide.zh-CN.docx` |
-| 英文 | `huoyan-morningcheck-client-2.0.0-integration-guide.en.docx` | `docs/huoyan-morningcheck-client-2.0.0-integration-guide.en.docx` |
+| 中文 | `huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx` | `docs/huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx` |
+| 英文 | `huoyan-morningcheck-client-2.1.0-integration-guide.en.docx` | `docs/huoyan-morningcheck-client-2.1.0-integration-guide.en.docx` |
 
 后续版本只替换文件名中的 JAR 版本，保留 `.zh-CN.docx` 与 `.en.docx` 后缀。两份文档必须同时放进 `huoyan-morningcheck-client-<JAR版本>.zip` 的 `docs/`，并在同一 Release 的 Assets 中单独提供；项目、ZIP 和 Assets 三处文件名、版本、内容一致。
 

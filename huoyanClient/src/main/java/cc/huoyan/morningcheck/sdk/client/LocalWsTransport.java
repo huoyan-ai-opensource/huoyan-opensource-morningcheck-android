@@ -45,6 +45,11 @@ final class LocalWsTransport implements ClientTransport {
     }
 
     @Override
+    public void setLanguage(String language) {
+        client.setLanguage(language);
+    }
+
+    @Override
     public void setInitializationListener(Runnable listener) {
         client.setInitializationListener(listener);
     }

@@ -11,6 +11,11 @@ interface ClientTransport extends AutoCloseable {
      */
     void setInitializationListener(Runnable listener);
 
+    // 内部默认实现只供不依赖 Android 的测试替身；真实通道在连接前接收语言快照。
+    default void setLanguage(String language) {
+        SdkConfig.validateLanguage(language);
+    }
+
     void connect(String endpoint);
 
     String request(String command, JSONObject params, byte[] image, HuoyanClient.Callback callback);

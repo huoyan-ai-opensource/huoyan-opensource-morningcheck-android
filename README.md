@@ -61,7 +61,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanClient:testDebugUnitTest
 ```
 
-App 使用已打包的 `app/src/main/libs/huoyan-morningcheck-client-2.0.0.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanClient:clientDistribution` 生成。
+App 使用已打包的 `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanClient:clientDistribution` 生成。
 
 Debug 使用本机调试签名；默认 Release 使用公开的[实验签名](signing/README.md)，仅供非商业实验与测试。正式发布使用自己的签名，通过未入库的 `local.properties` 配置；该实验签名限制不等同于 App 自有源码的使用规则。
 
@@ -72,7 +72,7 @@ Debug 使用本机调试签名；默认 Release 使用公开的[实验签名](si
 | 运行与使用 | [快速开始](QUICKSTART.md) · [硬件](docs/hardware.md) · [常见问题](docs/faq.md) |
 | 开发与交付 | [构建](docs/build.md) · [测试](docs/testing.md) · [版本兼容](docs/version-compatibility.md) · [发布](docs/releasing.md) · [更新记录](CHANGELOG.md) |
 | JAR 交付 | [客户端说明](huoyanClient/README.md) · [账号配置与出包](huoyanClient/PACKAGING.md) |
-| Word 对接文档 | [中文接入指南](app/src/main/libs/huoyan-morningcheck-client-2.0.0-integration-guide.zh-CN.docx) · [English Integration Guide](app/src/main/libs/huoyan-morningcheck-client-2.0.0-integration-guide.en.docx)，与 JAR 一同放在 `app/src/main/libs` |
+| Word 对接文档 | [中文接入指南](app/src/main/libs/huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx) · [English Integration Guide](app/src/main/libs/huoyan-morningcheck-client-2.1.0-integration-guide.en.docx)，与 JAR 一同放在 `app/src/main/libs` |
 | 支持与贡献 | [联系与支持](SUPPORT.md) · [贡献指南](CONTRIBUTING.md) · [安全问题](SECURITY.md) · [交流约定](CODE_OF_CONDUCT.md) |
 
 普通问题和 PR 可在 [GitHub](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android) 提交。报告问题时附所用平台和提交号；激活码、账号、员工人脸和安全漏洞通过[私密反馈渠道](SECURITY.md)处理。

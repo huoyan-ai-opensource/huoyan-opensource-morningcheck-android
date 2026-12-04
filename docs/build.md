@@ -92,7 +92,7 @@ Windows 将下表 `bash gradlew` 替换为 `.\gradlew.bat`。
 | 完整 JAR ZIP | `bash gradlew :huoyanClient:clientDistribution` | `huoyanClient/build/distributions/` |
 | 更新 App 依赖 JAR | `bash gradlew :huoyanClient:updateAppSdkJar` | 替换 `app/src/main/libs/` 中对应 JAR |
 
-当前主 JAR 名为 `huoyan-morningcheck-client-2.0.0.jar`，ZIP 为 `huoyan-morningcheck-client-2.0.0.zip`。版本统一配置在根 `build.gradle` 的 `ext.morningcheckClientVersion`；App 版本独立维护。
+当前主 JAR 名为 `huoyan-morningcheck-client-2.1.0.jar`，ZIP 为 `huoyan-morningcheck-client-2.1.0.zip`。版本统一配置在根 `build.gradle` 的 `ext.morningcheckClientVersion`；App 版本独立维护。
 
 **App 使用已提交 JAR，不直接依赖 `huoyanClient` 源码编译。** 修改 JAR 源码或版本后，先运行 `updateAppSdkJar`，再构建并测试 App。只运行 `assembleDebug` 不会把源码变化写入 App 所用 JAR。
 

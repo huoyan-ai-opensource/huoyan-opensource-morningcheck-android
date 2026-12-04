@@ -10,10 +10,10 @@ Use the [English integration guide](INTEGRATION_GUIDE.en.md) for the full API an
 
 | Location in the ZIP | Contents |
 | --- | --- |
-| `libs/huoyan-morningcheck-client-2.0.0.jar` | Main client JAR |
+| `libs/huoyan-morningcheck-client-2.1.0.jar` | Main client JAR |
 | `libs/` | Required runtime JARs, including OkHttp and its dependencies |
-| `docs/huoyan-morningcheck-client-2.0.0-integration-guide.zh-CN.docx` | Chinese Word integration guide |
-| `docs/huoyan-morningcheck-client-2.0.0-integration-guide.en.docx` | English Word integration guide |
+| `docs/huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx` | Chinese Word integration guide |
+| `docs/huoyan-morningcheck-client-2.1.0-integration-guide.en.docx` | English Word integration guide |
 | `INTEGRATION_GUIDE.md`, `INTEGRATION_GUIDE.en.md` | Full integration guides in Markdown |
 | `samples/` | Java host example compiled independently against the generated JAR |
 | `consumer-rules.pro` | Rules for host shrinking configurations |
@@ -36,7 +36,7 @@ android {
 }
 
 dependencies {
-    implementation files('src/main/libs/huoyan-morningcheck-client-2.0.0.jar')
+    implementation files('src/main/libs/huoyan-morningcheck-client-2.1.0.jar')
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }
@@ -78,7 +78,7 @@ The JAR includes the Java resource `raw/config`. Preserve it when building the h
 The Python 3 tool can replace the account without recompiling Java:
 
 ```bash
-python huoyanClient/tools/set_account.py --jar huoyanClient/build/outputs/jar/huoyan-morningcheck-client-2.0.0.jar --account-id 1234567890123456789 --output huoyanClient/build/outputs/jar/huoyan-morningcheck-client-2.0.0-customer.jar
+python huoyanClient/tools/set_account.py --jar huoyanClient/build/outputs/jar/huoyan-morningcheck-client-2.1.0.jar --account-id 1234567890123456789 --output huoyanClient/build/outputs/jar/huoyan-morningcheck-client-2.1.0-customer.jar
 ```
 
 Replace the example account with a verified customer account. The output must not already exist, and its parent directory must exist. The tool rejects invalid accounts, duplicate entries, signed JARs, and JARs lacking the configuration. See [PACKAGING.md](PACKAGING.md) for the full Chinese instructions.
@@ -87,7 +87,7 @@ Replace the main JAR inside the ZIP and the host's local dependency with the con
 
 ## Build and verify
 
-The root `build.gradle` defines `ext.morningcheckClientVersion = '2.0.0'`. The module's JAR/ZIP filenames, JAR manifest, and App dependency use that value. App builds consume the committed JAR and do not rebuild this module automatically.
+The root `build.gradle` defines `ext.morningcheckClientVersion = '2.1.0'`. The module's JAR/ZIP filenames, JAR manifest, and App dependency use that value. App builds consume the committed JAR and do not rebuild this module automatically.
 
 From the project root with JDK 17:
 
@@ -101,3 +101,7 @@ python -m unittest discover -s huoyanClient/tools -p 'test_*.py'
 On Windows, replace `bash gradlew` with `.\gradlew.bat`. `packageReleaseJar` writes to `huoyanClient/build/outputs/jar/`; `clientDistribution` writes to `huoyanClient/build/distributions/`. Run `updateAppSdkJar` explicitly after source or version changes to refresh the App's JAR before rebuilding it. Update both Word guide filenames and documentation when changing the JAR version.
 
 Tests cover protocol mapping, request association, cancellation, unknown outcomes, reconnection, and initialization behavior using simulated transports. They do not establish model accuracy, hardware compatibility, activation, or cloud acceptance on a physical device.
+
+## Languages and app updates
+
+Client 2.1.0 adds `SdkConfig.aidl().withLanguage("en")` (also WS and automatic mode) and `client.checkAppUpdate(appChannel, versionCode, callback)`. The four-argument overload overrides the query language. A query never downloads or installs a package. The SDK translates notes offline and preserves the original notes and translation status. Older SDKs return an unsupported error for the new APIs; a failure never means no update. See [chapter 11](INTEGRATION_GUIDE.en.md#11-languages-and-application-updates).
