@@ -30,6 +30,7 @@ Follow the workspace rules and these repository-specific rules when working on `
 
 ## Build and release requirements
 
+- Current source versions are App `2.0.4` (`versionCode=6`) and standalone client JAR `2.1.0`. Maintain them separately; an App release alone does not require a client version increment.
 - The App package is `cc.huoyan.opensource.morningcheck`. Do not change the morning-check SDK service package, AIDL contract, or public client JAR API.
 - Use JDK 17, Gradle 8.14.3, and Android SDK / Build Tools 35. Java source and target compatibility are 11. On Windows, follow the workspace toolchain rules: select a JDK from `D:/JDK`, set `GRADLE_USER_HOME=D:/Gradle`, and reuse caches first.
 - The App consumes the committed client JAR in `app/src/main/libs/`. After changing `huoyanClient` source, explicitly run `:huoyanClient:updateAppSdkJar`; ordinary App builds do not rebuild the JAR.

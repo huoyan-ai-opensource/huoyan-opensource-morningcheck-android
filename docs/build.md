@@ -22,7 +22,7 @@ cd huoyan-opensource-morningcheck-android
 | Gradle Wrapper / AGP | 8.14.3 / 8.7.3 |
 | Android 平台 | API 35 |
 | Build Tools | 35.0.0，与项目及手动工作流配置一致 |
-| App | minSdk 21，targetSdk 35 |
+| App | 2.0.4，versionCode 6，minSdk 21，targetSdk 35 |
 | 本机 SDK 通道 | AIDL 要求 API 27+；API 21–26 使用 WS |
 
 当前工程不自行编译 SDK 原生引擎，Gradle 未声明 NDK 或 CMake 构建。UVC、串口依赖自带的原生库仍受 ABI 与设备系统约束，不能据此推断所有 ABI 均可运行。
@@ -92,7 +92,7 @@ Windows 将下表 `bash gradlew` 替换为 `.\gradlew.bat`。
 | 完整 JAR ZIP | `bash gradlew :huoyanClient:clientDistribution` | `huoyanClient/build/distributions/` |
 | 更新 App 依赖 JAR | `bash gradlew :huoyanClient:updateAppSdkJar` | 替换 `app/src/main/libs/` 中对应 JAR |
 
-当前主 JAR 名为 `huoyan-morningcheck-client-2.1.0.jar`，ZIP 为 `huoyan-morningcheck-client-2.1.0.zip`。版本统一配置在根 `build.gradle` 的 `ext.morningcheckClientVersion`；App 版本独立维护。
+当前 App 为 `2.0.4`（`versionCode=6`），默认版本在 `app/build.gradle` 维护。主 JAR 名为 `huoyan-morningcheck-client-2.1.0.jar`，ZIP 为 `huoyan-morningcheck-client-2.1.0.zip`。JAR / ZIP 版本统一配置在根 `build.gradle` 的 `ext.morningcheckClientVersion`，与 App 版本独立维护。
 
 **App 使用已提交 JAR，不直接依赖 `huoyanClient` 源码编译。** 修改 JAR 源码或版本后，先运行 `updateAppSdkJar`，再构建并测试 App。只运行 `assembleDebug` 不会把源码变化写入 App 所用 JAR。
 

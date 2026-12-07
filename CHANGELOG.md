@@ -2,6 +2,16 @@
 
 本文件记录源码的用户可见变化；实际安装包和构建记录以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/releases) 与 [Actions](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/actions) 为准。App、客户端 JAR、SDK 壳和模型分别版本，配套要求见[兼容表](docs/version-compatibility.md)。
 
+## 2.0.4（2026-12-07）
+
+- App 升级为 `2.0.4`（`versionCode=6`），使用已升级的独立客户端 JAR `2.1.0`，本次不再递增 JAR 版本。
+- 英文品牌统一为 `FireEyes`，调整页面、按钮和状态提示的英文术语。
+- 界面、弹窗和设置页统一为与开源收菜 App 一致的浅色蓝白风格、字体及圆角；设置行、卡片与底栏采用统一布局。
+- 应用字号四档对齐为 85% / 100% / 115% / 130%，标准档为 100%；统一尺寸资源、页头及图标尺寸，横屏主页主入口与功能区比例调整为 28:72。
+- 调整 SDK 本机/局域网连接、授权详情和激活码输入界面，增加授权信息手动刷新；云端服务入口移至系统设置并支持刷新状态。
+- 相对 `v2.0.3`，配套 JAR `2.1.0` 新增中英文展示配置和只读应用更新查询；App 将实际界面语言传给 SDK，能力及旧 SDK 兼容边界见下节与[兼容表](docs/version-compatibility.md)。
+- 本轮未运行测试或设备验收，实际构建及附件核对以Release记录为准。
+
 ## 客户端 JAR 2.1.0（2026-12-04）
 
 - 新增 `SdkConfig.withLanguage("zh"/"en")`，晨检 App 将实际界面语言传给 SDK。

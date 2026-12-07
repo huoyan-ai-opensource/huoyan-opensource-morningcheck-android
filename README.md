@@ -16,6 +16,8 @@
 
 完整 App 使用 `cc.huoyan.opensource.morningcheck` 包名，JAR 使用 `cc.huoyan.morningcheck.sdk.client`。晨检 SDK 是另行安装的应用，包名为 `cc.huoyan.morningcheck`；JAR 负责通信，不包含识别引擎或模型。
 
+当前源码版本为 App **2.0.4**（`versionCode=6`）、客户端 JAR **2.1.0**，分别维护；变化见[更新记录](CHANGELOG.md)，配套要求见[版本兼容](docs/version-compatibility.md)。
+
 ## 功能与界面
 
 - 员工与部门管理、工号唯一校验、健康证有效期、搜索筛选及分页。

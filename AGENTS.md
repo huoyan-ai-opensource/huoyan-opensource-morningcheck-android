@@ -24,6 +24,7 @@
 
 ## 构建与发布（强制）
 
+- 当前源码版本为 App `2.0.4`（`versionCode=6`）与独立客户端 JAR `2.1.0`；两者分别维护，不能随 App 发版顺带递增 JAR 版本。
 - 本工程为 `huoyan-opensource-morningcheck-android`，App 包名 `cc.huoyan.opensource.morningcheck`；不得替换晨检 SDK 服务包名、AIDL 契约或客户端 JAR 公共 API。
 - 使用 JDK 17、Gradle 8.14.3、Android SDK / Build Tools 35；Java 源码与目标兼容级别为 11。Windows 工具链遵循工作区约定：JDK 从 `D:/JDK` 选用，`GRADLE_USER_HOME=D:/Gradle`，优先复用缓存。
 - App 使用 `app/src/main/libs/` 中已提交的客户端 JAR。修改 `huoyanClient` 源码后需要显式执行 `:huoyanClient:updateAppSdkJar`；普通 App 构建不会自动重打 JAR。

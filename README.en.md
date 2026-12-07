@@ -61,7 +61,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanClient:testDebugUnitTest
 ```
 
-The App consumes the committed `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`; an App build does not update it automatically. After changing client source, run `:huoyanClient:updateAppSdkJar` before rebuilding the App. Generate the complete client ZIP with `:huoyanClient:clientDistribution`. The current App version is `2.0.3` and the client JAR version is `2.1.0`.
+The App consumes the committed `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`; an App build does not update it automatically. After changing client source, run `:huoyanClient:updateAppSdkJar` before rebuilding the App. Generate the complete client ZIP with `:huoyanClient:clientDistribution`. The current source versions are App `2.0.4` (`versionCode=6`) and client JAR `2.1.0`, maintained separately. See the [changelog](CHANGELOG.md) and [compatibility requirements](docs/version-compatibility.md).
 
 Debug uses the local debug signing key. Release defaults to the public [experimental key](signing/README.en.md), solely for noncommercial experiments and testing. Use your own key for production releases and configure it in the untracked `local.properties`. The experimental key's restrictions are separate from the use of Huoyan's own App source.
 
