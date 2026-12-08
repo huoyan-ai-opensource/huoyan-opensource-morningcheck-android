@@ -364,6 +364,7 @@ public final class CameraSource implements AutoCloseable {
         final SurfaceTexture texture;
         final String requestedId;
         final CameraImageOptions imageOptions;
+        final RgaYuvFrameConverter frameConverter = new RgaYuvFrameConverter();
         final HandlerThread thread = new HandlerThread("晨检相机采集");
         final Handler handler;
         volatile boolean invalidated;
@@ -621,11 +622,7 @@ public final class CameraSource implements AutoCloseable {
                 if (rotation != lastPreviewRotation) main.post(() -> updateTransform(this));
                 Rect crop = image.getCropRect();
                 Image.Plane[] planes = image.getPlanes();
-                byte[] rgb = YuvFrameConverter.toRgb(
-                        planes[0].getBuffer(), planes[0].getRowStride(), planes[0].getPixelStride(),
-                        planes[1].getBuffer(), planes[1].getRowStride(), planes[1].getPixelStride(),
-                        planes[2].getBuffer(), planes[2].getRowStride(), planes[2].getPixelStride(),
-                        crop.left, crop.top, crop.width(), crop.height(), rotation);
+                byte[] rgb = frameConverter.toRgb(planes, crop, rotation);
                 boolean swap = rotation == 90 || rotation == 270;
                 frame = new Frame(rgb, swap ? crop.height() : crop.width(), swap ? crop.width() : crop.height(), image.getTimestamp());
             } catch (IllegalStateException error) {
@@ -684,6 +681,7 @@ public final class CameraSource implements AutoCloseable {
             // openCamera 无取消接口。收到迟到的打开回调与最终 onClosed 后才能重开同一实例。
             if (!opening && closingDevice == null && !retired) {
                 retired = true;
+                frameConverter.close();
                 thread.quitSafely();
                 main.post(() -> {
                     if (releaseTexture) texture.release();

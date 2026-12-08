@@ -11,6 +11,7 @@ import cc.huoyan.opensource.morningcheck.domain.FaceOperations;
 import cc.huoyan.opensource.morningcheck.hardware.LightConfig;
 import cc.huoyan.opensource.morningcheck.login.ShopLoginCoordinator;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSession;
+import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
 
 /**
  * 进程内共用存储队列和页面数据变更通知。
@@ -87,6 +88,13 @@ public final class MorningApplication extends android.app.Application {
         super.onCreate();
         LightConfig.restoreDefaultCommandsOnce(getSharedPreferences("device", MODE_PRIVATE));
         store = new AppStore(this);
+        // 连接与幂等初始化由客户端已有后台队列执行，进程启动后即可复用，不等待首个业务页。
+        try {
+            sdkSession().connect(MorningSdkSettings.read(getSharedPreferences("device", MODE_PRIVATE)));
+        } catch (IllegalArgumentException invalid) {
+            sdkSession().configurationError("SDK 连接配置无效");
+            android.util.Log.w("晨检SDK", "启动预连接配置无效");
+        }
         // 只在进程启动时恢复中断状态，页面切换不能把仍在上传的记录误判为中断。
         io.execute(() -> {
             try {

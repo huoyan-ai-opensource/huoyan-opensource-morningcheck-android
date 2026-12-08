@@ -1,0 +1,7 @@
+{
+    global:
+        Java_cc_huoyan_opensource_morningcheck_camera_RgaYuvFrameConverter_nativeConvert;
+        Java_cc_huoyan_opensource_morningcheck_camera_RgaYuvFrameConverter_nativeRelease;
+        JNI_OnUnload;
+    local: *;
+};

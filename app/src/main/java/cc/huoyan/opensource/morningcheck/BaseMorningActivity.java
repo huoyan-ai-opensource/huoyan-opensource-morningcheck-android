@@ -149,8 +149,7 @@ public abstract class BaseMorningActivity extends AppFontActivity implements Mor
     @Override
     public void onBackPressed() {
         if (pageKey().equals("home")) {
-            // 明确退出时结束客户端会话，避免进程保留后重开跳过 init 和壳更新检查。
-            sdkSession.disconnect();
+            // 关闭页面不等于结束进程；共享连接持续保留，真机进程终止时由系统回收。
             finishAffinity();
         } else navigate("home");
     }
