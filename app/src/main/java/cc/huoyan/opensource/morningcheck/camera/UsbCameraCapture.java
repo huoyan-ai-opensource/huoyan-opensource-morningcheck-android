@@ -173,6 +173,10 @@ final class UsbCameraCapture {
         lastFrameAt = now;
         int frameWidth = width;
         int frameHeight = height;
+        if (!CameraSource.Frame.isSdkFrameSizeSupported(frameWidth, frameHeight)) {
+            handler.post(() -> fail("USB 摄像头画面分辨率超过 SDK 上限"));
+            return;
+        }
         long length = (long) frameWidth * frameHeight * 3;
         if (length <= 0 || length > Integer.MAX_VALUE || buffer == null || buffer.capacity() < length) {
             handler.post(() -> fail("USB 摄像头返回了不完整的 RGB 画面"));

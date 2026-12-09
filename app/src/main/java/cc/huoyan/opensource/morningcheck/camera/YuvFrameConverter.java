@@ -13,8 +13,7 @@ final class YuvFrameConverter {
                         ByteBuffer uPlane, int uRowStride, int uPixelStride,
                         ByteBuffer vPlane, int vRowStride, int vPixelStride,
                         int cropLeft, int cropTop, int width, int height, int rotation) {
-        if (width <= 0 || height <= 0 || cropLeft < 0 || cropTop < 0
-                || width > 4096 || height > 4096
+        if (!CameraSource.Frame.isSdkFrameSizeSupported(width, height) || cropLeft < 0 || cropTop < 0
                 || (rotation != 0 && rotation != 90 && rotation != 180 && rotation != 270)) {
             throw new IllegalArgumentException("相机画面尺寸或旋转角度不正确");
         }

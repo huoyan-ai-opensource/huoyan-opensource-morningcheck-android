@@ -65,6 +65,8 @@ bash gradlew :app:testDebugUnitTest :huoyanClient:testDebugUnitTest
 
 App 使用已打包的 `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanClient:clientDistribution` 生成。
 
+晨检 App 的 WS 检测、识别和登记使用 JPEG，AIDL 使用 RGB888。客户端 JAR 的既有入口默认使用 RGB888，WS 调用也可以显式指定 `rgb`、`jpeg` 或 `png`。检测、识别和登记输入限制单边 4096 像素、总面积 8,388,608 像素。晨检客户端的 WS 发送队列最多容纳 16 MiB，图像和请求头一起计入。
+
 Debug 使用本机调试签名；默认 Release 使用公开的[实验签名](signing/README.md)，仅供非商业实验与测试。正式发布使用自己的签名，通过未入库的 `local.properties` 配置；该实验签名限制不等同于 App 自有源码的使用规则。
 
 ## 文档与协作

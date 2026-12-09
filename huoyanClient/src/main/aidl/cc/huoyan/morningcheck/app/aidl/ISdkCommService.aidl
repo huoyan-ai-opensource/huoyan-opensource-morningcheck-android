@@ -101,4 +101,6 @@ interface ISdkCommService {
     AppUpdateResultParcel checkAppUpdate(String appChannel, int versionCode);
     AppUpdateResultParcel checkAppUpdateLocalized(String appChannel, int versionCode, String language);
     BaseResultParcel configureLanguage(String language);
+    // 宿主周期提供本机客户端资料，由 SDK Core 保存，既有心跳只更新 app_version。
+    BaseResultParcel reportClientAppInfo(String appPackage, String appName, String appVersion, String sn);
 }

@@ -11,6 +11,10 @@ import java.nio.charset.StandardCharsets;
  */
 final class MorningWsProtocol {
     static final int MAX_IMAGE_BYTES = 32 * 1024 * 1024;
+    static final int MAX_EDGE = 4096;
+    static final long MAX_PIXELS = 8L * 1024 * 1024;
+    // OkHttp 将单连接输出队列限制为 16 MiB，声明与图像都占用队列空间。
+    static final long MAX_WS_QUEUE_BYTES = 16L * 1024 * 1024;
 
     private MorningWsProtocol() {
     }
@@ -43,6 +47,10 @@ final class MorningWsProtocol {
                 .putInt(encoded.length).put(encoded).put(image).array();
     }
 
+    static int binarySize(String id, byte[] image) {
+        return Integer.BYTES + id.getBytes(StandardCharsets.UTF_8).length + image.length;
+    }
+
     static void validate(String command, JSONObject params, byte[] image) {
         if (command == null || command.trim().isEmpty()) {
             throw new IllegalArgumentException("命令不能为空");
@@ -62,14 +70,18 @@ final class MorningWsProtocol {
             }
             return;
         }
-        long width = positiveInteger(params, "width");
-        long height = positiveInteger(params, "height");
-        if (width > MAX_IMAGE_BYTES || height > MAX_IMAGE_BYTES
-                || width * height * 3 != image.length) {
-            throw new IllegalArgumentException("RGB888 字节数必须等于 width × height × 3");
+        String format = params.optString("format", "rgb");
+        boolean rgb = "rgb".equals(format);
+        if (!rgb && !"jpeg".equals(format) && !"png".equals(format)) {
+            throw new IllegalArgumentException("识别、检测和登记只接受 RGB888、JPEG 或 PNG");
         }
-        if (!"rgb".equals(params.optString("format", "rgb"))) {
-            throw new IllegalArgumentException("识别、检测和登记只接受 RGB888");
+        if (rgb || params.has("width") || params.has("height")) {
+            long width = positiveInteger(params, "width");
+            long height = positiveInteger(params, "height");
+            validateSize(width, height);
+            if (rgb && width * height * 3 != image.length) {
+                throw new IllegalArgumentException("RGB888 字节数必须等于 width × height × 3");
+            }
         }
         if ("checkHead".equals(command) || "checkHand".equals(command)) {
             long max = positiveInteger(params, "max_detections");
@@ -79,6 +91,13 @@ final class MorningWsProtocol {
             long max = positiveInteger(params, "max_faces");
             if (max > Integer.MAX_VALUE)
                 throw new IllegalArgumentException("max_faces 必须为正 int 整数");
+        }
+    }
+
+    static void validateSize(long width, long height) {
+        if (width <= 0 || height <= 0 || width > MAX_EDGE || height > MAX_EDGE
+                || width * height > MAX_PIXELS) {
+            throw new IllegalArgumentException("图像尺寸超过上限（单边 4096 像素、总计 8388608 像素）");
         }
     }
 

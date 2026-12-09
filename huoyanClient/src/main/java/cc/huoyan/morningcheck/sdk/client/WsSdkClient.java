@@ -1,11 +1,14 @@
 package cc.huoyan.morningcheck.sdk.client;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -53,6 +56,7 @@ final class WsSdkClient implements ClientTransport {
      * 宿主 APK 版本；首次、重连、自动重试与显式 init 使用同一来源。
      */
     private final String appVersion;
+    private final boolean jpegByDefault;
     private volatile String language = "zh";
     private volatile boolean connected;
     private volatile boolean destroyed;
@@ -83,12 +87,22 @@ final class WsSdkClient implements ClientTransport {
      * 创建面向 Android 主线程回调的客户端；appVersion 取宿主 APK 的 versionName。
      */
     public WsSdkClient(String appVersion, Listener listener) {
-        this(appVersion, listener, mainExecutor(), createIo(), defaultConnector());
+        this(appVersion, listener, false);
+    }
+
+    WsSdkClient(String appVersion, Listener listener, boolean jpegByDefault) {
+        this(appVersion, listener, mainExecutor(), createIo(), defaultConnector(), jpegByDefault);
     }
 
     WsSdkClient(String appVersion, Listener listener, Executor deliveries,
                 ScheduledExecutorService io, Connector connector) {
+        this(appVersion, listener, deliveries, io, connector, false);
+    }
+
+    private WsSdkClient(String appVersion, Listener listener, Executor deliveries,
+                        ScheduledExecutorService io, Connector connector, boolean jpegByDefault) {
         this.appVersion = appVersion;
+        this.jpegByDefault = jpegByDefault;
         this.listener = listener;
         this.deliveries = deliveries;
         this.io = io;
@@ -273,9 +287,16 @@ final class WsSdkClient implements ClientTransport {
         Pending operation = new Pending(command, callback,
                 "getStatus".equals(command) ? ++nextStatusSequence : 0);
         try {
-            // 大块图像编码在 io 线程完成，声明与 binary 连续加入同一 WebSocket 队列。
-            ByteString binary = image == null ? null : ByteString.of(MorningWsProtocol.binary(id, image));
             JSONObject wireParams = params;
+            if (jpegByDefault && image != null && !params.has("format")) {
+                // 应用默认的 JPEG 在 WS 工作线程编码；显式指定格式的请求不改变载荷。
+                image = encodeJpeg(image, params.getInt("width"), params.getInt("height"));
+                wireParams = MorningWsProtocol.copy(params).put("format", "jpeg");
+            } else if (image != null && !"uploadPhoto".equals(command)) {
+                String format = params.optString("format", "rgb");
+                if (!"rgb".equals(format)) validateEncodedImage(image, format, params);
+            }
+            // 大块图像编码在 io 线程完成，声明与 binary 连续加入同一 WebSocket 队列。
             if ("init".equals(command)) {
                 wireParams = MorningWsProtocol.copy(params);
                 wireParams.put("app_version", appVersion);
@@ -285,6 +306,19 @@ final class WsSdkClient implements ClientTransport {
                 wireParams.put("language", language);
             }
             String text = MorningWsProtocol.text(id, command, wireParams);
+            if (image != null) {
+                int frameBytes = MorningWsProtocol.binarySize(id, image);
+                int textBytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+                if ((long) frameBytes + textBytes > MorningWsProtocol.MAX_WS_QUEUE_BYTES) {
+                    deliver(callback, ERROR_INVALID_REQUEST, "图片超过 WebSocket 发送上限", new JSONObject());
+                    return;
+                }
+                if (socket.queueSize() + textBytes + frameBytes > MorningWsProtocol.MAX_WS_QUEUE_BYTES) {
+                    deliver(callback, ERROR_BUSY, "WebSocket 发送队列不足，本帧未发送", new JSONObject());
+                    return;
+                }
+            }
+            ByteString binary = image == null ? null : ByteString.of(MorningWsProtocol.binary(id, image));
             pending.put(id, operation);
             if (image != null) activeImageId = id;
             if (!socket.send(text)) {
@@ -303,8 +337,45 @@ final class WsSdkClient implements ClientTransport {
             if (pending.containsKey(id)) {
                 connectionLost(generation, "请求发送异常，结果未知");
             } else {
-                deliver(callback, ERROR_INVALID_REQUEST, "请求编码失败", new JSONObject());
+                String reason = invalid instanceof IllegalArgumentException ? invalid.getMessage() : "请求编码失败";
+                deliver(callback, ERROR_INVALID_REQUEST, reason, new JSONObject());
             }
+        }
+    }
+
+    private static void validateEncodedImage(byte[] image, String format, JSONObject params) {
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(image, 0, image.length, bounds);
+        if (!("image/" + format).equals(bounds.outMimeType)) {
+            throw new IllegalArgumentException("编码图片实际格式与请求声明不一致");
+        }
+        MorningWsProtocol.validateSize(bounds.outWidth, bounds.outHeight);
+        if (params.has("width") && (params.optInt("width") != bounds.outWidth
+                || params.optInt("height") != bounds.outHeight)) {
+            throw new IllegalArgumentException("编码图片实际尺寸与请求声明不一致");
+        }
+    }
+
+    private static byte[] encodeJpeg(byte[] rgb, int width, int height) {
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try {
+            int[] row = new int[width];
+            int offset = 0;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0; x < width; x++) {
+                    row[x] = 0xff000000 | (rgb[offset++] & 255) << 16
+                            | (rgb[offset++] & 255) << 8 | (rgb[offset++] & 255);
+                }
+                bitmap.setPixels(row, 0, width, 0, y, width, 1);
+            }
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)) {
+                throw new IllegalArgumentException("晨检 JPEG 编码失败");
+            }
+            return output.toByteArray();
+        } finally {
+            bitmap.recycle();
         }
     }
 

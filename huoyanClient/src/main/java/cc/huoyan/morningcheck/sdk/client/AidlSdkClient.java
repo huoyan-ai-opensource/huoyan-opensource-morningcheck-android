@@ -193,6 +193,10 @@ final class AidlSdkClient implements ClientTransport {
     private void enqueue(String id, String command, JSONObject params, byte[] image, HuoyanClient.Callback callback) {
         try {
             MorningWsProtocol.validate(command, params, image);
+            if (image != null && !"uploadPhoto".equals(command)
+                    && !"rgb".equals(params.optString("format", "rgb"))) {
+                throw new IllegalArgumentException("AIDL 识别、检测和登记需要 RGB888 图像");
+            }
             validateParams(command, params);
         } catch (JSONException | IllegalArgumentException invalid) {
             deliver(callback, HuoyanClient.ERROR_INVALID_REQUEST, invalid.getMessage(), new JSONObject());
@@ -271,6 +275,8 @@ final class AidlSdkClient implements ClientTransport {
                 return AidlUpdateCalls.query(sdk.asBinder(), p, language);
             case "configureLanguage":
                 return AidlUpdateCalls.configure(sdk.asBinder(), p.getString("language"));
+            case "reportClientAppInfo":
+                return AidlUpdateCalls.reportClientAppInfo(sdk.asBinder(), p);
             case "getCapabilities":
                 return sdk.getCapabilities();
             case "getStatus":

@@ -1,9 +1,11 @@
 package cc.huoyan.opensource.morningcheck.sdk;
 
 import android.content.Context;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -13,6 +15,8 @@ import java.util.function.UnaryOperator;
 
 import cc.huoyan.morningcheck.sdk.client.HuoyanClient;
 import cc.huoyan.morningcheck.sdk.client.SdkConfig;
+import cc.huoyan.opensource.morningcheck.BuildConfig;
+import cc.huoyan.opensource.morningcheck.R;
 
 /**
  * 进程共享 SDK 会话。页面只订阅状态，不在切页时断开连接或中断已经提交的写操作。
@@ -73,6 +77,8 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
 
     // 客户端的 activate 请求超时为 130 秒；兜底只等待本次写回执，不追加模型就绪等待。
     private static final long ACTIVATION_RECEIPT_TIMEOUT_MS = 150_000;
+    private static final long APP_INFO_INTERVAL_MS = 180_000;
+    private static final int WS_UNKNOWN_COMMAND = 40002;
 
     public static final class Operation {
         public final String command, label, message;
@@ -91,6 +97,7 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
     private final Port port;
     private final Timer timer;
     private final UnaryOperator<SdkConfig> configuration;
+    private final JSONObject clientAppInfo;
     private final Set<Listener> listeners = new LinkedHashSet<>();
     private final Set<String> queries = new LinkedHashSet<>();
     private SdkConfig config;
@@ -101,15 +108,16 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
     private JSONObject status = new JSONObject(), certificate = new JSONObject();
     private JSONObject download = new JSONObject(), cloud = new JSONObject();
     private Operation operation = new Operation("", "", false, 0, "");
-    private Runnable cancelPoll;
+    private Runnable cancelPoll, cancelAppInfoReport;
     private long readEpoch, activationSequence, cloudReadVersion;
     private boolean quarantineStatus;
+    private boolean clientAppInfoUnsupported;
     private Activation activation = new Activation(0, 0, ActivationPhase.IDLE, false, -1, 0, "");
     private ActivationRun activationRun;
 
     public MorningSdkSession(Context context) {
         this(listener -> {
-            HuoyanClient sdk = new HuoyanClient(context.getApplicationContext(), listener);
+            HuoyanClient sdk = new HuoyanClient(context.getApplicationContext(), listener, true);
             return new Port() {
                 @Override
                 public void connect(SdkConfig config) {
@@ -137,7 +145,7 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
                 }
             };
         }, mainTimer(), config -> config.withLanguage(
-                cc.huoyan.opensource.morningcheck.UiMessages.isEnglish(context) ? "en" : "zh"));
+                cc.huoyan.opensource.morningcheck.UiMessages.isEnglish(context) ? "en" : "zh"), appInfo(context));
     }
 
     MorningSdkSession(Factory factory, Timer timer) {
@@ -145,9 +153,35 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
     }
 
     MorningSdkSession(Factory factory, Timer timer, UnaryOperator<SdkConfig> configuration) {
+        this(factory, timer, configuration, null);
+    }
+
+    private MorningSdkSession(Factory factory, Timer timer, UnaryOperator<SdkConfig> configuration,
+                              JSONObject clientAppInfo) {
         this.timer = timer;
         this.configuration = configuration;
+        this.clientAppInfo = clientAppInfo;
         port = factory.create(this);
+    }
+
+    private static JSONObject appInfo(Context context) {
+        try {
+            CharSequence label = context.getPackageManager().getApplicationLabel(context.getApplicationInfo());
+            JSONObject info = new JSONObject()
+                    .put("app_package", context.getPackageName())
+                    .put("app_name", label == null ? context.getString(R.string.app_name) : label.toString())
+                    .put("app_version", BuildConfig.VERSION_NAME);
+            try {
+                String sn = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ? Build.getSerial() : Build.SERIAL;
+                if (sn != null && !sn.trim().isEmpty() && !Build.UNKNOWN.equalsIgnoreCase(sn.trim()))
+                    info.put("sn", sn.trim());
+            } catch (SecurityException unavailable) {
+                // Android 可能限制客户端读取硬件序列号，由 SDK 保留其可用设备信息。
+            }
+            return info;
+        } catch (JSONException invalid) {
+            throw new IllegalStateException("无法生成客户端信息", invalid);
+        }
     }
 
     private static Timer mainTimer() {
@@ -283,7 +317,8 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
 
     @Override
     public void onConnection(boolean value, String message) {
-        if (connected != value) generation++;
+        boolean changed = connected != value;
+        if (changed) generation++;
         connected = value;
         connectionMessage = message == null ? "SDK 连接状态未知" : message;
         if (!value) clearSnapshots();
@@ -292,8 +327,31 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
             if (expected != generation) return;
             if (listeners.contains(listener)) listener.onConnection(value, connectionMessage);
         }
+        if (expected != generation) return;
+        if (value && changed) {
+            clientAppInfoUnsupported = false;
+            reportClientAppInfo();
+        }
         if (value && !listeners.isEmpty()) refreshDetails();
         schedulePoll();
+    }
+
+    private void reportClientAppInfo() {
+        if (clientAppInfo == null || !connected || clientAppInfoUnsupported) return;
+        long expected = generation;
+        // 定时任务只把元数据交给已有后台通道，不依赖页面观察和模型初始化。
+        port.request("reportClientAppInfo", clientAppInfo, (code, reason, data) -> {
+            if (expected != generation || !connected) return;
+            if (code == HuoyanClient.ERROR_UNSUPPORTED || code == WS_UNKNOWN_COMMAND) {
+                clientAppInfoUnsupported = true;
+                return;
+            }
+            cancelAppInfoReport = timer.after(APP_INFO_INTERVAL_MS, () -> {
+                if (expected != generation) return;
+                cancelAppInfoReport = null;
+                reportClientAppInfo();
+            });
+        });
     }
 
     @Override
@@ -326,6 +384,8 @@ public final class MorningSdkSession implements HuoyanClient.Listener {
 
     private void clearSnapshots() {
         connected = false;
+        if (cancelAppInfoReport != null) cancelAppInfoReport.run();
+        cancelAppInfoReport = null;
         permissionRequired = false;
         status = new JSONObject();
         certificate = new JSONObject();

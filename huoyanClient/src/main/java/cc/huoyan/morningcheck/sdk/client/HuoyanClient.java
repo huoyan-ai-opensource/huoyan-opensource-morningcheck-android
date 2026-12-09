@@ -52,6 +52,7 @@ public final class HuoyanClient implements AutoCloseable {
     private final Executor deliveries;
     private final TransportFactory factory;
     private final Timer timer;
+    private final boolean jpegByDefaultOnWs;
     private final Map<String, RequestState> requests = new LinkedHashMap<>();
     // 通道切换与请求登记受同一把锁保护，防止回执误投给下一台设备。
     private ClientTransport transport;
@@ -64,11 +65,23 @@ public final class HuoyanClient implements AutoCloseable {
      * 创建客户端，仅持有应用 Context；宿主销毁时必须调用 destroy。
      */
     public HuoyanClient(Context context, Listener listener) {
-        this(Build.VERSION.SDK_INT, listener, mainExecutor(), defaultFactory(context), mainTimer());
+        this(context, listener, false);
+    }
+
+    /** 宿主可为未显式指定格式的 WS 识别帧启用 JPEG，显式指定的格式仍原样发送。 */
+    public HuoyanClient(Context context, Listener listener, boolean jpegByDefaultOnWs) {
+        this(Build.VERSION.SDK_INT, listener, mainExecutor(),
+                defaultFactory(context, jpegByDefaultOnWs), mainTimer(), jpegByDefaultOnWs);
     }
 
     HuoyanClient(int apiLevel, Listener listener, Executor deliveries, TransportFactory factory, Timer timer) {
+        this(apiLevel, listener, deliveries, factory, timer, false);
+    }
+
+    private HuoyanClient(int apiLevel, Listener listener, Executor deliveries, TransportFactory factory,
+                         Timer timer, boolean jpegByDefaultOnWs) {
         this.apiLevel = apiLevel;
+        this.jpegByDefaultOnWs = jpegByDefaultOnWs;
         this.listener = listener;
         this.deliveries = Objects.requireNonNull(deliveries);
         this.factory = Objects.requireNonNull(factory);
@@ -88,7 +101,7 @@ public final class HuoyanClient implements AutoCloseable {
         };
     }
 
-    private static TransportFactory defaultFactory(Context context) {
+    private static TransportFactory defaultFactory(Context context, boolean jpegByDefaultOnWs) {
         Context app = Objects.requireNonNull(context, "Context 不能为空").getApplicationContext();
         return (channel, listener) -> {
             if (channel == SdkConfig.Channel.AIDL) {
@@ -96,7 +109,7 @@ public final class HuoyanClient implements AutoCloseable {
                     throw new IllegalArgumentException("AIDL 需要 Android 8.1 及以上");
                 return Api27Factory.create(app, listener);
             }
-            return new LocalWsTransport(app, listener);
+            return new LocalWsTransport(app, listener, jpegByDefaultOnWs);
         };
     }
 
@@ -272,10 +285,24 @@ public final class HuoyanClient implements AutoCloseable {
     }
 
     /**
+     * 使用调用方指定的 RGB888/JPEG/PNG 帧识别员工；编码帧按声明尺寸和载荷上限校验。
+     */
+    public String identify(byte[] image, int width, int height, String format, Callback callback) {
+        return submit("identify", encodedFrameParams(width, height, format), image, callback);
+    }
+
+    /**
      * 检测人脸框及关键点，不判断身份；maxFaces 为正整数，超过 64 由壳截断。
      */
     public String detectFace(byte[] rgb, int width, int height, int maxFaces, Callback callback) {
         return submit("detectFace", frameParams(width, height, "max_faces", maxFaces), rgb, callback);
+    }
+
+    /**
+     * 使用调用方指定的 RGB888/JPEG/PNG 帧检测人脸。
+     */
+    public String detectFace(byte[] image, int width, int height, String format, int maxFaces, Callback callback) {
+        return submit("detectFace", encodedFrameParams(width, height, format, "max_faces", maxFaces), image, callback);
     }
 
     /**
@@ -286,6 +313,15 @@ public final class HuoyanClient implements AutoCloseable {
     }
 
     /**
+     * 使用调用方指定的 RGB888/JPEG/PNG 帧检测头部。
+     */
+    public String checkHead(byte[] image, int width, int height, String format,
+                            int maxDetections, Callback callback) {
+        return submit("checkHead", encodedFrameParams(width, height, format,
+                "max_detections", maxDetections), image, callback);
+    }
+
+    /**
      * 检查手部，最多返回 1 至 64 个框；图像所有权约束与 identify 相同。
      */
     public String checkHand(byte[] rgb, int width, int height, int maxDetections, Callback callback) {
@@ -293,10 +329,28 @@ public final class HuoyanClient implements AutoCloseable {
     }
 
     /**
+     * 使用调用方指定的 RGB888/JPEG/PNG 帧检测手部。
+     */
+    public String checkHand(byte[] image, int width, int height, String format,
+                            int maxDetections, Callback callback) {
+        return submit("checkHand", encodedFrameParams(width, height, format,
+                "max_detections", maxDetections), image, callback);
+    }
+
+    /**
      * 向正整数人员 ID 登记一张 RGB888 人脸；保存成功回执 uid，未知结果不得自动重试。
      */
     public String register(byte[] rgb, int width, int height, long personId, Callback callback) {
         return submit("register", frameParams(width, height, "person_id", personId), rgb, callback);
+    }
+
+    /**
+     * 使用调用方指定的 RGB888/JPEG/PNG 帧登记人员人脸。
+     */
+    public String register(byte[] image, int width, int height, String format,
+                           long personId, Callback callback) {
+        return submit("register", encodedFrameParams(width, height, format,
+                "person_id", personId), image, callback);
     }
 
     /**
@@ -398,9 +452,17 @@ public final class HuoyanClient implements AutoCloseable {
         }
     }
 
-    private static JSONObject frameParams(int width, int height, Object... extra) {
-        JSONObject result = params("width", width, "height", height, "format", "rgb");
+    private JSONObject frameParams(int width, int height, Object... extra) {
+        return encodedFrameParams(width, height, jpegByDefaultOnWs ? null : "rgb", extra);
+    }
+
+    private static JSONObject encodedFrameParams(int width, int height, String format, Object... extra) {
+        String selected = format == null ? null : format.toLowerCase(java.util.Locale.ROOT);
+        if (selected != null && !"rgb".equals(selected) && !"jpeg".equals(selected) && !"png".equals(selected))
+            throw new IllegalArgumentException("图像格式只支持 RGB888、JPEG 或 PNG");
+        JSONObject result = params("width", width, "height", height);
         try {
+            if (selected != null) result.put("format", selected);
             for (int i = 0; i < extra.length; i += 2) result.put((String) extra[i], extra[i + 1]);
             return result;
         } catch (JSONException invalid) {

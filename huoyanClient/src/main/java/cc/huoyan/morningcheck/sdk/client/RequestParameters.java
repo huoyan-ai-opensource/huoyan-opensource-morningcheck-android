@@ -30,6 +30,16 @@ final class RequestParameters {
             case "configureLanguage":
                 SdkConfig.validateLanguage(requiredString(p, "language"));
                 break;
+            case "reportClientAppInfo":
+                String appPackage = requiredString(p, "app_package");
+                String appName = requiredString(p, "app_name");
+                String appVersion = requiredString(p, "app_version");
+                String sn = optionalString(p, "sn");
+                if (!appPackage.matches("[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+") || appPackage.length() > 255
+                        || appName.length() > 128 || appVersion.length() > 50
+                        || (sn != null && (sn.trim().isEmpty() || sn.length() > 128)))
+                    throw new IllegalArgumentException("客户端信息字段格式无效");
+                break;
             case "activate":
                 requiredString(p, "activation_code");
                 requiredString(p, "model_code");

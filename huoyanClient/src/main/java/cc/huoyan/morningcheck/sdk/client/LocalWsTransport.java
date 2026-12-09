@@ -39,9 +39,9 @@ final class LocalWsTransport implements ClientTransport {
         }
     };
 
-    LocalWsTransport(Context context, HuoyanClient.Listener listener) {
+    LocalWsTransport(Context context, HuoyanClient.Listener listener, boolean jpegByDefaultOnWs) {
         this.context = context;
-        this.client = new WsSdkClient(ClientAppVersion.read(context), listener);
+        this.client = new WsSdkClient(ClientAppVersion.read(context), listener, jpegByDefaultOnWs);
     }
 
     @Override

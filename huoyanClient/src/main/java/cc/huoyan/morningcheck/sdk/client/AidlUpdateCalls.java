@@ -17,6 +17,7 @@ final class AidlUpdateCalls {
     static final int QUERY = IBinder.FIRST_CALL_TRANSACTION + 24;
     static final int LOCALIZED_QUERY = IBinder.FIRST_CALL_TRANSACTION + 25;
     static final int CONFIGURE_LANGUAGE = IBinder.FIRST_CALL_TRANSACTION + 26;
+    static final int REPORT_CLIENT_APP_INFO = IBinder.FIRST_CALL_TRANSACTION + 27;
     private static final String DESCRIPTOR = "cc.huoyan.morningcheck.app.aidl.ISdkCommService";
 
     private AidlUpdateCalls() {
@@ -45,6 +46,27 @@ final class AidlUpdateCalls {
         if ("zh".equals(SdkConfig.validateLanguage(language))) return new BaseResultParcel(0, null);
         throw new UnsupportedOperationException(
                 "This SDK does not support language configuration. Please upgrade the SDK.");
+    }
+
+    static BaseResultParcel reportClientAppInfo(IBinder binder, JSONObject params)
+            throws RemoteException, JSONException {
+        Parcel data = Parcel.obtain(), reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(DESCRIPTOR);
+            data.writeString(params.getString("app_package"));
+            data.writeString(params.getString("app_name"));
+            data.writeString(params.getString("app_version"));
+            data.writeString(params.has("sn") && !params.isNull("sn") ? params.getString("sn") : null);
+            if (!binder.transact(REPORT_CLIENT_APP_INFO, data, reply, 0))
+                return new BaseResultParcel(HuoyanClient.ERROR_UNSUPPORTED, "当前 SDK 不支持客户端信息上报");
+            reply.readException();
+            if (reply.readInt() == 0)
+                throw new UnsupportedOperationException("晨检 SDK 客户端信息上报回执为空");
+            return BaseResultParcel.CREATOR.createFromParcel(reply);
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
     }
 
     static AppUpdateResultParcel query(IBinder binder, JSONObject params, String defaultLanguage)

@@ -80,7 +80,7 @@ public final class CameraSource implements AutoCloseable {
         }
 
         private Frame(byte[] rgb, int width, int height, long timestampNanos, long receivedAtNanos, long captureTimeMillis) {
-            if (rgb == null || width <= 0 || height <= 0 || (long) width * height * 3 != rgb.length) {
+            if (rgb == null || !isSdkFrameSizeSupported(width, height) || (long) width * height * 3 != rgb.length) {
                 throw new IllegalArgumentException("RGB 画面数据与尺寸不一致");
             }
             this.rgb = rgb;
@@ -91,6 +91,11 @@ public final class CameraSource implements AutoCloseable {
             this.receivedAtNanos = receivedAtNanos;
             // 收帧时固定墙钟；部分 Camera2 时间戳来源未知，不能与 nanoTime 直接换算。
             this.captureTimeMillis = captureTimeMillis;
+        }
+
+        static boolean isSdkFrameSizeSupported(int width, int height) {
+            return width > 0 && height > 0 && width <= 4096 && height <= 4096
+                    && (long) width * height <= 8L * 1024 * 1024;
         }
 
         /**
@@ -621,6 +626,10 @@ public final class CameraSource implements AutoCloseable {
                 int rotation = frameRotation();
                 if (rotation != lastPreviewRotation) main.post(() -> updateTransform(this));
                 Rect crop = image.getCropRect();
+                if (!Frame.isSdkFrameSizeSupported(crop.width(), crop.height())) {
+                    if (isCurrent()) fail("摄像头画面分辨率超过 SDK 上限");
+                    return;
+                }
                 Image.Plane[] planes = image.getPlanes();
                 byte[] rgb = frameConverter.toRgb(planes, crop, rotation);
                 boolean swap = rotation == 90 || rotation == 270;
