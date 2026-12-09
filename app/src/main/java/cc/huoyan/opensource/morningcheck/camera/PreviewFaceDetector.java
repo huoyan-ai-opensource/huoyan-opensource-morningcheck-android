@@ -47,8 +47,8 @@ public final class PreviewFaceDetector {
             for (int y = 0; y < frame.height; y++) {
                 for (int x = 0; x < width; x++) {
                     int offset = (y * frame.width + x) * 3;
-                    colors[y * width + x] = 0xff000000 | (frame.rgb[offset] & 255) << 16
-                            | (frame.rgb[offset + 1] & 255) << 8 | (frame.rgb[offset + 2] & 255);
+                    colors[y * width + x] = 0xff000000 | (frame.rgbPixels()[offset] & 255) << 16
+                            | (frame.rgbPixels()[offset + 1] & 255) << 8 | (frame.rgbPixels()[offset + 2] & 255);
                 }
             }
             bitmap.setPixels(colors, 0, width, 0, 0, width, frame.height);

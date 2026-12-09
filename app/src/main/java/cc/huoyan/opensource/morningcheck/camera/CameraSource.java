@@ -54,6 +54,12 @@ public final class CameraSource implements AutoCloseable {
     private boolean closed;
     private String preferredId;
     private CameraImageOptions options = CameraImageOptions.defaults();
+    private volatile java.util.function.BooleanSupplier jpegPreferred = () -> false;
+
+    /** 仅识别页面启用，扫码和设备预览仍按独立用途采集。 */
+    public void preferJpeg(java.util.function.BooleanSupplier enabled) {
+        jpegPreferred = enabled;
+    }
     private volatile List<String> supportedResolutions = java.util.Collections.emptyList();
     private volatile String activeResolution = "";
 
@@ -65,6 +71,9 @@ public final class CameraSource implements AutoCloseable {
 
     public static final class Frame {
         public final byte[] rgb;
+        private final byte[] nv21;
+        private byte[] convertedRgb;
+        private byte[] jpeg;
         public final int width;
         public final int height;
         public final long timestampNanos;
@@ -80,10 +89,18 @@ public final class CameraSource implements AutoCloseable {
         }
 
         private Frame(byte[] rgb, int width, int height, long timestampNanos, long receivedAtNanos, long captureTimeMillis) {
-            if (rgb == null || !isSdkFrameSizeSupported(width, height) || (long) width * height * 3 != rgb.length) {
+            this(rgb, null, width, height, timestampNanos, receivedAtNanos, captureTimeMillis);
+        }
+
+        private Frame(byte[] rgb, byte[] nv21, int width, int height, long timestampNanos,
+                      long receivedAtNanos, long captureTimeMillis) {
+            if (!isSdkFrameSizeSupported(width, height)
+                    || (rgb != null ? (long) width * height * 3 != rgb.length
+                    : nv21 == null || (long) width * height * 3 / 2 != nv21.length)) {
                 throw new IllegalArgumentException("RGB 画面数据与尺寸不一致");
             }
             this.rgb = rgb;
+            this.nv21 = nv21;
             this.width = width;
             this.height = height;
             this.timestampNanos = timestampNanos;
@@ -91,6 +108,37 @@ public final class CameraSource implements AutoCloseable {
             this.receivedAtNanos = receivedAtNanos;
             // 收帧时固定墙钟；部分 Camera2 时间戳来源未知，不能与 nanoTime 直接换算。
             this.captureTimeMillis = captureTimeMillis;
+        }
+
+        /** 只在凭证、本地检测或通道切换时转换保留的 YUV。 */
+        public synchronized byte[] rgbPixels() {
+            if (rgb != null) return rgb;
+            if (convertedRgb == null) {
+                java.nio.ByteBuffer data = java.nio.ByteBuffer.wrap(nv21);
+                int chroma = width * height;
+                convertedRgb = YuvFrameConverter.toRgb(data, width, 1,
+                        (java.nio.ByteBuffer) data.duplicate().position(chroma + 1), width, 2,
+                        (java.nio.ByteBuffer) data.duplicate().position(chroma), width, 2, 0, 0, width, height, 0);
+            }
+            return convertedRgb;
+        }
+
+        /** 以当前连接选择载荷，连接切换时仍可使用原帧。 */
+        public String sdkFormat(boolean ws) {
+            return ws && nv21 != null ? "jpeg" : "rgb";
+        }
+
+        /** WS 优先直接压缩相机 YUV，同一帧可复用压缩结果。 */
+        public synchronized byte[] sdkPixels(boolean ws) {
+            if (!ws || nv21 == null) return rgbPixels();
+            if (jpeg == null) {
+                java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+                if (!new android.graphics.YuvImage(nv21, ImageFormat.NV21, width, height, null)
+                        .compressToJpeg(new Rect(0, 0, width, height), 90, output))
+                    throw new IllegalArgumentException("相机 JPEG 编码失败");
+                jpeg = output.toByteArray();
+            }
+            return jpeg;
         }
 
         static boolean isSdkFrameSizeSupported(int width, int height) {
@@ -102,6 +150,7 @@ public final class CameraSource implements AutoCloseable {
          * 返回新的位图，使用者负责在保存或显示完成后释放。
          */
         public Bitmap toBitmap() {
+            byte[] rgb = rgbPixels();
             int[] colors = new int[width * height];
             for (int pixel = 0, offset = 0; pixel < colors.length; pixel++, offset += 3) {
                 colors[pixel] = 0xff000000 | (rgb[offset] & 255) << 16
@@ -631,9 +680,28 @@ public final class CameraSource implements AutoCloseable {
                     return;
                 }
                 Image.Plane[] planes = image.getPlanes();
-                byte[] rgb = frameConverter.toRgb(planes, crop, rotation);
                 boolean swap = rotation == 90 || rotation == 270;
-                frame = new Frame(rgb, swap ? crop.height() : crop.width(), swap ? crop.width() : crop.height(), image.getTimestamp());
+                int width = swap ? crop.height() : crop.width();
+                int height = swap ? crop.width() : crop.height();
+                if (jpegPreferred.getAsBoolean() && ((crop.left | crop.top | width | height) & 1) == 0
+                        && imageOptions.left == 0 && imageOptions.top == 0
+                        && imageOptions.right == 1 && imageOptions.bottom == 1) {
+                    java.nio.ByteBuffer[] buffers = new java.nio.ByteBuffer[3];
+                    int[] rows = new int[3], steps = new int[3];
+                    for (int plane = 0; plane < 3; plane++) {
+                        buffers[plane] = planes[plane].getBuffer();
+                        rows[plane] = planes[plane].getRowStride();
+                        steps[plane] = planes[plane].getPixelStride();
+                    }
+                    byte[] nv21 = YuvFrames.rotate(YuvFrames.nv21(buffers, rows, steps, crop.left, crop.top,
+                            crop.width(), crop.height()), crop.width(), crop.height(), rotation);
+                    if (imageOptions.mirror) YuvFrames.mirrorNv21(nv21, width, height);
+                    frame = new Frame(null, nv21, width, height, image.getTimestamp(),
+                            System.nanoTime(), System.currentTimeMillis());
+                    frame.sdkPixels(true);
+                } else {
+                    frame = new Frame(frameConverter.toRgb(planes, crop, rotation), width, height, image.getTimestamp());
+                }
             } catch (IllegalStateException error) {
                 if (isCurrent()) fail("相机画面已中断，请重新连接");
             } catch (IllegalArgumentException | IndexOutOfBoundsException error) {
@@ -643,6 +711,7 @@ public final class CameraSource implements AutoCloseable {
         }
 
         Frame configuredFrame(Frame frame) {
+            if (frame.nv21 != null) return frame;
             byte[] pixels = imageOptions.pixels(frame.rgb, frame.width, frame.height);
             if (pixels == frame.rgb) return frame;
             return new Frame(pixels, imageOptions.width(frame.width), imageOptions.height(frame.height),

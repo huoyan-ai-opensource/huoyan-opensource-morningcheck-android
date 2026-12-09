@@ -288,8 +288,8 @@ final class WsSdkClient implements ClientTransport {
                 "getStatus".equals(command) ? ++nextStatusSequence : 0);
         try {
             JSONObject wireParams = params;
-            if (jpegByDefault && image != null && !params.has("format")) {
-                // 应用默认的 JPEG 在 WS 工作线程编码；显式指定格式的请求不改变载荷。
+            if (jpegByDefault && image != null && "rgb".equals(params.optString("format", "rgb"))) {
+                // 已有 JPEG 直接发送；RGB 来源只在 WS 工作线程编码。
                 image = encodeJpeg(image, params.getInt("width"), params.getInt("height"));
                 wireParams = MorningWsProtocol.copy(params).put("format", "jpeg");
             } else if (image != null && !"uploadPhoto".equals(command)) {

@@ -88,6 +88,7 @@ public abstract class CameraMorningActivity extends BaseMorningActivity {
                 onCameraError();
             }
         });
+        camera.preferJpeg(sdk::usesWebSocket);
         return preview;
     }
 

@@ -1584,7 +1584,8 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         detecting = true;
         updateUi();
         try {
-            sdk.detectFace(frame.rgb, frame.width, frame.height, FaceDetectionResult.MAX_FACES, (code, message, data) -> {
+            boolean ws = sdk.usesWebSocket();
+            sdk.detectFace(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), FaceDetectionResult.MAX_FACES, (code, message, data) -> {
                 if (request != detectionRequest) return;
                 detecting = false;
                 if (!resumed || !foreground || destroyed || expectedScope != detectionScope
@@ -1802,7 +1803,8 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         updateUi();
         try {
             // 点击后固定这张完整 RGB 帧，复检和 register 必须使用同一张图，不能改读 latestFrame。
-            sdk.detectFace(frame.rgb, frame.width, frame.height, FaceDetectionResult.MAX_FACES, (code, message, data) -> {
+            boolean ws = sdk.usesWebSocket();
+            sdk.detectFace(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), FaceDetectionResult.MAX_FACES, (code, message, data) -> {
                 if (request != detectionRequest) return;
                 detecting = false;
                 if (pendingPreflight != write) return;
@@ -1888,7 +1890,8 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
                         return;
                     }
                     try {
-                        sdk.register(frame.rgb, frame.width, frame.height, write.personId, (code, message, data) -> {
+                        boolean ws = sdk.usesWebSocket();
+                        sdk.register(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), write.personId, (code, message, data) -> {
                             FaceResultPolicy.Registration outcome = matchesDevice(write)
                                     ? FaceResultPolicy.registration(code, data) : FaceResultPolicy.Registration.UNKNOWN;
                             if (outcome == FaceResultPolicy.Registration.SAVED

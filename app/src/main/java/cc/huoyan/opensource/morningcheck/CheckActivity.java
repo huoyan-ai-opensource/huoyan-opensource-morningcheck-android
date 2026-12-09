@@ -634,7 +634,8 @@ public final class CheckActivity extends CameraMorningActivity {
         frameBusy = true;
         if (stage == CheckPipeline.Stage.IDENTITY) {
             int request = ++frameRequest;
-            activeFrameRequest = sdk.identify(frame.rgb, frame.width, frame.height, (code, message, data) -> {
+            boolean ws = sdk.usesWebSocket();
+            activeFrameRequest = sdk.identify(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), (code, message, data) -> {
                 if (request != frameRequest || !sameSession(expectedSession) || stage != pipeline.getStage())
                     return;
                 if (code != 0) {
@@ -679,7 +680,8 @@ public final class CheckActivity extends CameraMorningActivity {
 
     private void detectHeadFace(CameraSource.Frame frame, int expectedSession) {
         int request = ++frameRequest;
-        activeFrameRequest = sdk.detectFace(frame.rgb, frame.width, frame.height,
+        boolean ws = sdk.usesWebSocket();
+        activeFrameRequest = sdk.detectFace(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws),
                 FaceDetectionResult.MAX_FACES, (code, message, data) -> {
                     if (request != frameRequest || !sameSession(expectedSession)
                             || pipeline.getStage() != CheckPipeline.Stage.HEAD) return;
@@ -847,9 +849,10 @@ public final class CheckActivity extends CameraMorningActivity {
             }
             afterSample(stage, frame);
         };
+        boolean ws = sdk.usesWebSocket();
         activeFrameRequest = stage == CheckPipeline.Stage.HEAD
-                ? sdk.checkHead(frame.rgb, frame.width, frame.height, 30, callback)
-                : sdk.checkHand(frame.rgb, frame.width, frame.height, 30, callback);
+                ? sdk.checkHead(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), 30, callback)
+                : sdk.checkHand(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), 30, callback);
     }
 
     @Override

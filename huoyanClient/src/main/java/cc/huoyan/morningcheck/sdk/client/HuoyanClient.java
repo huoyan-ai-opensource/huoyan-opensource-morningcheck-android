@@ -470,6 +470,11 @@ public final class HuoyanClient implements AutoCloseable {
         }
     }
 
+    /** 当前连接是否应使用 JPEG 相机帧。 */
+    public synchronized boolean usesWebSocket() {
+        return config != null && config.getResolvedChannel(apiLevel) != SdkConfig.Channel.AIDL;
+    }
+
     /**
      * 发出一次晨检命令，返回可取消的请求标识。params 会快照；图片在回调前不得修改。
      * 40009 表示结果未知，尤其登记、删除、反馈等写操作须核对后再决定是否重试。
