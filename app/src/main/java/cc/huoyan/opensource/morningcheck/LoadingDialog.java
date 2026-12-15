@@ -64,7 +64,7 @@ final class LoadingDialog {
             if (hostWidth <= 0) hostWidth = resources.getDisplayMetrics().widthPixels;
         }
         int width = Math.max(1, Math.min(hostWidth - margin * 2,
-                activity.getResources().getDimensionPixelSize(R.dimen.dp_180)));
+                activity.getResources().getDimensionPixelSize(R.dimen.dp_200)));
         dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         if (!dialog.isShowing()) ImmersiveUi.show(dialog);
     }

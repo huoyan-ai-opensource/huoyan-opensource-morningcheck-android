@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/McHealthDatePanelBase"
+    style="@style/PenPanel"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/mc_dialog_surface"
@@ -8,32 +8,35 @@
 
     <TextView
         android:id="@+id/sdk_install_progress_title"
-        style="@style/McHealthDateTitle"
+        style="@style/PenTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/sdk_install_guide_title" />
+        android:text="@string/sdk_install_guide_title"
+        android:textSize="@dimen/sp_10" />
 
     <TextView
         android:id="@+id/sdk_install_progress_text"
-        style="@style/McText"
+        style="@style/PenText"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/dp_12"
-        android:text="@string/sdk_install_downloading" />
+        android:layout_marginTop="@dimen/dp_8"
+        android:text="@string/sdk_install_downloading"
+        android:textSize="@dimen/sp_9" />
 
     <ProgressBar
         android:id="@+id/sdk_install_progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_12"
-        android:layout_marginTop="@dimen/dp_12"
+        android:layout_height="@dimen/dp_6"
+        android:layout_marginTop="@dimen/dp_8"
         android:indeterminateTint="@color/mc_blue"
         android:max="100"
+        android:progressDrawable="@drawable/mc_install_progress"
         android:progressTint="@color/mc_blue" />
 
     <TextView
         android:id="@+id/sdk_install_cancel"
-        style="@style/McHealthDateActionBase"
+        style="@style/PenButton"
         android:layout_width="match_parent"
         android:layout_marginTop="@dimen/dp_12"
         android:text="@string/sdk_install_cancel_download" />

@@ -60,15 +60,12 @@ final class HealthExpiryDialog extends Dialog {
         if (host != null) setOwnerActivity(host);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         Rect bounds = availableWindowBounds();
-        Configuration layoutConfiguration = new Configuration(getContext().getResources().getConfiguration());
-        // 弹窗使用原始尺寸表，避免页面的 sw 等比放大撑满窗口；只覆盖局部资源，不改系统密度和字体。
-        layoutConfiguration.smallestScreenWidthDp = 1;
+        // 只按可用窗口选择横竖布局，字号、圆角和间距随宿主页面适配。
+        Configuration layoutConfiguration = new Configuration();
         sideBySide = bounds.width() > bounds.height();
         layoutConfiguration.orientation = sideBySide ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
-        // 主题也使用局部尺寸表，不能复制宿主平板主题中已选好的字号引用。
-        android.view.ContextThemeWrapper layoutContext = new android.view.ContextThemeWrapper(
-                getContext().createConfigurationContext(layoutConfiguration), R.style.AppTheme);
-        layoutContext.getTheme().applyStyle(R.style.McHealthDateDialogTheme, true);
+        android.view.ContextThemeWrapper layoutContext = new android.view.ContextThemeWrapper(context, R.style.AppTheme);
+        layoutContext.applyOverrideConfiguration(layoutConfiguration);
         uiContext = layoutContext;
         setContentView(LayoutInflater.from(getContext()).cloneInContext(layoutContext).inflate(R.layout.dialog_health_expiry, null));
         findViewById(R.id.health_date_panel).addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> fitActionRow());
@@ -180,25 +177,14 @@ final class HealthExpiryDialog extends Dialog {
 
     int[] panelSize(int width, int height) {
         int margin = size(R.dimen.dp_12) * 2;
-        boolean spaciousLandscape = sideBySide
-                && width >= size(R.dimen.dp_400, R.dimen.dp_400, R.dimen.dp_40)
-                && height >= size(R.dimen.dp_472, R.dimen.dp_48);
-        // 大横窗留出完整六行日历和宽裕触控区；矮横窗按可用高度收缩，保留全部日期与操作。
-        int preferredWidth = spaciousLandscape ? size(R.dimen.dp_400, R.dimen.dp_400, R.dimen.dp_100, R.dimen.dp_20)
-                : sideBySide ? size(R.dimen.dp_400, R.dimen.dp_260, R.dimen.dp_44)
-                : size(R.dimen.dp_400, R.dimen.dp_40);
-        int preferredHeight = sideBySide && !spaciousLandscape
-                ? size(R.dimen.dp_400, R.dimen.dp_28, R.dimen.dp_4)
-                : size(R.dimen.dp_400, R.dimen.dp_100, R.dimen.dp_60);
+        int preferredWidth = size(R.dimen.mc_health_date_width);
+        int preferredHeight = size(R.dimen.mc_health_date_height);
         return new int[]{Math.max(1, Math.min(width - margin, preferredWidth)),
                 Math.max(1, Math.min(height - margin, preferredHeight))};
     }
 
-    private int size(int... dimensions) {
-        int result = 0;
-        for (int dimension : dimensions)
-            result += uiContext.getResources().getDimensionPixelSize(dimension);
-        return result;
+    private int size(int dimension) {
+        return uiContext.getResources().getDimensionPixelSize(dimension);
     }
 
     private static Activity activityOf(Context context) {
@@ -250,15 +236,16 @@ final class HealthExpiryDialog extends Dialog {
         LinearLayout actions = findViewById(R.id.health_date_actions);
         LinearLayout panel = findViewById(R.id.health_date_panel);
         if (actions.getParent() == panel || actions.getWidth() <= 0) return;
-        float requiredWidth = 0;
+        int widestButton = 0;
+        int margins = 0;
         for (int i = 0; i < actions.getChildCount(); i++) {
             TextView button = (TextView) actions.getChildAt(i);
             LinearLayout.LayoutParams parameters = (LinearLayout.LayoutParams) button.getLayoutParams();
-            requiredWidth += Math.ceil(button.getPaint().measureText(button.getText().toString()))
-                    + button.getCompoundPaddingLeft() + button.getCompoundPaddingRight()
-                    + parameters.leftMargin + parameters.rightMargin;
+            int textWidth = (int) Math.ceil(button.getPaint().measureText(button.getText().toString()));
+            widestButton = Math.max(widestButton, textWidth + button.getCompoundPaddingLeft() + button.getCompoundPaddingRight());
+            margins += parameters.leftMargin + parameters.rightMargin;
         }
-        if (actions.getWidth() >= requiredWidth) return;
+        if (actions.getWidth() >= widestButton * actions.getChildCount() + margins) return;
         // 窄横窗把三项操作移到两栏下方，保留文字尺寸和全部日历，不压缩按钮文字。
         ((ViewGroup) actions.getParent()).removeView(actions);
         LinearLayout.LayoutParams moved = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

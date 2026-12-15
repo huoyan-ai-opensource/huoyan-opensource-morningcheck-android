@@ -3,16 +3,13 @@ package cc.huoyan.opensource.morningcheck;
 import android.app.Dialog;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.view.ContextThemeWrapper;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
 import android.widget.ProgressBar;
@@ -477,12 +474,9 @@ final class SdkInstallController {
     }
 
     private Dialog createDialog(int layout) {
-        Configuration config = new Configuration(activity.getResources().getConfiguration());
-        config.smallestScreenWidthDp = 1;
-        ContextThemeWrapper context = new ContextThemeWrapper(activity.createConfigurationContext(config), R.style.AppTheme);
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(LayoutInflater.from(context).inflate(layout, null));
+        dialog.setContentView(layout);
         dialog.setCanceledOnTouchOutside(false);
         return dialog;
     }
@@ -514,9 +508,8 @@ final class SdkInstallController {
     private void resizeDialog(Dialog dialog, int width) {
         Window window = dialog.getWindow();
         if (window == null || width <= 0) return;
-        android.content.res.Resources base = dialog.findViewById(R.id.sdk_install_cancel).getResources();
-        int margin = base.getDimensionPixelSize(R.dimen.dp_24);
-        int maxWidth = base.getDimensionPixelSize(R.dimen.dp_472) + base.getDimensionPixelSize(R.dimen.dp_8);
+        int margin = activity.getResources().getDimensionPixelSize(R.dimen.dp_24);
+        int maxWidth = activity.getResources().getDimensionPixelSize(R.dimen.dp_260);
         window.setLayout(Math.max(1, Math.min(width - margin, maxWidth)),
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
     }
