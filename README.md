@@ -16,7 +16,7 @@
 
 完整 App 使用 `cc.huoyan.opensource.morningcheck` 包名，JAR 使用 `cc.huoyan.morningcheck.sdk.client`。晨检 SDK 是另行安装的应用，包名为 `cc.huoyan.morningcheck`；JAR 负责通信，不包含识别引擎或模型。
 
-当前源码版本为 App **2.0.4**（`versionCode=6`）、客户端 JAR **2.1.0**，分别维护；变化见[更新记录](CHANGELOG.md)，配套要求见[版本兼容](docs/version-compatibility.md)。
+当前源码版本为 App **2.0.5**（`versionCode=7`）、客户端 JAR **2.1.1**，分别维护；变化见[更新记录](CHANGELOG.md)，配套要求见[版本兼容](docs/version-compatibility.md)。
 
 ## 功能与界面
 
@@ -63,7 +63,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanClient:testDebugUnitTest
 ```
 
-App 使用已打包的 `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanClient:clientDistribution` 生成。
+App 使用已打包的 `app/src/main/libs/huoyan-morningcheck-client-2.1.1.jar`，构建不会自动更新它。修改 JAR 源码后，先运行 `:huoyanClient:updateAppSdkJar`，再构建 App；完整交付包由 `:huoyanClient:clientDistribution` 生成。
 
 晨检 App 的 WS 检测、识别和登记使用 JPEG，AIDL 使用 RGB888。客户端 JAR 的既有入口默认使用 RGB888，WS 调用也可以显式指定 `rgb`、`jpeg` 或 `png`。检测、识别和登记输入限制单边 4096 像素、总面积 8,388,608 像素。晨检客户端的 WS 发送队列最多容纳 16 MiB，图像和请求头一起计入。
 
@@ -76,7 +76,7 @@ Debug 使用本机调试签名；默认 Release 使用公开的[实验签名](si
 | 运行与使用 | [快速开始](QUICKSTART.md) · [硬件](docs/hardware.md) · [常见问题](docs/faq.md) |
 | 开发与交付 | [构建](docs/build.md) · [测试](docs/testing.md) · [版本兼容](docs/version-compatibility.md) · [发布](docs/releasing.md) · [更新记录](CHANGELOG.md) |
 | JAR 交付 | [客户端说明](huoyanClient/README.md) · [账号配置与出包](huoyanClient/PACKAGING.md) |
-| Word 对接文档 | [中文接入指南](app/src/main/libs/huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx) · [English Integration Guide](app/src/main/libs/huoyan-morningcheck-client-2.1.0-integration-guide.en.docx)，与 JAR 一同放在 `app/src/main/libs` |
+| Word 对接文档 | [中文接入指南](app/src/main/libs/huoyan-morningcheck-client-2.1.1-integration-guide.zh-CN.docx) · [English Integration Guide](app/src/main/libs/huoyan-morningcheck-client-2.1.1-integration-guide.en.docx)，与 JAR 一同放在 `app/src/main/libs` |
 | 支持与贡献 | [联系与支持](SUPPORT.md) · [贡献指南](CONTRIBUTING.md) · [安全问题](SECURITY.md) · [交流约定](CODE_OF_CONDUCT.md) |
 
 普通问题和 PR 可在 [GitHub](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android) 提交。报告问题时附所用平台和提交号；激活码、账号、员工人脸和安全漏洞通过[私密反馈渠道](SECURITY.md)处理。

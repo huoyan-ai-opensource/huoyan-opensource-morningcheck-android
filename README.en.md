@@ -61,7 +61,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanClient:testDebugUnitTest
 ```
 
-The App consumes the committed `app/src/main/libs/huoyan-morningcheck-client-2.1.0.jar`; an App build does not update it automatically. After changing client source, run `:huoyanClient:updateAppSdkJar` before rebuilding the App. Generate the complete client ZIP with `:huoyanClient:clientDistribution`. The current source versions are App `2.0.4` (`versionCode=6`) and client JAR `2.1.0`, maintained separately. See the [changelog](CHANGELOG.md) and [compatibility requirements](docs/version-compatibility.md).
+The App consumes the committed `app/src/main/libs/huoyan-morningcheck-client-2.1.1.jar`; an App build does not update it automatically. After changing client source, run `:huoyanClient:updateAppSdkJar` before rebuilding the App. Generate the complete client ZIP with `:huoyanClient:clientDistribution`. The current source versions are App `2.0.5` (`versionCode=7`) and client JAR `2.1.1`, maintained separately. See the [changelog](CHANGELOG.md) and [compatibility requirements](docs/version-compatibility.md).
 
 The morning check App sends JPEG for detection, recognition, and enrollment over WebSocket, and RGB888 over AIDL. Existing client JAR methods default to RGB888. WebSocket callers can explicitly select `rgb`, `jpeg`, or `png`. Detection, recognition, and enrollment inputs are limited to 4096 pixels per side and 8,388,608 pixels per image. The client WebSocket queue holds up to 16 MiB, including image bytes and request headers.
 
@@ -74,7 +74,7 @@ Debug uses the local debug signing key. Release defaults to the public [experime
 | Run and use | [Quick start](QUICKSTART.md) · [Hardware](docs/hardware.md) · [FAQ](docs/faq.md) |
 | Develop and deliver | [Build](docs/build.md) · [Testing](docs/testing.md) · [Versions](docs/version-compatibility.md) · [Releasing](docs/releasing.md) · [Changelog](CHANGELOG.md) |
 | Client JAR | [English client README](huoyanClient/README.en.md) · [Account configuration and packaging](huoyanClient/PACKAGING.md) |
-| Word integration guides | [English](app/src/main/libs/huoyan-morningcheck-client-2.1.0-integration-guide.en.docx) · [Chinese](app/src/main/libs/huoyan-morningcheck-client-2.1.0-integration-guide.zh-CN.docx), alongside the JAR in `app/src/main/libs/` |
+| Word integration guides | [English](app/src/main/libs/huoyan-morningcheck-client-2.1.1-integration-guide.en.docx) · [Chinese](app/src/main/libs/huoyan-morningcheck-client-2.1.1-integration-guide.zh-CN.docx), alongside the JAR in `app/src/main/libs/` |
 | Support and contributions | [Support](SUPPORT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Community guidelines](CODE_OF_CONDUCT.md) |
 
 Submit ordinary issues and pull requests on [GitHub](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android). Include the source platform, commit, relevant versions, and any existing discussion links. Send activation codes, accounts, security reports, and employee data through the [private reporting channels](SECURITY.md).

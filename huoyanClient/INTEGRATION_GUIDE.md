@@ -1,6 +1,6 @@
 # 火眼晨检 SDK Android 接入指南
 
-客户端 JAR 2.1.0 · 面向 Android 开发者
+客户端 JAR 2.1.1 · 面向 Android 开发者
 
 业务 App 负责相机、员工档案、晨检流程和结果保存。客户端 JAR 通过 AIDL 或 WebSocket 连接独立安装的晨检 SDK 壳，由壳完成授权与模型推理。首次接入建议按顺序阅读前六章，后续章节提供接口索引、请求规则、部署和联调检查。
 
@@ -21,7 +21,7 @@ android {
 }
 dependencies {
     implementation files(
-        'src/main/libs/huoyan-morningcheck-client-2.1.0.jar')
+        'src/main/libs/huoyan-morningcheck-client-2.1.1.jar')
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     coreLibraryDesugaring(
         'com.android.tools:desugar_jdk_libs:2.1.5')
@@ -440,10 +440,12 @@ JAR 内发行账号用于绑定归属，不是客户端访问鉴权。此版本�
 
 联调日志建议保留客户端版本、实际通道、请求 ID、命令、错误码、message 和状态快照；激活码及业务个人信息按宿主的日志规则处理。模拟测试与代码编译不能代替现场相机、授权服务器及真实模型验收。
 
-本指南按客户端发行 JAR 2.1.0 的公共接口和配套晨检壳契约核对。升级 JAR 或 SDK 壳后，应重新验证能力版本、图像接口、人员 ID 类型及激活流程。
+本指南按客户端发行 JAR 2.1.1 的公共接口和配套晨检壳契约核对。升级 JAR 或 SDK 壳后，应重新验证能力版本、图像接口、人员 ID 类型及激活流程。
 
 
 ## 11 中英文与业务应用更新
+
+客户端 2.1.1 支持通过 AIDL 和 WebSocket 发送应用资料。晨检 App 会定期向 SDK 提供包名、应用名称、版本号和可获取的设备序列号。reportClientAppInfo 追加在 AIDL 偏移 27，原有事务顺序保持不变。
 
 客户端 2.1.0 新增更新查询和语言配置，原有方法与晨检 AIDL 事务码保持不变。App 版本不要求与 JAR 或 SDK 相同。
 

@@ -1,10 +1,10 @@
 # Huoyan Morning Check SDK Android Integration Guide
 
-Client JAR 2.1.0 · Android developers
+Client JAR 2.1.1 · Android developers
 
 This guide covers connecting an Android host to the morning check SDK shell, activating a model, managing face samples, and processing identity, head, and hand results. The host owns cameras, employee records, the inspection workflow, and result storage. The JAR communicates with the separately installed SDK shell through AIDL or WebSocket; the shell owns authorization and model inference.
 
-Read chapters 1–6 in order for a first integration. Chapters 7–10 provide the API reference, request rules, deployment options, and acceptance checks. Use `huoyan-morningcheck-client-2.1.0.jar` with a compatible morning check SDK shell. App, JAR, and shell versions are independent.
+Read chapters 1–6 in order for a first integration. Chapters 7–10 provide the API reference, request rules, deployment options, and acceptance checks. Use `huoyan-morningcheck-client-2.1.1.jar` with a compatible morning check SDK shell. App, JAR, and shell versions are independent.
 
 ## 1 Environment and project configuration
 
@@ -24,7 +24,7 @@ android {
 
 dependencies {
     implementation files(
-        'src/main/libs/huoyan-morningcheck-client-2.1.0.jar')
+        'src/main/libs/huoyan-morningcheck-client-2.1.1.jar')
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     coreLibraryDesugaring(
         'com.android.tools:desugar_jdk_libs:2.1.5')
@@ -445,10 +445,12 @@ The distribution account associates bindings with a customer; it is not client a
 
 For diagnostics, record the client version, actual transport, request ID, command, error code, message, and relevant state snapshot. Redact activation codes and personal information. Mock tests and example compilation do not establish camera quality, authorization connectivity, or model accuracy on actual hardware.
 
-This guide follows the public client JAR 2.1.0 API and its paired shell contract. After replacing the JAR or shell, verify capability versions, image interfaces, person ID types, and activation readiness again.
+This guide follows the public client JAR 2.1.1 API and its paired shell contract. After replacing the JAR or shell, verify capability versions, image interfaces, person ID types, and activation readiness again.
 
 
 ## 11 Languages and application updates
+
+Client 2.1.1 supports reporting application details over AIDL and WebSocket. The app periodically sends the package name, app name, version and available device serial number to the SDK. The reportClientAppInfo method uses AIDL offset 27 and preserves the order of all earlier transactions.
 
 Client 2.1.0 adds application update queries and language configuration while retaining the existing public methods and morning check Binder transaction IDs. The App, client JAR and SDK shell versions remain independent.
 

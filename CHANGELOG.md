@@ -2,6 +2,13 @@
 
 本文件记录源码的用户可见变化；实际安装包和构建记录以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/releases) 与 [Actions](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/actions) 为准。App、客户端 JAR、SDK 壳和模型分别版本，配套要求见[兼容表](docs/version-compatibility.md)。
 
+## 2.0.5 — 2026-12-16
+
+- 晨检 App `2.0.5`（`versionCode=7`），配套客户端 JAR `2.1.1`。
+- 优化 SDK 长连接与相机图像转换，按原始帧和连接方式选择传图格式。
+- 统一安装进度、加载提示和健康证日期弹窗的尺寸。
+- 客户端 JAR 2.1.1 支持通过 AIDL 和 WebSocket 上报应用资料，晨检 App 定期更新应用名称及版本信息。
+
 ## 2.0.4（2026-12-07）
 
 - App 升级为 `2.0.4`（`versionCode=6`），使用已升级的独立客户端 JAR `2.1.0`，本次不再递增 JAR 版本。
