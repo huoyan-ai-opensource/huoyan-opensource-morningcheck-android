@@ -10,16 +10,16 @@ Follow the workspace rules and these repository-specific rules when working on `
 - Show errors, exceptions, and success through the corresponding `ToastEx` error/success method. Do not display operation results in page, card, or form text, and do not infer the result type from the message text.
 - Display request, read, or processing progress only in a Loading dialog. Close it on completion, failure, or page destruction, avoiding leftover overlays and duplicate submissions.
 - Do not expose SDK readiness or key diagnostics in normal UI. Display only business states explicitly requested by the user; that exception does not allow extra internal states or operation results.
-- Support the application's maximum 130% font size in every page, list, form, navigation element, and dialog. Allow wrapping or content scrolling and keep essential actions reachable.
+- Support a system font scale of 130% in every page, list, form, navigation element, and dialog. Allow wrapping or content scrolling and keep essential actions reachable.
 
 ## Shared interface styles
 
 - Match the sibling retail, receipt and sampling Apps: use the existing light blue and white palette, font family and role based corners. `app/src/main/res/values/mc_corners.xml` is the single source for rectangular corners. Reference existing `dp_*` resources and do not shrink radii in landscape or wide screen overrides.
 - Buttons, inputs, search fields, choices, status fields, image frames and Toasts use `mc_corner_control` (base 4); content cards and home tiles use `mc_corner_card` (base 6); non-fullscreen dialog surfaces use `mc_dialog_surface` / `mc_corner_dialog` (base 8). Edge headers, footers and ordinary table rows stay square. Switches and progress tracks remain capsules; circular indicators remain circles.
 - Primary, secondary, danger, pressed, selected and disabled states share the same control radius. Image and preview clipping must match the background. Check default, landscape, portrait and wide screen resources together.
-- Use the existing `retail_sans` font family, primary `#3F3EED`, page background `#F2F4F8`, body `#293A51`, secondary text `#637187` and soft action background `#EDF0FF`. Preserve business status colors and the maximum 130% application font setting.
+- Use the existing `retail_sans` font family, primary `#3F3EED`, page background `#F2F4F8`, body `#293A51`, secondary text `#637187` and soft action background `#EDF0FF`. Preserve business status colors and support for 130% system font scaling.
 - Follow the sibling receipt App's settings and maintenance layouts: page insets 16 horizontally and 8 vertically, card padding 12, card gap 8, labels on the left and values/arrows on the right, and a white footer with insets 16 horizontally and 6 vertically. Use existing dimension resources. Let rows and buttons grow from their minimum height and allow card content to scroll; do not shrink spacing or fonts for landscape.
-- Use the receipt App's corresponding sizes, typography and home proportions. Standard application font scale is 1.0, with choices 85%/100%/115%/130% and no extra multiplier. Shared headers use 32, back controls 56 by 24, and the landscape home hero/grid ratio is 28:72. Copy missing common dimensions unchanged for each qualifier into `mc_reference_dimensions.xml`, leaving the original dimension tables and system settings unchanged. Java must not override icon dimensions defined by XML.
+- Use the receipt App's corresponding sizes, typography and home proportions. Follow the Android system font scale without an app-specific override. Shared headers use 32, back controls 56 by 24, and the landscape home hero/grid ratio is 28:72. Copy missing common dimensions unchanged for each qualifier into `mc_reference_dimensions.xml`, leaving the original dimension tables and system settings unchanged. Java must not override icon dimensions defined by XML.
 
 ## Code style
 

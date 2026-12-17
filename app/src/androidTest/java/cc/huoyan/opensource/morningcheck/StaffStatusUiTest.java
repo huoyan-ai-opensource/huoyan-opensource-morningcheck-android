@@ -142,9 +142,6 @@ public final class StaffStatusUiTest {
                 .putString(MorningSdkSettings.ENDPOINT_KEY, isolatedWsEndpoint)
                 .putString("cloud_url", "http://127.0.0.2:" + endpoint.getPort() + "/cloud").putString("cloud_token", "LOCAL-STAFF-UI-TEST")
                 .putBoolean("voice", false).commit());
-        String fontIndex = InstrumentationRegistry.getArguments().getString("staffUiFontIndex");
-        if (fontIndex != null)
-            assertTrue(preferences.edit().putInt(AppFontSettings.KEY, Integer.parseInt(fontIndex)).commit());
         onMain(() -> {
             app.sdkSession().reconnect(MorningSdkSettings.read(preferences));
             assertIsolatedConnection();

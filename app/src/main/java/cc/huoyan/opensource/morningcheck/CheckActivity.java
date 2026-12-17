@@ -201,7 +201,6 @@ public final class CheckActivity extends CameraMorningActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         if (currentRecord != null) openResult();
         else if (pipeline != null) render();
     }
@@ -209,7 +208,6 @@ public final class CheckActivity extends CameraMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         resumed = true;
         if (!dialogCapturePaused) speech.resume();
         lightingResumed = true;

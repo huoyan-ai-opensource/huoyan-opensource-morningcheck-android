@@ -75,7 +75,7 @@ public final class HomeTodayReportUiTest {
         assertTrue(prefs.edit().putString(MorningSdkSettings.TRANSPORT_KEY, "ws")
                 .putString(MorningSdkSettings.ENDPOINT_KEY, server.url("/sdk").toString().replaceFirst("http", "ws"))
                 .putString("cloud_url", server.url("/cloud").toString()).putString("cloud_token", "")
-                .putBoolean("voice", false).putInt(AppFontSettings.KEY, AppFontSettings.DEFAULT_INDEX).commit());
+                .putBoolean("voice", false).commit());
         scenario = ActivityScenario.launch(new Intent(app, HomeActivity.class));
         long deadline = SystemClock.elapsedRealtime() + 10000;
         AtomicReference<Boolean> ready = new AtomicReference<>(false);

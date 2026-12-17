@@ -90,13 +90,6 @@ public final class ResultEvidenceUiTest {
         for (String key : new String[]{MorningSdkSettings.TRANSPORT_KEY, MorningSdkSettings.ENDPOINT_KEY,
                 "cloud_url", "cloud_token", "voice"})
             changedPreferences.put(key, preferences.getAll().get(key));
-        String fontArgument = InstrumentationRegistry.getArguments().getString("photo_test_font_index", "");
-        if (!fontArgument.isEmpty()) {
-            int fontIndex = Integer.parseInt(fontArgument);
-            assertTrue("照片界面字体档位必须有效", fontIndex >= 0 && fontIndex <= 3);
-            changedPreferences.put(AppFontSettings.KEY, preferences.getAll().get(AppFontSettings.KEY));
-            assertTrue(preferences.edit().putInt(AppFontSettings.KEY, fontIndex).commit());
-        }
         instrumentation.runOnMainSync(() -> app.sdkSession().disconnect());
         endpoint = new MockWebServer();
         endpoint.setDispatcher(new Dispatcher() {
@@ -686,7 +679,7 @@ public final class ResultEvidenceUiTest {
         if (id == R.id.home_lighting) return "串口 · GPIO 补光";
         if (id == R.id.home_items) return "着装 · 体温阈值";
         if (id == R.id.home_temperature) return "串口配置 · 测试";
-        if (id == R.id.home_system) return "语音 · 字号 · 安全";
+        if (id == R.id.home_system) return "语音 · 安全";
         throw new AssertionError("没有对应短描述的当前首页卡片：" + id);
     }
 

@@ -72,7 +72,6 @@ public final class StaffEditActivity extends BaseMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         editor.resume();
     }
 

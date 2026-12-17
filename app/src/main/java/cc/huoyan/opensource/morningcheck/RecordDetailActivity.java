@@ -60,7 +60,6 @@ public final class RecordDetailActivity extends RecordSupportActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         application.addRecordChangeListener(recordsChanged);
     }
 

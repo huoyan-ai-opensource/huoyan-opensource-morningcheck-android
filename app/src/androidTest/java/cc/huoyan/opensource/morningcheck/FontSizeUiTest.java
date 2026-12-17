@@ -16,7 +16,6 @@ import android.graphics.Rect;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -29,7 +28,6 @@ import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -51,7 +49,6 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -65,7 +62,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import cc.huoyan.opensource.morningcheck.domain.HealthDateSelection;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
 import okhttp3.Response;
 import okhttp3.WebSocket;
@@ -81,6 +77,7 @@ import okhttp3.mockwebserver.RecordedRequest;
 @RunWith(AndroidJUnit4.class)
 public final class FontSizeUiTest {
     private static final String TAG = "FontSizeUiTest";
+    private static final float[] SYSTEM_FONT_SCALES = {.85f, 1f, 1.15f, 1.3f};
     private static final int[][] WINDOWS = {{360, 640}, {640, 360}, {800, 1280}, {1280, 800}, {360, 480}, {640, 320}};
     private static final String LONG_NAME = "欧阳长名字员工测试";
     private static final String LONG_DEPARTMENT = "中央厨房食品安全质量检查部门";
@@ -151,7 +148,7 @@ public final class FontSizeUiTest {
         assertTrue(device.edit().putString(MorningSdkSettings.TRANSPORT_KEY, "ws")
                 .putString(MorningSdkSettings.ENDPOINT_KEY, endpoint.url("/sdk").toString().replaceFirst("http", "ws"))
                 .putString("cloud_url", endpoint.url("/cloud").toString()).putString("cloud_token", "")
-                .putBoolean("voice", false).putInt(AppFontSettings.KEY, AppFontSettings.DEFAULT_INDEX).commit());
+                .putBoolean("voice", false).commit());
     }
 
     @After
@@ -170,7 +167,7 @@ public final class FontSizeUiTest {
             try {
                 if (device != null && originalDevice != null) restore(device, originalDevice);
                 if (binding != null && originalBinding != null) {
-                    assertEquals("字号调整不能改变门店归属", originalBinding, binding.getAll());
+                    assertEquals("页面重建不能改变门店归属", originalBinding, binding.getAll());
                     restore(binding, originalBinding);
                 }
             } finally {
@@ -179,301 +176,61 @@ public final class FontSizeUiTest {
             }
         }
         assertNull("隔离 SDK 夹具不能发生异常", serverFailure.get());
-        assertEquals("字号调整不能访问业务云", 0, businessRequests.get());
-        assertEquals("字号调整不能执行 SDK 管理写入", 0, unexpectedWrites.get());
+        assertEquals("页面重建不能访问业务云", 0, businessRequests.get());
+        assertEquals("页面重建不能执行 SDK 管理写入", 0, unexpectedWrites.get());
     }
 
     @Test
-    public void fontDraftApplyReturnAndRecreationKeepOneSharedSdkInitialization() throws Exception {
+    public void systemFontIsPreservedAcrossSettingsAndHomeRecreation() throws Exception {
+        assertTrue(device.edit().putInt("app_font_size", 0).putInt("app_font_size_v2", 3).commit());
+        float systemScale = app.getResources().getConfiguration().fontScale;
         launchHome();
-        HomeActivity originalHome = onMain(() -> current(HomeActivity.class));
-        float standardHomeText = onMain(() -> ((TextView) originalHome.findViewById(R.id.home_start)).getTextSize());
         onMain(() -> {
-            originalHome.navigate("settings", 7);
+            HomeActivity home = current(HomeActivity.class);
+            assertEquals(systemScale, home.getResources().getConfiguration().fontScale, .001f);
+            home.navigate("settings", 7);
             return null;
         });
         await(() -> onMain(() -> current(SystemSettingsActivity.class) != null
-                && current(SystemSettingsActivity.class).loaded), "系统设置应进入前台并读取完成");
-        SystemSettingsActivity first = onMain(() -> current(SystemSettingsActivity.class));
+                && current(SystemSettingsActivity.class).loaded
+                && current(SystemSettingsActivity.class).formView != null
+                && current(SystemSettingsActivity.class).formView.isLaidOut()
+                && !current(SystemSettingsActivity.class).formView.isLayoutRequested()), "系统设置应进入前台并完成布局");
         onMain(() -> {
-            assertFontEntryOnly(first.getWindow().getDecorView());
-            required(first, "settings_font_current").performClick();
-            return null;
-        });
-        awaitStableFontPreview(first, "标准档初次布局");
-        float standardPreview = onMain(() -> fontPreview(first).getTextSize());
-        onMain(() -> {
-            assertTrue("首次打开应显示已保存的标准档",
-                    ((TextView) required(fontDialogRoot(first), "settings_font_current")).getText().toString()
-                            .contains(first.getResources().getStringArray(R.array.app_font_size_descriptions)[1]));
-            Log.i(TAG, "标准预览取样：" + fontPreviewState(first));
-            measurementCase = "real-settings-preview-font100";
-            checkText(fontPreview(first));
-            return null;
-        });
-        for (int index : new int[]{0, 2, 3}) {
-            final int choice = index;
-            scrollToFont(first, choice);
-            onMain(() -> {
-                Log.i(TAG, "点击字号前，目标=" + choice + "：" + fontPreviewState(first));
-                chooseFont(first, choice);
-                assertTrue("选择字号不能关闭预览弹窗", first.formDialog.isShowing());
-                assertTrue("选择字号应更新当前档位",
-                        ((TextView) required(fontDialogRoot(first), "settings_font_current")).getText().toString()
-                                .contains(first.getResources().getStringArray(R.array.app_font_size_descriptions)[choice]));
-                assertEquals("预览不能提前保存字号", 1, AppFontSettings.readIndex(app));
-                Log.i(TAG, "点击字号后，目标=" + choice + "：" + fontPreviewState(first));
-                return null;
-            });
-            awaitStableFontPreview(first, "选档 " + choice + " 后布局");
-            onMain(() -> {
-                measurementCase = "real-settings-preview-font" + Math.round(AppFontSettings.scaleFor(choice) * 100);
-                checkText(fontPreview(first));
-                return null;
-            });
-        }
-        onMain(() -> {
-            Log.i(TAG, "超大预览验收，标准=" + standardPreview + "：" + fontPreviewState(first));
-            assertTrue("大号预览必须真的增大文字；标准=" + standardPreview + "，" + fontPreviewState(first),
-                    fontPreview(first).getTextSize() > standardPreview);
-            required(fontDialogRoot(first), "settings_font_cancel").performClick();
-            assertEquals("取消预览不能保存草稿", 1, AppFontSettings.readIndex(app));
-            required(first, "settings_font_current").performClick();
-            return null;
-        });
-        awaitStableFontPreview(first, "取消后重新打开");
-        scrollToFont(first, 3);
-        onMain(() -> {
-            assertEquals("取消后重新打开应恢复保存档位", standardPreview,
-                    fontPreview(first).getTextSize(), .01f);
-            chooseFont(first, 3);
-            first.onConfigurationChanged(new Configuration(first.getResources().getConfiguration()));
-            assertTrue("页面重排应关闭未应用的预览", first.formDialog == null || !first.formDialog.isShowing());
-            assertEquals("页面重排不能应用未保存草稿", 1, AppFontSettings.readIndex(app));
-            first.recreate();
-            return null;
-        });
-        await(() -> onMain(() -> current(SystemSettingsActivity.class) != null
-                && current(SystemSettingsActivity.class) != first && current(SystemSettingsActivity.class).loaded), "草稿重建应完成");
-        SystemSettingsActivity draftRestored = onMain(() -> current(SystemSettingsActivity.class));
-        onMain(() -> {
-            required(draftRestored, "settings_font_current").performClick();
-            return null;
-        });
-        awaitStableFontPreview(draftRestored, "重建后重新打开");
-        onMain(() -> {
-            assertEquals("重建后应使用保存的标准档", standardPreview,
-                    fontPreview(draftRestored).getTextSize(), .01f);
-            required(fontDialogRoot(draftRestored), "settings_font_apply").performClick();
-            return null;
-        });
-        instrumentation.waitForIdleSync();
-        onMain(() -> {
-            assertSame("应用相同字号无需重建页面", draftRestored, current(SystemSettingsActivity.class));
-            assertTrue("应用后应关闭弹窗", draftRestored.formDialog == null || !draftRestored.formDialog.isShowing());
-            required(draftRestored, "settings_font_current").performClick();
-            return null;
-        });
-        awaitStableFontPreview(draftRestored, "再次打开并保存特大档");
-        scrollToFont(draftRestored, 3);
-        onMain(() -> {
-            chooseFont(draftRestored, 3);
-            required(fontDialogRoot(draftRestored), "settings_font_apply").performClick();
-            return null;
-        });
-        await(() -> onMain(() -> current(SystemSettingsActivity.class) != null
-                && current(SystemSettingsActivity.class) != draftRestored
-                && current(SystemSettingsActivity.class).uiReady()
-                && !current(SystemSettingsActivity.class).getWindow().getDecorView().isLayoutRequested()
-                && Math.abs(current(SystemSettingsActivity.class).getResources().getConfiguration().fontScale
-                - AppFontSettings.scaleFor(3)) < .001f), "应用后当前页面应使用特大字号配置");
-        assertEquals("应用字号应持久保存", 3, AppFontSettings.readIndex(app));
-        SystemSettingsActivity appliedSettings = onMain(() -> current(SystemSettingsActivity.class));
-        onMain(() -> {
-            measurementCase = "real-system-settings-font130";
-            View root = appliedSettings.getWindow().getDecorView();
-            assertFontEntryOnly(root);
+            SystemSettingsActivity settings = current(SystemSettingsActivity.class);
+            assertEquals(systemScale, settings.getResources().getConfiguration().fontScale, .001f);
+            measurementCase = "real-system-settings";
+            View root = settings.getWindow().getDecorView();
+            assertSystemEntries(root);
             checkTree(root, root, false);
             captureXml(root);
             return null;
         });
-        captureScreen("real-system-settings-font130-screen");
+        captureScreen("real-system-settings-screen");
         onMain(() -> {
             current(SystemSettingsActivity.class).findViewById(R.id.header_home).performClick();
             return null;
         });
-        await(() -> onMain(() -> current(HomeActivity.class) != null
-                && current(HomeActivity.class).loaded
-                && Math.abs(current(HomeActivity.class).getResources().getConfiguration().fontScale
-                - AppFontSettings.scaleFor(3)) < .001f), "返回已有首页应应用新字号");
+        await(() -> onMain(() -> current(HomeActivity.class) != null && current(HomeActivity.class).loaded),
+                "从设置应能返回首页");
+        HomeActivity before = onMain(() -> current(HomeActivity.class));
         onMain(() -> {
-            HomeActivity refreshed = current(HomeActivity.class);
-            assertTrue("返回首页的真实文字应增大", ((TextView) refreshed.findViewById(R.id.home_start)).getTextSize() > standardHomeText);
-            refreshed.recreate();
+            assertEquals(systemScale, before.getResources().getConfiguration().fontScale, .001f);
+            before.recreate();
             return null;
         });
-        await(() -> onMain(() -> current(HomeActivity.class) != null && current(HomeActivity.class).loaded
-                && Math.abs(current(HomeActivity.class).getResources().getConfiguration().fontScale
-                - AppFontSettings.scaleFor(3)) < .001f), "重新创建首页仍应使用保存字号");
-        assertEquals("页面字体重建不能重复初始化共享 SDK", 1, initCount.get());
+        await(() -> onMain(() -> current(HomeActivity.class) != null && current(HomeActivity.class) != before
+                && current(HomeActivity.class).loaded), "首页重建后应恢复");
+        onMain(() -> {
+            assertEquals(systemScale, current(HomeActivity.class).getResources().getConfiguration().fontScale, .001f);
+            return null;
+        });
+        assertEquals("页面重建不能重复初始化共享 SDK", 1, initCount.get());
         assertGeometryPasses();
     }
 
     @Test
-    public void fontDialogKeepsPreviewAndActionsReachableInBothOrientationsAtLargestFont() throws Exception {
-        assertTrue(device.edit().putInt(AppFontSettings.KEY, 3).commit());
-        launchHome();
-        onMain(() -> {
-            current(HomeActivity.class).navigate("settings", 7);
-            return null;
-        });
-        await(() -> onMain(() -> current(SystemSettingsActivity.class) != null
-                && current(SystemSettingsActivity.class).loaded), "系统设置应读取完成");
-        int originalOrientation = onMain(() -> current(SystemSettingsActivity.class).getRequestedOrientation());
-        try {
-            for (int requested : new int[]{ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE}) {
-                int expected = requested == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                        ? Configuration.ORIENTATION_PORTRAIT : Configuration.ORIENTATION_LANDSCAPE;
-                onMain(() -> {
-                    current(SystemSettingsActivity.class).setRequestedOrientation(requested);
-                    return null;
-                });
-                await(() -> onMain(() -> {
-                    SystemSettingsActivity activity = current(SystemSettingsActivity.class);
-                    if (activity == null || !activity.loaded) return false;
-                    View host = activity.getWindow().getDecorView();
-                    return activity.getResources().getConfiguration().orientation == expected
-                            && (expected == Configuration.ORIENTATION_PORTRAIT
-                            ? host.getHeight() > host.getWidth() : host.getWidth() > host.getHeight())
-                            && !host.isLayoutRequested();
-                }), "字号弹窗应在真实横竖屏窗口中验证");
-                SystemSettingsActivity activity = onMain(() -> current(SystemSettingsActivity.class));
-                onMain(() -> {
-                    assertEquals("最大应用字号应保持生效", AppFontSettings.scaleFor(3),
-                            activity.getResources().getConfiguration().fontScale, .001f);
-                    required(activity, "settings_font_current").performClick();
-                    return null;
-                });
-                awaitStableFontPreview(activity, "横竖屏字号弹窗打开");
-                for (int index = 0; index < 4; index++) {
-                    int choice = index;
-                    scrollToFont(activity, choice);
-                    onMain(() -> {
-                        chooseFont(activity, choice);
-                        return null;
-                    });
-                    awaitStableFontPreview(activity, "真实方向下预览档位 " + choice);
-                    onMain(() -> {
-                        measurementCase = "real-font-dialog-" + expected + "-preview" + choice;
-                        View root = fontDialogRoot(activity);
-                        checkTree(root, root, false);
-                        for (String name : new String[]{"settings_font_preview", "settings_font_cancel", "settings_font_apply"}) {
-                            View action = required(root, name);
-                            Rect visible = new Rect();
-                            assertTrue("字号预览与操作应始终可见：" + name, action.getGlobalVisibleRect(visible));
-                            assertEquals("字号预览与操作不可被纵向裁切：" + name, action.getHeight(), visible.height());
-                        }
-                        captureXml(root);
-                        return null;
-                    });
-                }
-                onMain(() -> {
-                    required(fontDialogRoot(activity), "settings_font_cancel").performClick();
-                    assertEquals("横竖屏试字号不能写入草稿", 3, AppFontSettings.readIndex(app));
-                    return null;
-                });
-            }
-        } finally {
-            onMain(() -> {
-                SystemSettingsActivity activity = current(SystemSettingsActivity.class);
-                if (activity != null) activity.setRequestedOrientation(originalOrientation);
-                return null;
-            });
-        }
-        assertEquals("字号弹窗不能重复初始化共享 SDK", 1, initCount.get());
-        assertGeometryPasses();
-    }
-
-    @Test
-    public void standardFontMatchesReceiptBaselineAndPreservesLegacyChoiceSemantics() throws Exception {
-        Map<String, Object> initial = new HashMap<>(device.getAll());
-        try {
-            assertTrue(device.edit().remove(AppFontSettings.KEY).remove("app_font_size").commit());
-            assertEquals("首次使用应默认标准字号", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
-            assertEquals("标准100%应与收菜App的1.0基线一致", 1f, AppFontSettings.scaleFor(1), .0001f);
-            assertEquals("小号应为标准的85%", .85f, AppFontSettings.scaleFor(0), .0001f);
-            assertEquals("大号应为标准的115%", 1.15f, AppFontSettings.scaleFor(2), .0001f);
-            assertEquals("特大应为标准的130%", 1.3f, AppFontSettings.scaleFor(3), .0001f);
-            for (int legacy = 0; legacy < 4; legacy++) {
-                assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", legacy).commit());
-                assertEquals("旧设备应保留小号、标准、大号和特大的档位语义：" + legacy, legacy, AppFontSettings.readIndex(app));
-                assertFalse("读取兼容字号不应写盘", device.contains(AppFontSettings.KEY));
-            }
-            assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", 2).commit());
-            assertEquals("原大号设备升级后仍为大号", 2, AppFontSettings.readIndex(app));
-            assertEquals("原大号设备升级保留115%实际字号", 1.15f,
-                    AppFontSettings.wrap(app).getResources().getConfiguration().fontScale, .0001f);
-            assertFalse("再次应用相同实际字号无需重建", AppFontSettings.save(app, 2));
-            assertFalse("未改变字号无需写入新版偏好", device.contains(AppFontSettings.KEY));
-            for (int current = 0; current < 4; current++) {
-                assertTrue(device.edit().putInt(AppFontSettings.KEY, current).putInt("app_font_size", (current + 1) % 4).commit());
-                assertEquals("新版已保存的四档选择不能因残留旧值改变", current, AppFontSettings.readIndex(app));
-            }
-            assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", 2).commit());
-            assertTrue("主动切换字号应保存新版偏好", AppFontSettings.save(app, 3));
-            assertEquals(3, device.getInt(AppFontSettings.KEY, -1));
-            assertTrue(device.edit().putInt("app_font_size", 0).commit());
-            assertEquals("新版偏好应优先于残留旧值", 3, AppFontSettings.readIndex(app));
-            for (int invalid : new int[]{-1, 4, Integer.MAX_VALUE}) {
-                assertTrue(device.edit().remove(AppFontSettings.KEY).putInt("app_font_size", invalid).commit());
-                assertEquals("坏的旧值应回到标准", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
-            }
-            assertTrue(device.edit().remove(AppFontSettings.KEY).putString("app_font_size", "旧类型错误").commit());
-            assertEquals("旧偏好类型错误应回到标准", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
-            assertTrue(device.edit().putInt("app_font_size", 0).putString(AppFontSettings.KEY, "新类型错误").commit());
-            assertEquals("新版坏值应回到标准，不能重用旧值", AppFontSettings.DEFAULT_INDEX, AppFontSettings.readIndex(app));
-        } finally {
-            restore(device, initial);
-        }
-    }
-
-    @Test
-    public void savedFontContextKeepsScreenQualifiersAndRejectsCorruptStoredValue() throws Exception {
-        onMain(() -> {
-            for (int[] size : WINDOWS)
-                for (int index = 0; index < 4; index++) {
-                    device.edit().putInt(AppFontSettings.KEY, index).commit();
-                    Context base = configurationContext(size[0], size[1], 1f);
-                    Context wrapped = AppFontSettings.wrap(base);
-                    Configuration before = base.getResources().getConfiguration(), after = wrapped.getResources().getConfiguration();
-                    assertEquals(AppFontSettings.scaleFor(index), after.fontScale, .001f);
-                    assertEquals("字体不能改变屏幕宽度限定符", before.screenWidthDp, after.screenWidthDp);
-                    assertEquals("字体不能改变屏幕高度限定符", before.screenHeightDp, after.screenHeightDp);
-                    assertEquals("字体不能改变最小宽度限定符", before.smallestScreenWidthDp, after.smallestScreenWidthDp);
-                    assertEquals("字体不能改变横竖屏限定符", before.orientation, after.orientation);
-                    assertEquals("字体不能改变系统密度", before.densityDpi, after.densityDpi);
-                    assertEquals("字体不能改写原Context资源", 1f, before.fontScale, .001f);
-                    assertEquals("字体不能改变实际显示密度", base.getResources().getDisplayMetrics().density,
-                            wrapped.getResources().getDisplayMetrics().density, .001f);
-                }
-            for (int invalid : new int[]{-1, 4, Integer.MAX_VALUE}) {
-                device.edit().putInt(AppFontSettings.KEY, invalid).commit();
-                assertEquals(1, AppFontSettings.readIndex(app));
-                assertEquals(AppFontSettings.scaleFor(AppFontSettings.DEFAULT_INDEX),
-                        AppFontSettings.wrap(app).getResources().getConfiguration().fontScale, .001f);
-            }
-            device.edit().putString(AppFontSettings.KEY, "历史错误类型").commit();
-            assertEquals("错误类型偏好应回到标准档", 1, AppFontSettings.readIndex(app));
-            device.edit().putInt(AppFontSettings.KEY, 1).commit();
-            assertFalse("相同档位不应触发多余重建", AppFontSettings.save(app, 1));
-            return null;
-        });
-    }
-
-
-    @Test
-    public void realOrientationChangesUpdateScreenQualifiersWhileKeepingSavedFontSize() throws Exception {
-        assertTrue(device.edit().putInt(AppFontSettings.KEY, 3).commit());
+    public void realOrientationChangesUpdateScreenQualifiersWithSystemFontSize() throws Exception {
         launchHome();
         int originalOrientation = onMain(() -> current(HomeActivity.class).getRequestedOrientation());
         try {
@@ -513,14 +270,14 @@ public final class FontSizeUiTest {
                 onMain(() -> {
                     HomeActivity home = current(HomeActivity.class);
                     Configuration configuration = home.getResources().getConfiguration();
-                    assertEquals("真正旋转后应保留应用字号", AppFontSettings.scaleFor(3), configuration.fontScale, .001f);
+                    assertEquals("旋转后应跟随系统字号", app.getResources().getConfiguration().fontScale,
+                            configuration.fontScale, .001f);
                     assertEquals("方向对应的宽高限定符不能锁在初始窗口", expected == Configuration.ORIENTATION_LANDSCAPE,
                             configuration.screenWidthDp > configuration.screenHeightDp);
                     assertEquals("宽屏资源应随实际窗口切换", expected == Configuration.ORIENTATION_LANDSCAPE
                             || configuration.screenWidthDp >= 640, home.getResources().getBoolean(R.bool.mc_wide));
                     assertEquals("紧凑资源应随真实高度切换", configuration.screenHeightDp < 520,
                             home.getResources().getBoolean(R.bool.mc_compact));
-                    assertEquals("真正旋转后保存档位不能丢失", 3, AppFontSettings.readIndex(home));
                     return null;
                 });
             }
@@ -551,8 +308,8 @@ public final class FontSizeUiTest {
                 R.layout.item_face_employee, R.layout.item_record_design_field, R.layout.item_license_design};
         onMain(() -> {
             for (int[] size : WINDOWS)
-                for (int index = 0; index < 4; index++) {
-                    Context context = configurationContext(size[0], size[1], AppFontSettings.scaleFor(index));
+                for (int index = 0; index < SYSTEM_FONT_SCALES.length; index++) {
+                    Context context = configurationContext(size[0], size[1], SYSTEM_FONT_SCALES[index]);
                     for (int resource : pages) {
                         if (resource == R.layout.activity_lighting_settings) {
                             for (boolean serial : new boolean[]{true, false}) {
@@ -643,8 +400,8 @@ public final class FontSizeUiTest {
                 R.layout.activity_check_design_active, R.layout.activity_result_design, R.layout.activity_face_design};
         onMain(() -> {
             for (int[] size : WINDOWS)
-                for (int index = 0; index < 4; index++) {
-                    Context context = configurationContext(size[0], size[1], AppFontSettings.scaleFor(index));
+                for (int index = 0; index < SYSTEM_FONT_SCALES.length; index++) {
+                    Context context = configurationContext(size[0], size[1], SYSTEM_FONT_SCALES[index]);
                     for (int resource : pages) {
                         measurementCase = caseLabel(context, resource, index, size);
                         try {
@@ -686,8 +443,8 @@ public final class FontSizeUiTest {
         if (systemOnly) windows.add(new int[]{1920, 1080});
         onMain(() -> {
             for (int[] size : windows)
-                for (int index = 0; index < 4; index++) {
-                    Context context = configurationContext(size[0], size[1], AppFontSettings.scaleFor(index));
+                for (int index = 0; index < SYSTEM_FONT_SCALES.length; index++) {
+                    Context context = configurationContext(size[0], size[1], SYSTEM_FONT_SCALES[index]);
                     boolean useCompact = context.getResources().getBoolean(R.bool.mc_compact);
                     for (int resource : useCompact ? compact : regular) {
                         measurementCase = caseLabel(context, resource, index, size);
@@ -713,12 +470,6 @@ public final class FontSizeUiTest {
                                 ((TextView) required(root, "settings_temperature_value")).setText(R.string.settings_temperature_no_value);
                                 ((TextView) required(root, "settings_temperature_updated")).setText(R.string.settings_temperature_no_update);
                             }
-                            TextView fontLabel = root.findViewById(R.id.settings_font_label);
-                            TextView fontValue = root.findViewById(R.id.settings_font_value);
-                            if (fontLabel != null) fontLabel.setText(context.getResources()
-                                    .getStringArray(R.array.app_font_size_labels)[index]);
-                            if (fontValue != null)
-                                fontValue.setText(new String[]{"85%", "100%", "115%", "130%"}[index]);
                             measure(root, size[0], size[1]);
                             checkTree(root, root, false);
                             if (resource == R.layout.view_sdk_design) {
@@ -728,7 +479,7 @@ public final class FontSizeUiTest {
                                 checkTree(root, root, false);
                             }
                             if (resource == R.layout.view_system_design) {
-                                assertFontEntryOnly(root);
+                                assertSystemEntries(root);
                                 View capabilities = required(root, "settings_capabilities");
                                 assertEquals("系统设置暂时隐藏 SDK 能力入口", View.GONE, capabilities.getVisibility());
                                 assertFalse("隐藏的 SDK 能力入口不应显示", capabilities.isShown());
@@ -945,7 +696,6 @@ public final class FontSizeUiTest {
                 {"settings_version", "当前版本：0.1.0"}, {"settings_temperature_value", "36.65"},
                 {"settings_shop_name", "中央厨房食品安全质量检查场所"}, {"place_name", "中央厨房食品安全质量检查场所"},
                 {"place_phone", "+86 138 0013 8000"}, {"place_address", "测试市食品安全示范区中央厨房园区食品安全路 100 号一楼晨检场所"},
-                {"settings_font_label", "特大"}, {"settings_font_value", "130%"},
                 {"settings_system_sdk_version", "0.1.1"}, {"settings_system_sdk_details", "查看详情"},
                 {"settings_temperature_reading", "持续读取中"}, {"settings_temperature_updated", "更新时间  08:15:32"}};
         for (String[] value : values) {
@@ -1245,18 +995,7 @@ public final class FontSizeUiTest {
 
     private String caseLabel(Context context, int resource, int index, int[] size) {
         return context.getResources().getResourceEntryName(resource) + "-" + size[0] + "x" + size[1]
-                + "-font" + Math.round(AppFontSettings.scaleFor(index) * 100);
-    }
-
-    private void assertReadablePopupRole(TextView view, boolean title) {
-        assertNotNull("弹窗应保留关键文字", view);
-        // Android 14 起大字号使用非线性缩放，必须用对应的逆转换还原 sp。
-        float sizeSp = android.os.Build.VERSION.SDK_INT >= 34
-                ? TypedValue.deriveDimension(TypedValue.COMPLEX_UNIT_SP, view.getTextSize(),
-                view.getResources().getDisplayMetrics())
-                : view.getTextSize() / view.getResources().getDisplayMetrics().scaledDensity;
-        assertTrue("弹窗的局部主题应保持可读字号，实际 " + sizeSp + "sp",
-                sizeSp >= (title ? 17f : 15f) && sizeSp <= (title ? 20f : 18f));
+                + "-font" + Math.round(SYSTEM_FONT_SCALES[index] * 100);
     }
 
     private void captureXml(View root) throws Exception {
@@ -1286,102 +1025,11 @@ public final class FontSizeUiTest {
     }
 
 
-    private void awaitStableFontPreview(SystemSettingsActivity activity, String phase) {
-        instrumentation.waitForIdleSync();
-        AtomicReference<String> previous = new AtomicReference<>();
-        AtomicInteger stable = new AtomicInteger();
-        await(() -> onMain(() -> {
-            if (activity.formDialog == null || !activity.formDialog.isShowing()) return false;
-            TextView preview = fontPreview(activity);
-            String state = fontPreviewState(activity);
-            if (!state.equals(previous.get())) {
-                Log.i(TAG, "预览等待 " + phase + "：" + state);
-                previous.set(state);
-                stable.set(0);
-            } else stable.incrementAndGet();
-            return current(SystemSettingsActivity.class) == activity && activity.uiReady()
-                    && preview.isAttachedToWindow() && preview.isShown()
-                    && preview.getWidth() > 0 && preview.getHeight() > 0
-                    && preview.getLayout() != null && !preview.isLayoutRequested()
-                    && !fontDialogRoot(activity).isLayoutRequested() && stable.get() >= 3;
-        }), "字号预览应完成真实布局：" + phase);
-    }
-
-    /**
-     * 诊断只读取实际页面和独立资源配置，不修改预览文字或产品状态。
-     */
-    private String fontPreviewState(SystemSettingsActivity activity) {
-        TextView preview = fontPreview(activity);
-        Configuration applied = activity.getResources().getConfiguration();
-        int saved = AppFontSettings.readIndex(activity);
-        String draft = ((TextView) required(fontDialogRoot(activity), "settings_font_current")).getText().toString();
-        return "保存=" + saved + "，草稿=" + draft
-                + "，应用fontScale=" + applied.fontScale
-                + "，textSize=" + preview.getTextSize()
-                + "，标准预览px=" + SystemSettingsActivity.previewTextSize(activity, 1)
-                + "，尺寸=" + applied.screenWidthDp + "x" + applied.screenHeightDp
-                + "，sw=" + applied.smallestScreenWidthDp + "，density=" + applied.densityDpi
-                + "，activity=" + System.identityHashCode(activity)
-                + "，form=" + System.identityHashCode(activity.formView)
-                + "，preview=" + System.identityHashCode(preview)
-                + "，attached=" + preview.isAttachedToWindow() + "，shown=" + preview.isShown()
-                + "，bounds=" + preview.getWidth() + "x" + preview.getHeight()
-                + "，layoutRequested=" + preview.isLayoutRequested()
-                + "，lifecycle=" + activity.getLifecycle().getCurrentState()
-                + "，foreground=" + activity.foreground
-                + "，loaded=" + activity.loaded + "，ready=" + activity.uiReady();
-    }
-
-    private static View fontDialogRoot(SystemSettingsActivity activity) {
-        assertNotNull("字号入口应打开弹窗", activity.formDialog);
-        assertTrue("字号弹窗应保持显示", activity.formDialog.isShowing());
-        assertNotNull("字号弹窗应有窗口", activity.formDialog.getWindow());
-        return activity.formDialog.getWindow().getDecorView();
-    }
-
-    private static TextView fontPreview(SystemSettingsActivity activity) {
-        return (TextView) required(fontDialogRoot(activity), "settings_font_preview");
-    }
-
-    private void scrollToFont(SystemSettingsActivity activity, int index) throws Exception {
-        onMain(() -> {
-            ((ListView) required(fontDialogRoot(activity), "settings_font_options")).setSelection(index);
-            return null;
-        });
-        await(() -> onMain(() -> {
-            ListView options = (ListView) required(fontDialogRoot(activity), "settings_font_options");
-            View row = options.getChildAt(index - options.getFirstVisiblePosition());
-            return row != null && row.isShown() && !options.isLayoutRequested();
-        }), "四档字号应能通过列表滚动选择");
-    }
-
-    private static void chooseFont(SystemSettingsActivity activity, int index) {
-        ListView options = (ListView) required(fontDialogRoot(activity), "settings_font_options");
-        assertEquals("字号弹窗应提供四档", 4, options.getCount());
-        int position = index - options.getFirstVisiblePosition();
-        View row = options.getChildAt(position);
-        assertNotNull("字号选项应可见：" + index, row);
-        Rect visible = new Rect();
-        assertTrue("字号选项应能滚入视口：" + index, row.getGlobalVisibleRect(visible));
-        assertEquals("字号列表至少应完整容纳被选择的一项：" + index, row.getHeight(), visible.height());
-        assertTrue("字号选项必须执行真实点击", options.performItemClick(row, index,
-                options.getAdapter().getItemId(index)));
-    }
-
-    private static void assertFontEntryOnly(View root) {
-        View entry = required(root, "settings_font_current");
-        assertEquals("系统设置应保留字号入口", View.VISIBLE, entry.getVisibility());
-        for (String name : new String[]{"settings_font_preview", "settings_font_apply", "settings_font_small",
-                "settings_font_default", "settings_font_large", "settings_font_largest"})
-            assertNull("系统设置页不再内嵌字号预览与操作：" + name, optional(root, name));
+    private static void assertSystemEntries(View root) {
+        assertNull("系统设置不再提供应用字号入口", optional(root, "settings_font_current"));
         View cloud = required(root, "settings_business_cloud");
         assertFalse("系统设置暂时隐藏业务云服务地址入口", cloud.isShown());
         assertEquals("业务云连接区域隐藏后不能占位", View.GONE, ((View) cloud.getParent()).getVisibility());
-        View fontChevron = required(root, "settings_font_chevron");
-        assertActionRightAligned(entry, fontChevron);
-        Rect fontValue = descendantBounds(entry, required(root, "settings_font_value"));
-        Rect fontArrow = descendantBounds(entry, fontChevron);
-        assertTrue("字号当前值应位于右侧箭头之前", fontValue.right <= fontArrow.left);
         View sdk = required(root, "settings_system_sdk");
         View sdkChevron = required(root, "settings_sdk_chevron");
         assertActionRightAligned(sdk, sdkChevron);
@@ -1395,7 +1043,7 @@ public final class FontSizeUiTest {
 
     private static void assertSystemEntryOrder(View root) {
         String[] names = {"settings_client_version_row", "settings_system_sdk", "settings_place_entry",
-                "settings_voice_row", "settings_font_current", "settings_auto_check_row",
+                "settings_voice_row", "settings_auto_check_row",
                 "settings_security_password", "settings_sdk_permissions", "settings_get_sdk", "settings_get_client"};
         Rect previous = null;
         Rect first = null;
@@ -1465,12 +1113,8 @@ public final class FontSizeUiTest {
 
     private static View required(View root, String name) {
         View view = optional(root, name);
-        assertNotNull("缺少字号控件：" + name, view);
+        assertNotNull("缺少控件：" + name, view);
         return view;
-    }
-
-    private static View required(Activity activity, String name) {
-        return required(activity.getWindow().getDecorView(), name);
     }
 
     private <T extends Activity> T current(Class<T> type) {

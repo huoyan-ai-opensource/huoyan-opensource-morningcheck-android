@@ -178,8 +178,6 @@ public final class SecurityCheckUiTest {
             }
         });
         endpoint.start(java.net.InetAddress.getByName("127.0.0.2"), 0);
-        int fontIndex = Integer.parseInt(InstrumentationRegistry.getArguments().getString("security_test_font_index", "1"));
-        assertTrue("测试字体档位必须有效", fontIndex >= 0 && fontIndex <= 3);
         // 原配置已完整快照；清空后才能验收未改过密码设备的默认口令。
         assertTrue(preferences.edit().clear()
                 .putString(MorningSdkSettings.TRANSPORT_KEY, "ws")
@@ -189,7 +187,7 @@ public final class SecurityCheckUiTest {
                 .putString("hand_camera", "usb:SECURITY-TEST-NO-CAMERA")
                 .putString("light_serial_path", "/dev/codex_security_test")
                 .putString("serial_path", "/dev/codex_security_test")
-                .putBoolean("voice", false).putInt(AppFontSettings.KEY, fontIndex).commit());
+                .putBoolean("voice", false).commit());
     }
 
     @After

@@ -125,7 +125,6 @@ public abstract class BaseDeviceSettingsActivity extends BaseMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         int expectedView = viewGeneration;
         main.post(() -> {
             if (expectedView == viewGeneration && uiReady()) {

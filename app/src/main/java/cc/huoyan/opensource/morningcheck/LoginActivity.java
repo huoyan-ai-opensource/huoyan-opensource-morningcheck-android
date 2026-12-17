@@ -16,6 +16,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
@@ -35,7 +36,7 @@ import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
 /**
  * 扫码即提交门店登录；请求及保存归进程协调器所有，不随页面销毁重复发起。
  */
-public final class LoginActivity extends AppFontActivity implements ShopLoginCoordinator.Listener {
+public final class LoginActivity extends AppCompatActivity implements ShopLoginCoordinator.Listener {
     public static final String EXTRA_RETURN_TO_CALLER = "return_to_caller";
 
     @Override
@@ -129,17 +130,10 @@ public final class LoginActivity extends AppFontActivity implements ShopLoginCoo
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         foreground = true;
         if (hasCameraPermission() && getString(R.string.login_permission_denied).equals(cameraFailure))
             cameraFailure = "";
         coordinator.attach(this);
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        ensureAppFontCurrent();
     }
 
     @Override

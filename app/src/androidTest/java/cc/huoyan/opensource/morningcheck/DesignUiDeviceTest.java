@@ -227,7 +227,6 @@ public final class DesignUiDeviceTest {
 
     @Test
     public void departmentDeleteStillRequiresConfirmationAndCanBeCancelled() throws Exception {
-        assertTrue(preferences.edit().putInt(AppFontSettings.KEY, 3).commit());
         DepartmentsActivity departments = launch(DepartmentsActivity.class);
         await(() -> {
             RecyclerView list = departments.findViewById(R.id.department_list);
@@ -1134,7 +1133,7 @@ public final class DesignUiDeviceTest {
     public void readmeScreensFollowSystemLanguage() throws Exception {
         boolean english = "en".equals(app.getResources().getConfiguration().locale.getLanguage());
         AtomicReference<Throwable> serverFailure = prepareCheckReadySdk();
-        assertTrue(preferences.edit().putInt(AppFontSettings.KEY, AppFontSettings.DEFAULT_INDEX)
+        assertTrue(preferences.edit()
                 .putBoolean(SecuritySettings.AUTO_CHECK_KEY, false).putBoolean("voice", false)
                 .putBoolean("temperature", false)
                 .putString("shop_name", english ? "Sample Workplace" : "示例餐饮公司").commit());
@@ -1190,7 +1189,7 @@ public final class DesignUiDeviceTest {
     @Test
     public void checkAnimationPlaysInCardAndReleasesImagesOnRedraw() throws Exception {
         AtomicReference<Throwable> serverFailure = prepareCheckReadySdk();
-        assertTrue(preferences.edit().putInt(AppFontSettings.KEY, 3).putBoolean("temperature", true)
+        assertTrue(preferences.edit().putBoolean("temperature", true)
                 .putString("shop_name", "安和食堂 · 后厨").commit());
         CheckActivity check = launch(CheckActivity.class);
         awaitCheckCaptureReady(check);
@@ -1503,33 +1502,19 @@ public final class DesignUiDeviceTest {
     }
 
     @Test
-    public void newNavigationAndSelectionsFitLargestFont() throws Exception {
-        preferences.edit().putInt(AppFontSettings.KEY, 3).commit();
+    public void newNavigationAndSelectionsFitSystemFont() throws Exception {
         HomeActivity home = launch(HomeActivity.class);
         main(() -> {
             visible(home, home.findViewById(R.id.home_lighting));
             assertEquals(0, home.getResources().getIdentifier("home_shop_settings", "id", home.getPackageName()));
             return null;
         });
-        screenshot("revision-home-130");
+        screenshot("revision-home-system");
         SystemSettingsActivity system = launch(SystemSettingsActivity.class);
         main(() -> {
             visible(system, system.findViewById(R.id.settings_shop_name));
             assertEquals(0, system.getResources().getIdentifier("settings_cloud_service", "id", system.getPackageName()));
-            system.findViewById(R.id.settings_font_current).performClick();
-            return null;
-        });
-        await(() -> system.formDialog != null && system.formDialog.isShowing());
-        screenshot("revision-font-choice-130");
-        main(() -> {
-            AlertDialog dialog = system.formDialog;
-            visible(system, dialog.findViewById(R.id.settings_font_preview));
-            visible(system, dialog.findViewById(R.id.settings_font_apply));
-            visible(system, dialog.findViewById(R.id.settings_font_cancel));
-            ListView options = dialog.findViewById(R.id.settings_font_options);
-            assertEquals(4, options.getCount());
-            dialog.findViewById(R.id.settings_font_cancel).performClick();
-            assertEquals(3, AppFontSettings.readIndex(system));
+            assertEquals(0, system.getResources().getIdentifier("settings_font_current", "id", system.getPackageName()));
             return null;
         });
         TemperatureSettingsActivity temperature = launch(TemperatureSettingsActivity.class);
@@ -1539,7 +1524,7 @@ public final class DesignUiDeviceTest {
             temperature.findViewById(R.id.settings_baud).performClick();
             return null;
         });
-        screenshot("revision-baud-choice-130");
+        screenshot("revision-baud-choice-system");
         main(() -> {
             temperature.onBackPressed();
             return null;
@@ -1551,12 +1536,11 @@ public final class DesignUiDeviceTest {
             visible(light, light.findViewById(R.id.lighting_save));
             return null;
         });
-        screenshot("revision-lighting-130");
+        screenshot("revision-lighting-system");
     }
 
     @Test
     public void staffDeleteAndDepartmentChoiceStayOnTheirCurrentPages() throws Exception {
-        preferences.edit().putInt(AppFontSettings.KEY, 3).commit();
         StaffActivity staff = launch(StaffActivity.class);
         await(() -> staff.<RecyclerView>findViewById(R.id.staff_list).getChildCount() > 0);
         main(() -> {
@@ -1565,7 +1549,7 @@ public final class DesignUiDeviceTest {
         });
         await(() -> field(staff, "deleteConfirmation") != null);
         assertSame(staff, main(this::resumed));
-        screenshot("revision-staff-delete-130");
+        screenshot("revision-staff-delete-system");
         main(() -> {
             AlertDialog dialog = (AlertDialog) field(staff, "deleteConfirmation");
             visible(staff, dialog.getButton(AlertDialog.BUTTON_POSITIVE));
@@ -1583,7 +1567,7 @@ public final class DesignUiDeviceTest {
         Object editor = field(edit, "editor");
         await(() -> field(editor, "departmentDialog") != null);
         assertSame(edit, main(this::resumed));
-        screenshot("revision-staff-department-130");
+        screenshot("revision-staff-department-system");
         main(() -> {
             DepartmentFilterDialog selector = (DepartmentFilterDialog) field(editor, "departmentDialog");
             AlertDialog dialog = (AlertDialog) field(selector, "dialog");
@@ -1593,12 +1577,11 @@ public final class DesignUiDeviceTest {
             list.setSelection(list.getCount() - 1);
             return null;
         });
-        screenshot("revision-department-list-end-130");
+        screenshot("revision-department-list-end-system");
     }
 
     @Test
     public void loadingBeforeFirstLayoutHasValidWidthAndClosesWithPage() throws Exception {
-        preferences.edit().putInt(AppFontSettings.KEY, 3).commit();
         AtomicReference<LoadingDialog> loading = new AtomicReference<>();
         AtomicReference<android.app.Dialog> shown = new AtomicReference<>();
         androidx.test.runner.lifecycle.ActivityLifecycleCallback callback = (activity, stage) -> {
@@ -1632,7 +1615,7 @@ public final class DesignUiDeviceTest {
                 assertTrue(textFailures.toString(), textFailures.isEmpty());
                 return null;
             });
-            screenshot("revision-loading-first-layout-130");
+            screenshot("revision-loading-first-layout-system");
             scenario.close();
             scenario = null;
             assertFalse("Page exit must close loading", main(() -> shown.get().isShowing()));
@@ -1646,8 +1629,7 @@ public final class DesignUiDeviceTest {
     }
 
     @Test
-    public void currentPagesKeepTextAndFixedActionsAtLargestFont() throws Exception {
-        preferences.edit().putInt(AppFontSettings.KEY, 3).commit();
+    public void currentPagesKeepTextAndFixedActionsAtSystemFont() throws Exception {
         Class<?>[] pages = {StaffActivity.class, RecordsActivity.class, DepartmentsActivity.class,
                 SystemSettingsActivity.class, LicenseSettingsActivity.class, TemperatureSettingsActivity.class,
                 LightingSettingsActivity.class, CameraSettingsActivity.class, CheckRulesSettingsActivity.class,
@@ -1658,7 +1640,7 @@ public final class DesignUiDeviceTest {
         for (Class<?> type : pages) {
             Activity page = launch((Class<? extends Activity>) type);
             main(() -> {
-                assertEquals(AppFontSettings.scaleFor(3), page.getResources().getConfiguration().fontScale, .01f);
+                assertEquals(app.getResources().getConfiguration().fontScale, page.getResources().getConfiguration().fontScale, .01f);
                 TextView back = page.findViewById(R.id.header_back_label);
                 if (back != null && back.isShown()) {
                     visible(page, back);
@@ -1667,7 +1649,7 @@ public final class DesignUiDeviceTest {
                 assertTextFits(page.getWindow().getDecorView());
                 return null;
             });
-            screenshot("revision-" + type.getSimpleName() + "-130");
+            screenshot("revision-" + type.getSimpleName() + "-system");
             main(() -> {
                 scrollToEnd(page.getWindow().getDecorView());
                 return null;
@@ -1713,7 +1695,7 @@ public final class DesignUiDeviceTest {
                         visible(page, dialog.findViewById(android.R.id.button3));
                         return null;
                     });
-                    screenshot("revision-sdk-install-prompt-130");
+                    screenshot("revision-sdk-install-prompt-system");
                 } finally {
                     main(() -> {
                         install.onDestroy();
@@ -1722,12 +1704,11 @@ public final class DesignUiDeviceTest {
                 }
             }
         }
-        assertTrue("130% text overflow:\n" + android.text.TextUtils.join("\n", textFailures), textFailures.isEmpty());
+        assertTrue("系统字号文字溢出：\n" + android.text.TextUtils.join("\n", textFailures), textFailures.isEmpty());
     }
 
     @Test
     public void choiceWindowIsReadyBeforeFirstFrameAndStableOnReopen() throws Exception {
-        preferences.edit().putInt(AppFontSettings.KEY, 3).commit();
         Activity page = launch(SystemSettingsActivity.class);
         for (int count : new int[]{0, 3, 30}) {
             ArrayList<String> labels = new ArrayList<>();
@@ -1774,7 +1755,7 @@ public final class DesignUiDeviceTest {
                             assertTrue(dialog.findViewById(R.id.department_filter_empty).isShown());
                         return null;
                     });
-                    if (attempt == 1) screenshot("choice-stable-" + count + "-130");
+                    if (attempt == 1) screenshot("choice-stable-" + count + "-system");
                     main(() -> {
                         if (count == 0) {
                             android.view.MotionEvent outside = android.view.MotionEvent.obtain(0, 0,
@@ -1803,127 +1784,125 @@ public final class DesignUiDeviceTest {
     }
 
     @Test
-    public void staffStatusChoicesFitTogetherAndPreserveSelectionAtDefaultAndLargestFont() throws Exception {
-        for (int font : new int[]{AppFontSettings.DEFAULT_INDEX, 3}) {
-            assertTrue(preferences.edit().putInt(AppFontSettings.KEY, font).commit());
-            StaffEditActivity editor = launch(StaffEditActivity.class);
-            await(() -> editor.<EditText>findViewById(R.id.staff_edit_name).isEnabled());
-            float[] referenceTextSizes = main(() -> {
-                assertTrue("字体参照必须使用真实新增员工弹窗", editor.isDialogEditor());
-                assertEquals(AppFontSettings.scaleFor(font),
-                        editor.getResources().getConfiguration().fontScale, .01f);
-                return new float[]{editor.<TextView>findViewById(R.id.staff_edit_dialog_title).getTextSize(),
-                        editor.<EditText>findViewById(R.id.staff_edit_name).getTextSize(),
-                        editor.<TextView>findViewById(R.id.staff_edit_cancel).getTextSize()};
-            });
-            screenshot("staff-editor-reference-font" + Math.round(AppFontSettings.scaleFor(font) * 100));
-            StaffActivity page = launch(StaffActivity.class);
-            await(() -> page.<RecyclerView>findViewById(R.id.staff_list).isEnabled()
-                    && count(page.findViewById(R.id.staff_list)) > 0);
-            ChoiceSpinner spinner = main(() -> page.findViewById(R.id.staff_enabled_filter));
-            java.util.concurrent.atomic.AtomicInteger changes = new java.util.concurrent.atomic.AtomicInteger();
-            main(() -> {
-                assertEquals(AppFontSettings.scaleFor(font),
-                        page.getResources().getConfiguration().fontScale, .01f);
-                android.widget.AdapterView.OnItemSelectedListener original = spinner.getOnItemSelectedListener();
-                assertNotNull(original);
-                // 保留真实筛选监听器，同时计数，防止重选或取消导致重复查询。
-                spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
-                        changes.incrementAndGet();
-                        original.onItemSelected(parent, view, position, id);
-                    }
+    public void staffStatusChoicesFitTogetherAndPreserveSelectionAtSystemFont() throws Exception {
+        float systemScale = app.getResources().getConfiguration().fontScale;
+        StaffEditActivity editor = launch(StaffEditActivity.class);
+        await(() -> editor.<EditText>findViewById(R.id.staff_edit_name).isEnabled());
+        float[] referenceTextSizes = main(() -> {
+            assertTrue("字体参照必须使用真实新增员工弹窗", editor.isDialogEditor());
+            assertEquals(systemScale,
+                    editor.getResources().getConfiguration().fontScale, .01f);
+            return new float[]{editor.<TextView>findViewById(R.id.staff_edit_dialog_title).getTextSize(),
+                    editor.<EditText>findViewById(R.id.staff_edit_name).getTextSize(),
+                    editor.<TextView>findViewById(R.id.staff_edit_cancel).getTextSize()};
+        });
+        screenshot("staff-editor-reference-font" + Math.round(systemScale * 100));
+        StaffActivity page = launch(StaffActivity.class);
+        await(() -> page.<RecyclerView>findViewById(R.id.staff_list).isEnabled()
+                && count(page.findViewById(R.id.staff_list)) > 0);
+        ChoiceSpinner spinner = main(() -> page.findViewById(R.id.staff_enabled_filter));
+        java.util.concurrent.atomic.AtomicInteger changes = new java.util.concurrent.atomic.AtomicInteger();
+        main(() -> {
+            assertEquals(systemScale,
+                    page.getResources().getConfiguration().fontScale, .01f);
+            android.widget.AdapterView.OnItemSelectedListener original = spinner.getOnItemSelectedListener();
+            assertNotNull(original);
+            // 保留真实筛选监听器，同时计数，防止重选或取消导致重复查询。
+            spinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                    changes.incrementAndGet();
+                    original.onItemSelected(parent, view, position, id);
+                }
 
-                    @Override
-                    public void onNothingSelected(android.widget.AdapterView<?> parent) {
-                        original.onNothingSelected(parent);
+                @Override
+                public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                    original.onNothingSelected(parent);
+                }
+            });
+            return null;
+        });
+        instrumentation.waitForIdleSync();
+        changes.set(0);
+        AlertDialog dialog = openStaffStatusDialog(spinner);
+        try {
+            main(() -> {
+                assertStaffStatusDialogFits(page, dialog, spinner.getSelectedItemPosition());
+                if (page.getResources().getConfiguration().smallestScreenWidthDp >= 720) {
+                    assertEquals("选择弹窗标题应与新增员工标题字号一致", referenceTextSizes[0],
+                            dialog.<TextView>findViewById(R.id.department_filter_title).getTextSize(), .01f);
+                    assertEquals("选择弹窗说明应与新增员工字段字号一致", referenceTextSizes[1],
+                            dialog.<TextView>findViewById(R.id.choice_subtitle).getTextSize(), .01f);
+                    assertEquals("选择弹窗取消应与新增员工关闭按钮字号一致", referenceTextSizes[2],
+                            dialog.<TextView>findViewById(R.id.department_filter_close).getTextSize(), .01f);
+                    ListView list = dialog.findViewById(R.id.department_filter_options);
+                    for (int position = 0; position < list.getChildCount(); position++) {
+                        assertEquals("选择弹窗选项应与新增员工字段字号一致", referenceTextSizes[1],
+                                list.getChildAt(position).<TextView>findViewById(R.id.department_filter_option_name)
+                                        .getTextSize(), .01f);
                     }
-                });
+                }
+                return null;
+            });
+            screenshot("staff-status-options-font" + Math.round(systemScale * 100));
+            main(() -> {
+                ListView list = dialog.findViewById(R.id.department_filter_options);
+                assertTrue(list.performItemClick(list.getChildAt(1), 1, list.getItemIdAtPosition(1)));
+                return null;
+            });
+            await(() -> changes.get() == 1 && spinner.getSelectedItemPosition() == 1 && !dialog.isShowing());
+            main(() -> {
+                assertEquals("选择启用后应应用真实员工筛选", 1, field(page, "enabledFilter"));
+                return null;
+            });
+        } finally {
+            main(() -> {
+                dialog.dismiss();
+                return null;
+            });
+        }
+
+        AlertDialog repeated = openStaffStatusDialog(spinner);
+        try {
+            main(() -> {
+                assertStaffStatusDialogFits(page, repeated, 1);
+                ListView list = repeated.findViewById(R.id.department_filter_options);
+                assertTrue(list.performItemClick(list.getChildAt(1), 1, list.getItemIdAtPosition(1)));
                 return null;
             });
             instrumentation.waitForIdleSync();
-            changes.set(0);
-            AlertDialog dialog = openStaffStatusDialog(spinner);
-            try {
-                main(() -> {
-                    assertStaffStatusDialogFits(page, dialog, spinner.getSelectedItemPosition());
-                    if (page.getResources().getConfiguration().smallestScreenWidthDp >= 720) {
-                        assertEquals("选择弹窗标题应与新增员工标题字号一致", referenceTextSizes[0],
-                                dialog.<TextView>findViewById(R.id.department_filter_title).getTextSize(), .01f);
-                        assertEquals("选择弹窗说明应与新增员工字段字号一致", referenceTextSizes[1],
-                                dialog.<TextView>findViewById(R.id.choice_subtitle).getTextSize(), .01f);
-                        assertEquals("选择弹窗取消应与新增员工关闭按钮字号一致", referenceTextSizes[2],
-                                dialog.<TextView>findViewById(R.id.department_filter_close).getTextSize(), .01f);
-                        ListView list = dialog.findViewById(R.id.department_filter_options);
-                        for (int position = 0; position < list.getChildCount(); position++) {
-                            assertEquals("选择弹窗选项应与新增员工字段字号一致", referenceTextSizes[1],
-                                    list.getChildAt(position).<TextView>findViewById(R.id.department_filter_option_name)
-                                            .getTextSize(), .01f);
-                        }
-                    }
-                    return null;
-                });
-                screenshot("staff-status-options-font" + Math.round(AppFontSettings.scaleFor(font) * 100));
-                main(() -> {
-                    ListView list = dialog.findViewById(R.id.department_filter_options);
-                    assertTrue(list.performItemClick(list.getChildAt(1), 1, list.getItemIdAtPosition(1)));
-                    return null;
-                });
-                await(() -> changes.get() == 1 && spinner.getSelectedItemPosition() == 1 && !dialog.isShowing());
-                main(() -> {
-                    assertEquals("选择启用后应应用真实员工筛选", 1, field(page, "enabledFilter"));
-                    return null;
-                });
-            } finally {
-                main(() -> {
-                    dialog.dismiss();
-                    return null;
-                });
-            }
+            main(() -> {
+                assertFalse("重选当前启用状态应关闭弹窗", repeated.isShowing());
+                assertEquals("重选当前状态不得重复筛选", 1, changes.get());
+                assertEquals(1, spinner.getSelectedItemPosition());
+                return null;
+            });
+        } finally {
+            main(() -> {
+                repeated.dismiss();
+                return null;
+            });
+        }
 
-            AlertDialog repeated = openStaffStatusDialog(spinner);
-            try {
-                main(() -> {
-                    assertStaffStatusDialogFits(page, repeated, 1);
-                    ListView list = repeated.findViewById(R.id.department_filter_options);
-                    assertTrue(list.performItemClick(list.getChildAt(1), 1, list.getItemIdAtPosition(1)));
-                    return null;
-                });
-                instrumentation.waitForIdleSync();
-                main(() -> {
-                    assertFalse("重选当前启用状态应关闭弹窗", repeated.isShowing());
-                    assertEquals("重选当前状态不得重复筛选", 1, changes.get());
-                    assertEquals(1, spinner.getSelectedItemPosition());
-                    return null;
-                });
-            } finally {
-                main(() -> {
-                    repeated.dismiss();
-                    return null;
-                });
-            }
-
-            AlertDialog cancelled = openStaffStatusDialog(spinner);
-            try {
-                main(() -> {
-                    assertStaffStatusDialogFits(page, cancelled, 1);
-                    assertTrue(cancelled.findViewById(R.id.department_filter_close).performClick());
-                    return null;
-                });
-                instrumentation.waitForIdleSync();
-                main(() -> {
-                    assertFalse("取消应关闭弹窗", cancelled.isShowing());
-                    assertEquals("取消不得修改员工筛选", 1, changes.get());
-                    assertEquals(1, spinner.getSelectedItemPosition());
-                    return null;
-                });
-            } finally {
-                main(() -> {
-                    cancelled.dismiss();
-                    return null;
-                });
-            }
+        AlertDialog cancelled = openStaffStatusDialog(spinner);
+        try {
+            main(() -> {
+                assertStaffStatusDialogFits(page, cancelled, 1);
+                assertTrue(cancelled.findViewById(R.id.department_filter_close).performClick());
+                return null;
+            });
+            instrumentation.waitForIdleSync();
+            main(() -> {
+                assertFalse("取消应关闭弹窗", cancelled.isShowing());
+                assertEquals("取消不得修改员工筛选", 1, changes.get());
+                assertEquals(1, spinner.getSelectedItemPosition());
+                return null;
+            });
+        } finally {
+            main(() -> {
+                cancelled.dismiss();
+                return null;
+            });
         }
         assertTrue(textFailures.toString(), textFailures.isEmpty());
     }
@@ -1982,7 +1961,6 @@ public final class DesignUiDeviceTest {
 
     @Test
     public void listChoicesUseSharedDialogAndKeepSelection() throws Exception {
-        preferences.edit().putInt(AppFontSettings.KEY, 3).commit();
         Class<?>[] pages = {StaffActivity.class, RecordsActivity.class, TemperatureSettingsActivity.class};
         int[] ids = {R.id.staff_enabled_filter, R.id.records_filter, R.id.settings_temperature_mode};
         for (int i = 0; i < pages.length; i++) {

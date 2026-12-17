@@ -282,8 +282,8 @@ public final class CheckGuidanceUiTest {
                     "未佩戴工作帽、口罩\n请按要求佩戴后继续检测", "手背：戒指\n请伸出双手手背"));
             prompts.addAll(actualLongFindingPrompts());
             for (int[] size : new int[][]{{1280, 800}, {360, 640}, {640, 360}, {800, 1280}})
-                for (int font = 0; font <= 3; font++) {
-                    Context context = configuredContext(size[0], size[1], AppFontSettings.scaleFor(font));
+                for (float font : new float[]{.85f, 1f, 1.15f, 1.3f}) {
+                    Context context = configuredContext(size[0], size[1], font);
                     for (String prompt : prompts) {
                         ViewGroup root = inflate(context);
                         prepareHeader(root);
@@ -563,8 +563,8 @@ public final class CheckGuidanceUiTest {
         root.layout(0, 0, width, height);
     }
 
-    private void saveRequestedPreview(ViewGroup root, int[] size, int font, String prompt) {
-        if (!"true".equals(InstrumentationRegistry.getArguments().getString("guidance_screenshots")) || font != 3)
+    private void saveRequestedPreview(ViewGroup root, int[] size, float font, String prompt) {
+        if (!"true".equals(InstrumentationRegistry.getArguments().getString("guidance_screenshots")) || font != 1.3f)
             return;
         Configuration device = instrumentation.getTargetContext().getResources().getConfiguration();
         boolean landscape = device.screenWidthDp > device.screenHeightDp;

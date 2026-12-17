@@ -102,7 +102,7 @@
     <string name="ui_view_home_design_grid_label_text_13">着装 · 体温阈值</string>
     <string name="ui_view_home_design_grid_label_text_14">串口配置 · 测试</string>
     <string name="ui_view_home_design_grid_label_text_15">系统设置</string>
-    <string name="ui_view_home_design_grid_label_text_16">语音 · 字号 · 安全</string>
+    <string name="ui_view_home_design_grid_label_text_16">语音 · 安全</string>
     <string name="ui_view_home_design_header_label_contentdescription">火眼晨检</string>
     <string name="ui_view_home_design_header_home_cloud_pending_text">○ 云端服务</string>
     <string name="ui_view_home_design_hero_label_text">开始晨检</string>

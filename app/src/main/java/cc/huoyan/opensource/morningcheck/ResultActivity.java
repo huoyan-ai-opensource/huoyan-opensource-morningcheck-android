@@ -145,7 +145,6 @@ public final class ResultActivity extends RecordSupportActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         resumed = true;
         speech.resume();
         announceResult();

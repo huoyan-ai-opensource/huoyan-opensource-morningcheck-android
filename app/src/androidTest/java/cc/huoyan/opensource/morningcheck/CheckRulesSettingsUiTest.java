@@ -108,8 +108,7 @@ public final class CheckRulesSettingsUiTest {
                         endpoint.url("/sdk").toString().replaceFirst("http", "ws"))
                 .putString("cloud_url", endpoint.url("/cloud").toString())
                 .putString("cloud_token", "").putBoolean("voice", false)
-                .putString("temperature_limit", "37.3")
-                .putInt(AppFontSettings.KEY, AppFontSettings.DEFAULT_INDEX);
+                .putString("temperature_limit", "37.3");
         for (String key : TOGGLE_KEYS) editor.putBoolean(key, true);
         assertTrue(editor.commit());
     }
@@ -247,95 +246,93 @@ public final class CheckRulesSettingsUiTest {
     }
 
     @Test
-    public void temperatureDialogConfirmsCancelsAndRejectsInvalidRangesAtDefaultAndLargestFontSizes() throws Exception {
-        for (int font : new int[]{AppFontSettings.DEFAULT_INDEX, 3}) {
-            assertTrue(device.edit().putInt(AppFontSettings.KEY, font)
-                    .putString("temperature_limit", "37.3").commit());
-            launchPage();
-            AtomicReference<CheckRulesSettingsActivity> page = new AtomicReference<>();
-            scenario.onActivity(activity -> {
-                page.set(activity);
-                assertEquals("页面必须使用当前字号", AppFontSettings.scaleFor(font),
-                        activity.getResources().getConfiguration().fontScale, .001f);
-                ViewGroup root = activity.findViewById(R.id.main_root);
-                for (int id : TOGGLE_IDS)
-                    assertContained(root, root.findViewById(id), "实际规则页");
-                for (int id : MODEL_IDS)
-                    assertNull("晨检规则不再承载模型卡", root.findViewById(id));
-                assertContained(root, input(activity), "实际体温输入框");
-                assertEquals("合法温度不占用校验提示区域", View.GONE, status(activity).getVisibility());
-            });
-            CheckRulesSettingsActivity activity = page.get();
-            String scene = font == AppFontSettings.DEFAULT_INDEX ? "default" : "largest";
-            capture(activity, scene + "-rules");
+    public void temperatureDialogConfirmsCancelsAndRejectsInvalidRangesAtSystemFontSize() throws Exception {
+        float systemScale = app.getResources().getConfiguration().fontScale;
+        assertTrue(device.edit().putString("temperature_limit", "37.3").commit());
+        launchPage();
+        AtomicReference<CheckRulesSettingsActivity> page = new AtomicReference<>();
+        scenario.onActivity(activity -> {
+            page.set(activity);
+            assertEquals("页面必须使用当前字号", systemScale,
+                    activity.getResources().getConfiguration().fontScale, .001f);
+            ViewGroup root = activity.findViewById(R.id.main_root);
+            for (int id : TOGGLE_IDS)
+                assertContained(root, root.findViewById(id), "实际规则页");
+            for (int id : MODEL_IDS)
+                assertNull("晨检规则不再承载模型卡", root.findViewById(id));
+            assertContained(root, input(activity), "实际体温输入框");
+            assertEquals("合法温度不占用校验提示区域", View.GONE, status(activity).getVisibility());
+        });
+        CheckRulesSettingsActivity activity = page.get();
+        String scene = "font" + Math.round(systemScale * 100);
+        capture(activity, scene + "-rules");
 
-            AlertDialog confirmed = openTemperatureDialog(activity);
-            typeTemperature(confirmed, "38.6");
+        AlertDialog confirmed = openTemperatureDialog(activity);
+        typeTemperature(confirmed, "38.6");
+        onMain(() -> {
+            assertEquals("数字键只编辑弹窗草稿", "38.6", thresholdDraft(confirmed).getText().toString());
+            assertEquals("确认前页面仍保留生效阈值", "37.3", input(activity).getText().toString());
+            assertSaved("37.3");
+            assertTemperatureDialogVisible(activity, confirmed);
+            return null;
+        });
+        capture(activity, scene + "-temperature-dialog");
+        tap(onMain(() -> confirmed.findViewById(android.R.id.button1)));
+        await(() -> onMain(() -> !confirmed.isShowing()), "确认合法阈值后应关闭温度弹窗");
+        onMain(() -> {
+            assertEquals("确认后页面显示新的阈值", "38.6", input(activity).getText().toString());
+            assertSaved("38.6");
+            return null;
+        });
+
+        AlertDialog cancelled = openTemperatureDialog(activity);
+        typeTemperature(cancelled, "39.2");
+        tap(onMain(() -> cancelled.findViewById(android.R.id.button2)));
+        await(() -> onMain(() -> !cancelled.isShowing()), "取消应关闭温度弹窗");
+        onMain(() -> {
+            assertEquals("取消不能把弹窗草稿写回页面", "38.6", input(activity).getText().toString());
+            assertSaved("38.6");
+            return null;
+        });
+
+        for (String invalid : new String[]{"35.9", "43.1"}) {
+            AlertDialog rejected = openTemperatureDialog(activity);
             onMain(() -> {
-                assertEquals("数字键只编辑弹窗草稿", "38.6", thresholdDraft(confirmed).getText().toString());
-                assertEquals("确认前页面仍保留生效阈值", "37.3", input(activity).getText().toString());
-                assertSaved("37.3");
-                assertTemperatureDialogVisible(activity, confirmed);
+                assertEquals("重新打开不能恢复已取消的草稿", "38.6", thresholdDraft(rejected).getText().toString());
                 return null;
             });
-            capture(activity, scene + "-temperature-dialog");
-            tap(onMain(() -> confirmed.findViewById(android.R.id.button1)));
-            await(() -> onMain(() -> !confirmed.isShowing()), "确认合法阈值后应关闭温度弹窗");
+            typeTemperature(rejected, invalid);
+            tap(onMain(() -> rejected.findViewById(android.R.id.button1)));
             onMain(() -> {
-                assertEquals("确认后页面显示新的阈值", "38.6", input(activity).getText().toString());
+                assertTrue("超出允许范围必须留在原弹窗：" + invalid, rejected.isShowing());
+                assertSame("校验失败不能替换编辑弹窗", rejected, activity.formDialog);
+                TextView error = rejected.findViewById(R.id.threshold_error);
+                assertEquals("非法范围应显示校验原因", View.VISIBLE, error.getVisibility());
+                assertTrue("校验原因必须说明允许范围", error.getText().toString().contains("36.1")
+                        && error.getText().toString().contains("43"));
+                assertEquals("非法范围不能修改页面阈值", "38.6", input(activity).getText().toString());
                 assertSaved("38.6");
+                assertTemperatureDialogVisible(activity, rejected);
                 return null;
             });
-
-            AlertDialog cancelled = openTemperatureDialog(activity);
-            typeTemperature(cancelled, "39.2");
-            tap(onMain(() -> cancelled.findViewById(android.R.id.button2)));
-            await(() -> onMain(() -> !cancelled.isShowing()), "取消应关闭温度弹窗");
-            onMain(() -> {
-                assertEquals("取消不能把弹窗草稿写回页面", "38.6", input(activity).getText().toString());
-                assertSaved("38.6");
-                return null;
-            });
-
-            for (String invalid : new String[]{"35.9", "43.1"}) {
-                AlertDialog rejected = openTemperatureDialog(activity);
-                onMain(() -> {
-                    assertEquals("重新打开不能恢复已取消的草稿", "38.6", thresholdDraft(rejected).getText().toString());
-                    return null;
-                });
-                typeTemperature(rejected, invalid);
-                tap(onMain(() -> rejected.findViewById(android.R.id.button1)));
-                onMain(() -> {
-                    assertTrue("超出允许范围必须留在原弹窗：" + invalid, rejected.isShowing());
-                    assertSame("校验失败不能替换编辑弹窗", rejected, activity.formDialog);
-                    TextView error = rejected.findViewById(R.id.threshold_error);
-                    assertEquals("非法范围应显示校验原因", View.VISIBLE, error.getVisibility());
-                    assertTrue("校验原因必须说明允许范围", error.getText().toString().contains("36.1")
-                            && error.getText().toString().contains("43"));
-                    assertEquals("非法范围不能修改页面阈值", "38.6", input(activity).getText().toString());
-                    assertSaved("38.6");
-                    assertTemperatureDialogVisible(activity, rejected);
-                    return null;
-                });
-                tap(onMain(() -> rejected.findViewById(android.R.id.button2)));
-                await(() -> onMain(() -> !rejected.isShowing()), "校验失败后仍应允许取消");
-            }
-            closePage();
+            tap(onMain(() -> rejected.findViewById(android.R.id.button2)));
+            await(() -> onMain(() -> !rejected.isShowing()), "校验失败后仍应允许取消");
         }
+        closePage();
     }
 
     @Test
     public void everyScreenAndFontSizeKeepsRulesAndValidationVisibleWithoutPageScrolling() {
         instrumentation.runOnMainSync(() -> {
             for (int[] window : WINDOWS)
-                for (int font = 0; font < 4; font++) {
+                for (float font : new float[]{.85f, 1f, 1.15f, 1.3f}) {
                     Configuration configuration = new Configuration(app.getResources().getConfiguration());
                     configuration.screenWidthDp = window[0];
                     configuration.screenHeightDp = window[1];
                     configuration.smallestScreenWidthDp = Math.min(window[0], window[1]);
                     configuration.orientation = window[0] > window[1]
                             ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
-                    configuration.fontScale = AppFontSettings.scaleFor(font);
+                    configuration.fontScale = font;
                     Context context = new ContextThemeWrapper(app.createConfigurationContext(configuration), R.style.AppTheme);
                     boolean compact = context.getResources().getBoolean(R.bool.mc_compact);
                     String label = window[0] + "×" + window[1] + "，字号 " + Math.round(configuration.fontScale * 100) + "%";

@@ -307,7 +307,7 @@ public final class LightingSettingsUiTest {
     @Test
     public void phoneAndTabletPortraitLandscapeKeepCoreControlsVisibleWithoutPageScrolling() {
         onMain(() -> {
-            for (float fontScale : new float[]{AppFontSettings.scaleFor(1), AppFontSettings.scaleFor(3)}) {
+            for (float fontScale : new float[]{1f, 1.3f}) {
                 assertLayout(360, 640, 320, fontScale);
                 assertLayout(360, 480, 360, fontScale);
                 assertLayout(640, 320, 320, fontScale);

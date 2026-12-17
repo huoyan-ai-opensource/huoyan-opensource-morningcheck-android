@@ -1,9 +1,6 @@
 package cc.huoyan.opensource.morningcheck;
 
-import android.content.Context;
 import android.content.Intent;
-import android.content.res.Configuration;
-import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -37,10 +34,8 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if (ensureAppFontCurrent()) {
-            sdkInstall.onResume(false);
-            clientInstall.onResume(false);
-        }
+        sdkInstall.onResume(false);
+        clientInstall.onResume(false);
     }
 
     @Override
@@ -104,7 +99,6 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         settingsAction(form, R.id.settings_place_entry, openPlace);
         settingsAction(form, R.id.settings_shop_name, openPlace);
         bindVersion(form);
-        bindFontSize(form);
         bindSecurity(form);
         settingsAction(form, R.id.settings_sdk_permissions, () -> SdkPermissionGuide.open(this));
         settingsAction(form, R.id.settings_get_sdk, () -> sdkInstall.downloadAndInstallForMaintenance());
@@ -139,31 +133,6 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
             if (uiReady()) SecuritySettings.setAutoCheckEnabled(this, checked);
         });
         settingsAction(form, R.id.settings_auto_check_row, automatic::toggle);
-    }
-
-    private void bindFontSize(View form) {
-        int selected = AppFontSettings.readIndex(this);
-        ((TextView) form.findViewById(R.id.settings_font_label)).setText(
-                getResources().getStringArray(R.array.app_font_size_labels)[selected]);
-        ((TextView) form.findViewById(R.id.settings_font_value)).setText(getString(R.string.system_settings_font_percent,
-                getResources().getStringArray(R.array.app_font_size_percentages)[selected]));
-        settingsAction(form, R.id.settings_font_current, () -> {
-            dismissFormDialog();
-            formDialog = ImmersiveUi.show(new AppFontSizeDialog(this, AppFontSettings.readIndex(this), which -> {
-                if (AppFontSettings.save(this, which)) {
-                    toast(getString(R.string.app_font_size_saved));
-                    recreate();
-                }
-            }));
-        });
-    }
-
-    static float previewTextSize(Context context, int index) {
-        Configuration configuration = new Configuration(context.getResources().getConfiguration());
-        configuration.fontScale = AppFontSettings.scaleFor(index);
-        Resources resources = context.createConfigurationContext(configuration).getResources();
-        // 预览沿用选择弹窗的可读字号，直接按目标档换算，避免叠加当前应用的缩放。
-        return resources.getDimension(R.dimen.sp_9);
     }
 
     private void showCapabilities() {

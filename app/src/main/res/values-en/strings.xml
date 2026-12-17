@@ -86,35 +86,6 @@
     <string name="face_samples_count">%1$d photos</string>
     <string name="face_samples_verifying">Checking samples</string>
     <string name="face_enrollment_entry">Face enrollment</string>
-    <string name="app_font_size_preview">Staff details and check results</string>
-    <string name="app_font_size_saved">Font size saved</string>
-    <string name="app_font_size_dialog_title">Font size</string>
-    <string name="app_font_size_preview_label">Preview · %1$s</string>
-    <string name="app_font_size_dialog_apply">Apply</string>
-    <string name="app_font_size_dialog_cancel">Cancel</string>
-    <string name="app_font_size_value">%1$s  ›</string>
-    <string name="app_font_size_small">Small</string>
-    <string name="app_font_size_default">Default</string>
-    <string name="app_font_size_large">Large</string>
-    <string name="app_font_size_largest">Largest</string>
-    <string-array name="app_font_size_labels">
-        <item>@string/app_font_size_small</item>
-        <item>@string/app_font_size_default</item>
-        <item>@string/app_font_size_large</item>
-        <item>@string/app_font_size_largest</item>
-    </string-array>
-    <string-array name="app_font_size_descriptions">
-        <item>Small, 85%</item>
-        <item>Default, 100%</item>
-        <item>Large, 115%</item>
-        <item>Largest, 130%</item>
-    </string-array>
-    <string-array name="app_font_size_percentages">
-        <item>85%</item>
-        <item>100%</item>
-        <item>115%</item>
-        <item>130%</item>
-    </string-array>
     <string name="lighting_saved_short">Lighting settings saved</string>
     <string name="lighting_turning_on">Sending light-on command…</string>
     <string name="lighting_turning_off">Sending light-off command…</string>
@@ -434,7 +405,7 @@
     <string name="ui_view_home_design_grid_label_text_13">Headwear · Temp</string>
     <string name="ui_view_home_design_grid_label_text_14">Setup · Test</string>
     <string name="ui_view_home_design_grid_label_text_15">System settings</string>
-    <string name="ui_view_home_design_grid_label_text_16">Voice · Text · Security</string>
+    <string name="ui_view_home_design_grid_label_text_16">Voice · Security</string>
     <string name="ui_view_home_design_header_label_contentdescription">FireEyes Morning Check</string>
     <string name="ui_view_home_design_header_home_cloud_pending_text">○ Cloud service</string>
     <string name="ui_view_home_design_hero_label_text">Start check</string>

@@ -114,7 +114,7 @@ public final class RecordDateFilterUiTest {
         assertTrue(preferences.edit().putString(MorningSdkSettings.TRANSPORT_KEY, "ws")
                 .putString(MorningSdkSettings.ENDPOINT_KEY, endpoint.url("/sdk").toString().replaceFirst("http", "ws"))
                 .putString("cloud_url", endpoint.url("/cloud").toString()).putString("cloud_token", "")
-                .putBoolean("voice", false).putInt(AppFontSettings.KEY, AppFontSettings.DEFAULT_INDEX).commit());
+                .putBoolean("voice", false).commit());
     }
 
     @After
@@ -467,13 +467,13 @@ public final class RecordDateFilterUiTest {
     public void calendarAndActionsFitEveryLayoutAtAllFontSizesAndActualWindow() throws Exception {
         instrumentation.runOnMainSync(() -> {
             for (int[] window : new int[][]{{360, 640}, {640, 360}, {800, 1280}, {1280, 800}, {360, 480}, {640, 320}, {640, 480}}) {
-                for (int font = 0; font < 4; font++) {
+                for (float font : new float[]{.85f, 1f, 1.15f, 1.3f}) {
                     Configuration config = new Configuration(app.getResources().getConfiguration());
                     config.screenWidthDp = window[0];
                     config.screenHeightDp = window[1];
                     config.smallestScreenWidthDp = Math.min(window[0], window[1]);
                     config.orientation = window[0] > window[1] ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
-                    config.fontScale = AppFontSettings.scaleFor(font);
+                    config.fontScale = font;
                     Context context = new ContextThemeWrapper(app.createConfigurationContext(config), R.style.AppTheme);
                     installDateViewFactory(context);
                     RecordDateFilterDialog popup = new RecordDateFilterDialog(context, RecordDateRange.today(), ignored -> {
@@ -529,28 +529,26 @@ public final class RecordDateFilterUiTest {
                 }
             }
         });
-        for (int font : new int[]{AppFontSettings.DEFAULT_INDEX, 3}) {
-            assertTrue(preferences.edit().putInt(AppFontSettings.KEY, font).commit());
-            launch();
-            openWithPreset(2);
-            scenario.onActivity(activity -> {
-                RecordDateFilterDialog popup = dialog(activity);
-                View panel = popup.findViewById(R.id.record_date_panel);
-                Rect actual = ScreenViewGeometry.bounds(panel), visible = new Rect();
-                assertTrue(ScreenViewGeometry.visibleOnScreen(panel, visible));
-                assertEquals("实际弹窗必须完整位于屏幕", actual, visible);
-                for (int id : new int[]{R.id.record_date_days, R.id.record_date_cancel, R.id.record_date_confirm}) {
-                    View view = popup.findViewById(id);
-                    assertTrue(ScreenViewGeometry.visibleOnScreen(view, visible));
-                    assertEquals("实际控件不得裁切", ScreenViewGeometry.bounds(view), visible);
-                }
-                assertVisibleTextFits((ViewGroup) panel, panel, "实际日期窗口，字号 " + font);
-            });
-            capture(font == AppFontSettings.DEFAULT_INDEX ? "default" : "largest");
-            scenario.close();
-            scenario = null;
-            instrumentation.waitForIdleSync();
-        }
+        float systemScale = app.getResources().getConfiguration().fontScale;
+        launch();
+        openWithPreset(2);
+        scenario.onActivity(activity -> {
+            RecordDateFilterDialog popup = dialog(activity);
+            View panel = popup.findViewById(R.id.record_date_panel);
+            Rect actual = ScreenViewGeometry.bounds(panel), visible = new Rect();
+            assertTrue(ScreenViewGeometry.visibleOnScreen(panel, visible));
+            assertEquals("实际弹窗必须完整位于屏幕", actual, visible);
+            for (int id : new int[]{R.id.record_date_days, R.id.record_date_cancel, R.id.record_date_confirm}) {
+                View view = popup.findViewById(id);
+                assertTrue(ScreenViewGeometry.visibleOnScreen(view, visible));
+                assertEquals("实际控件不得裁切", ScreenViewGeometry.bounds(view), visible);
+            }
+            assertVisibleTextFits((ViewGroup) panel, panel, "实际日期窗口，字号 " + systemScale);
+        });
+        capture("font" + Math.round(systemScale * 100));
+        scenario.close();
+        scenario = null;
+        instrumentation.waitForIdleSync();
     }
 
     @Test
@@ -560,13 +558,13 @@ public final class RecordDateFilterUiTest {
         launch();
         scenario.onActivity(activity -> {
             for (int[] window : new int[][]{{360, 640}, {640, 360}, {800, 1280}, {1280, 800}, {360, 480}, {640, 320}}) {
-                for (int font = 0; font < 4; font++) {
+                for (float font : new float[]{.85f, 1f, 1.15f, 1.3f}) {
                     Configuration config = new Configuration(activity.getResources().getConfiguration());
                     config.screenWidthDp = window[0];
                     config.screenHeightDp = window[1];
                     config.smallestScreenWidthDp = Math.min(window[0], window[1]);
                     config.orientation = window[0] > window[1] ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
-                    config.fontScale = AppFontSettings.scaleFor(font);
+                    config.fontScale = font;
                     Context context = new ContextThemeWrapper(activity.createConfigurationContext(config), R.style.AppTheme);
                     installDateViewFactory(context);
                     ViewGroup panel = (ViewGroup) LayoutInflater.from(context).inflate(R.layout.activity_records, null);
@@ -585,7 +583,7 @@ public final class RecordDateFilterUiTest {
                         layoutDatePanel(panel, size);
                         String rangeScene = scene + "，" + cases[index];
                         assertDateEntryFits(panel, trigger, chosen, rangeScene);
-                        if (index == 0 && font == AppFontSettings.DEFAULT_INDEX
+                        if (index == 0 && font == 1f
                                 && ((window[0] == 640 && window[1] == 360)
                                 || (window[0] == 1280 && window[1] == 800))) {
                             assertEquals(rangeScene + "：宽窗默认字号应使用单行区间", 1, trigger.getLayout().getLineCount());
@@ -613,63 +611,61 @@ public final class RecordDateFilterUiTest {
         scenario.close();
         scenario = null;
         instrumentation.waitForIdleSync();
-        for (int font : new int[]{AppFontSettings.DEFAULT_INDEX, 3}) {
-            assertTrue(preferences.edit().putInt(AppFontSettings.KEY, font).commit());
-            launch();
-            for (int index = 0; index < ranges.length; index++) {
-                RecordDateRange chosen = ranges[index];
-                String scene = "实际日期入口，字号 " + font + "，" + cases[index];
-                boolean checkDefaultAlignment = index == 0 && font == AppFontSettings.DEFAULT_INDEX;
-                scenario.onActivity(activity -> ui(activity).replace(chosen));
-                instrumentation.waitForIdleSync();
-                scenario.onActivity(activity -> {
-                    TextView trigger = activity.findViewById(R.id.records_date_filter);
-                    assertDateEntryFits((ViewGroup) activity.getWindow().getDecorView(), trigger, chosen, scene);
-                    View search = activity.findViewById(R.id.records_search);
-                    // 手机竖向排列不强制等高；横屏同一排的两个输入框应保持齐整。
-                    if (checkDefaultAlignment && activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                            && search.getParent() instanceof android.widget.LinearLayout
-                            && ((android.widget.LinearLayout) search.getParent()).getOrientation() == android.widget.LinearLayout.HORIZONTAL) {
-                        assertEquals(scene + "：实际宽屏默认入口应显示单行区间", 1, trigger.getLayout().getLineCount());
-                        assertEquals(scene + "：实际日期筛选框必须与同排搜索框等高", search.getHeight(), trigger.getHeight());
-                    }
-                    assertTrue(scene + "：自定义日期入口必须能打开日期选择", trigger.performClick());
-                });
-                instrumentation.waitForIdleSync();
-                scenario.onActivity(activity -> {
-                    RecordDateFilterDialog popup = dialog(activity);
-                    View panel = popup.findViewById(R.id.record_date_panel);
-                    assertTrue(scene + "：选择窗口必须实际挂载", panel.isAttachedToWindow());
-                    Bundle draft = popup.saveDraft();
-                    assertEquals(scene + "：窗口恢复自定义范围", RecordDateRange.Preset.CUSTOM.name(), draft.getString("preset"));
-                    assertEquals(scene + "：窗口保留开始分钟", chosen.customStart(), draft.getLong("start"));
-                    assertEquals(scene + "：窗口保留跟随当前时刻状态", chosen.followsNow(), draft.getBoolean("follow"));
-                    if (!chosen.followsNow())
-                        assertEquals(scene + "：窗口保留结束分钟", chosen.customEnd(), draft.getLong("end"));
-                    popup.findViewById(R.id.record_date_confirm).performClick();
-                    assertFalse(scene + "：确认后应关闭窗口", popup.isShowing());
-                    assertEquals(scene + "：确认仍应用真实起点", chosen.customStart(), range(activity).customStart());
-                    assertEquals(scene + "：确认仍应用真实动态截止状态", chosen.followsNow(), range(activity).followsNow());
-                    if (!chosen.followsNow())
-                        assertEquals(scene + "：确认仍应用真实结束分钟", chosen.customEnd(), range(activity).customEnd());
-                });
-                instrumentation.waitForIdleSync();
-                if (index == 0)
-                    captureDateEntry(font == AppFontSettings.DEFAULT_INDEX ? "default" : "largest");
-            }
-            scenario.onActivity(activity -> {
-                int[] labels = {R.string.record_date_today, R.string.record_date_24_hours,
-                        R.string.record_date_7_days, R.string.record_date_14_days, R.string.record_date_30_days, R.string.record_date_all};
-                for (int index = 0; index < PRESETS.length; index++) {
-                    ui(activity).replace(RecordDateRange.preset(PRESETS[index]));
-                    assertEquals("快捷入口保留原来的范围名称", activity.getString(labels[index]),
-                            ((TextView) activity.findViewById(R.id.records_date_filter)).getText().toString());
-                }
-            });
-            scenario.close();
-            scenario = null;
+        float systemScale = app.getResources().getConfiguration().fontScale;
+        launch();
+        for (int index = 0; index < ranges.length; index++) {
+            RecordDateRange chosen = ranges[index];
+            String scene = "实际日期入口，字号 " + systemScale + "，" + cases[index];
+            boolean checkDefaultAlignment = index == 0 && Math.abs(systemScale - 1f) < .001f;
+            scenario.onActivity(activity -> ui(activity).replace(chosen));
             instrumentation.waitForIdleSync();
+            scenario.onActivity(activity -> {
+                TextView trigger = activity.findViewById(R.id.records_date_filter);
+                assertDateEntryFits((ViewGroup) activity.getWindow().getDecorView(), trigger, chosen, scene);
+                View search = activity.findViewById(R.id.records_search);
+                // 手机竖向排列不强制等高；横屏同一排的两个输入框应保持齐整。
+                if (checkDefaultAlignment && activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
+                        && search.getParent() instanceof android.widget.LinearLayout
+                        && ((android.widget.LinearLayout) search.getParent()).getOrientation() == android.widget.LinearLayout.HORIZONTAL) {
+                    assertEquals(scene + "：实际宽屏默认入口应显示单行区间", 1, trigger.getLayout().getLineCount());
+                    assertEquals(scene + "：实际日期筛选框必须与同排搜索框等高", search.getHeight(), trigger.getHeight());
+                }
+                assertTrue(scene + "：自定义日期入口必须能打开日期选择", trigger.performClick());
+            });
+            instrumentation.waitForIdleSync();
+            scenario.onActivity(activity -> {
+                RecordDateFilterDialog popup = dialog(activity);
+                View panel = popup.findViewById(R.id.record_date_panel);
+                assertTrue(scene + "：选择窗口必须实际挂载", panel.isAttachedToWindow());
+                Bundle draft = popup.saveDraft();
+                assertEquals(scene + "：窗口恢复自定义范围", RecordDateRange.Preset.CUSTOM.name(), draft.getString("preset"));
+                assertEquals(scene + "：窗口保留开始分钟", chosen.customStart(), draft.getLong("start"));
+                assertEquals(scene + "：窗口保留跟随当前时刻状态", chosen.followsNow(), draft.getBoolean("follow"));
+                if (!chosen.followsNow())
+                    assertEquals(scene + "：窗口保留结束分钟", chosen.customEnd(), draft.getLong("end"));
+                popup.findViewById(R.id.record_date_confirm).performClick();
+                assertFalse(scene + "：确认后应关闭窗口", popup.isShowing());
+                assertEquals(scene + "：确认仍应用真实起点", chosen.customStart(), range(activity).customStart());
+                assertEquals(scene + "：确认仍应用真实动态截止状态", chosen.followsNow(), range(activity).followsNow());
+                if (!chosen.followsNow())
+                    assertEquals(scene + "：确认仍应用真实结束分钟", chosen.customEnd(), range(activity).customEnd());
+            });
+            instrumentation.waitForIdleSync();
+            if (index == 0)
+                captureDateEntry("font" + Math.round(systemScale * 100));
         }
+        scenario.onActivity(activity -> {
+            int[] labels = {R.string.record_date_today, R.string.record_date_24_hours,
+                    R.string.record_date_7_days, R.string.record_date_14_days, R.string.record_date_30_days, R.string.record_date_all};
+            for (int index = 0; index < PRESETS.length; index++) {
+                ui(activity).replace(RecordDateRange.preset(PRESETS[index]));
+                assertEquals("快捷入口保留原来的范围名称", activity.getString(labels[index]),
+                        ((TextView) activity.findViewById(R.id.records_date_filter)).getText().toString());
+            }
+        });
+        scenario.close();
+        scenario = null;
+        instrumentation.waitForIdleSync();
     }
 
     private static RecordDateRange[] customEntryRanges() {

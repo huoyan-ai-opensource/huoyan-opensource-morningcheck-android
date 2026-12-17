@@ -90,7 +90,6 @@ public final class StaffActivity extends BaseMorningActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         application.addStaffChangeListener(staffChanged);
         application.addDepartmentChangeListener(departmentsChanged);
         refreshDepartmentOptions();

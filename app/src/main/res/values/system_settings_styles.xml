@@ -92,6 +92,5 @@
     <string name="system_settings_get_client">获取客户端</string>
     <string name="system_settings_download_client">下载最新版本</string>
     <string name="system_settings_sdk_retry">重新下载晨检 SDK，并按系统提示安装。</string>
-    <string name="system_settings_font_percent" translatable="false">%1$s</string>
     <string name="system_settings_unknown_version" translatable="false">—</string>
 </resources>

@@ -15,6 +15,7 @@ import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.Lifecycle;
 
 import org.json.JSONObject;
@@ -37,7 +38,7 @@ import cc.huoyan.opensource.morningcheck.sdk.MorningSdkState;
 /**
  * 共享连接、存储与页头导航；具体页面由各 Activity 的 XML 和绑定方法负责。
  */
-public abstract class BaseMorningActivity extends AppFontActivity implements MorningSdkSession.Listener {
+public abstract class BaseMorningActivity extends AppCompatActivity implements MorningSdkSession.Listener {
     protected SharedPreferences prefs;
     protected AppStore store;
     protected ExecutorService io;
@@ -96,7 +97,6 @@ public abstract class BaseMorningActivity extends AppFontActivity implements Mor
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         foreground = true;
         navigating = false;
         sdkSession.attach(this);
@@ -108,7 +108,6 @@ public abstract class BaseMorningActivity extends AppFontActivity implements Mor
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         // 快速切页返回可能只经历暂停，不再触发 onStart；恢复前台时解除导航防连点。
         navigating = false;
     }

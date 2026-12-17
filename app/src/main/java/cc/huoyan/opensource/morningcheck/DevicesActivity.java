@@ -43,7 +43,7 @@ public final class DevicesActivity extends BaseDeviceSettingsActivity {
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if (ensureAppFontCurrent()) sdkInstall.onResume(false);
+        sdkInstall.onResume(false);
     }
 
     @Override

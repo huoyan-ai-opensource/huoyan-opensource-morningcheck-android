@@ -300,7 +300,6 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         resumed = true;
     }
 

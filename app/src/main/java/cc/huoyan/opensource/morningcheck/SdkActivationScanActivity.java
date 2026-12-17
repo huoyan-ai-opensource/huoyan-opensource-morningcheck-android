@@ -17,6 +17,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import java.util.List;
@@ -32,7 +33,7 @@ import cc.huoyan.opensource.morningcheck.login.QrFrameDecoder;
 /**
  * 独立激活扫码页只返回解析后的码；不连接 SDK、不提交激活，也不改变门店归属。
  */
-public final class SdkActivationScanActivity extends AppFontActivity {
+public final class SdkActivationScanActivity extends AppCompatActivity {
     private LoadingDialog loading;
     private String shownError = "";
 
@@ -127,7 +128,6 @@ public final class SdkActivationScanActivity extends AppFontActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         foreground = true;
         if (hasCameraPermission() && getString(R.string.sdk_activation_scan_permission_denied).equals(cameraFailure))
             cameraFailure = "";

@@ -941,12 +941,6 @@ public final class DataPaginationUiTest {
 
     @Test
     public void recordDetailPhotosNavigateAllFramesAndReturnWithoutChangingEvidence() throws Exception {
-        String fontArgument = InstrumentationRegistry.getArguments().getString("photo_test_font_index", "");
-        if (!fontArgument.isEmpty()) {
-            int fontIndex = Integer.parseInt(fontArgument);
-            assertTrue("照片界面字体档位必须有效", fontIndex >= 0 && fontIndex <= 3);
-            assertTrue(preferences.edit().putInt(AppFontSettings.KEY, fontIndex).commit());
-        }
         String recordId = "photo-navigation-" + UUID.randomUUID();
         app.io.submit(() -> {
             JSONArray photos = new JSONArray();

@@ -894,7 +894,6 @@ public final class FaceEnrollmentNavigationTest {
 
     @Test
     public void enrollmentRequiresExactlyOneFaceAndExpiresWithoutNewCameraFrames() throws Exception {
-        assertTrue(preferences.edit().putInt(AppFontSettings.KEY, 3).commit());
         openSyntheticDetectionWorkspace();
         for (int count : new int[]{0, 2, 3, 1}) {
             syntheticFaceCount = count;
@@ -923,17 +922,17 @@ public final class FaceEnrollmentNavigationTest {
                 Rect previewBounds = new Rect(), statusBounds = new Rect();
                 assertTrue(page.findViewById(R.id.enrollment_preview).getGlobalVisibleRect(previewBounds));
                 assertTrue(status.getGlobalVisibleRect(statusBounds));
-                assertEquals("130% 字体下状态栏宽度不能裁切", status.getWidth(), statusBounds.width());
-                assertEquals("130% 字体下状态栏高度不能裁切", status.getHeight(), statusBounds.height());
+                assertEquals("系统字号下状态栏宽度不能裁切", status.getWidth(), statusBounds.width());
+                assertEquals("系统字号下状态栏高度不能裁切", status.getHeight(), statusBounds.height());
                 assertTrue("状态栏必须完整位于预览内部", previewBounds.contains(statusBounds));
                 assertTrue("状态栏应靠预览右上角显示", previewBounds.right - statusBounds.right <= previewBounds.width() / 4
                         && statusBounds.top - previewBounds.top <= previewBounds.height() / 4);
                 assertNotNull("状态文案应完成布局", status.getLayout());
-                assertTrue("130% 字体下状态文案高度不能裁切", status.getLayout().getHeight()
+                assertTrue("系统字号下状态文案高度不能裁切", status.getLayout().getHeight()
                         <= status.getHeight() - status.getCompoundPaddingTop() - status.getCompoundPaddingBottom());
                 for (int line = 0; line < status.getLayout().getLineCount(); line++) {
-                    assertEquals("130% 字体下状态文案不能省略", 0, status.getLayout().getEllipsisCount(line));
-                    assertTrue("130% 字体下状态文案宽度不能裁切", status.getLayout().getLineWidth(line)
+                    assertEquals("系统字号下状态文案不能省略", 0, status.getLayout().getEllipsisCount(line));
+                    assertTrue("系统字号下状态文案宽度不能裁切", status.getLayout().getLineWidth(line)
                             <= status.getWidth() - status.getCompoundPaddingLeft() - status.getCompoundPaddingRight());
                 }
                 if (count != 1) page.findViewById(R.id.enrollment_capture).performClick();

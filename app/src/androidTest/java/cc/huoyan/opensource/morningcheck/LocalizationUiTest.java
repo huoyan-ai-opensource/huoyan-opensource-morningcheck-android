@@ -120,7 +120,7 @@ public final class LocalizationUiTest {
     }
 
     @Test
-    public void largestAppFontKeepsPrimaryActionsReachableAcrossScreenSizes() {
+    public void largeSystemFontKeepsPrimaryActionsReachableAcrossScreenSizes() {
         instrumentation.runOnMainSync(() -> {
             for (int[] size : WINDOWS) {
                 Context english = context(Locale.ENGLISH, size[0], size[1]);
@@ -287,7 +287,7 @@ public final class LocalizationUiTest {
         configuration.screenHeightDp = height;
         configuration.smallestScreenWidthDp = Math.min(width, height);
         configuration.orientation = width > height ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
-        configuration.fontScale = AppFontSettings.scaleFor(3);
+        configuration.fontScale = 1.3f;
         return new ContextThemeWrapper(app.createConfigurationContext(configuration), R.style.AppTheme);
     }
 

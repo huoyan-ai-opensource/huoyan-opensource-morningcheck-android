@@ -201,7 +201,6 @@ public final class HomeActivity extends BaseMorningActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         scheduleNextDaySummary();
         application.addStaffChangeListener(summaryChanged);
         application.addRecordChangeListener(summaryChanged);
@@ -212,7 +211,6 @@ public final class HomeActivity extends BaseMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         // 扫码快速返回时首页可能只经历暂停、没有停止，不能只靠 onStart 刷新新门店。
         updateHeaderShop();
     }
@@ -220,7 +218,6 @@ public final class HomeActivity extends BaseMorningActivity {
     @Override
     protected void onPostResume() {
         super.onPostResume();
-        if (!ensureAppFontCurrent()) return;
         // 仅消费首次桌面启动；返回首页、复用实例和重建都不再次进入晨检。
         if (autoCheckPending) {
             autoCheckPending = false;

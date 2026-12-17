@@ -157,7 +157,7 @@ public final class DepartmentFilterUiTest {
         assertTrue(preferences.edit().putString(MorningSdkSettings.TRANSPORT_KEY, "ws")
                 .putString(MorningSdkSettings.ENDPOINT_KEY, endpoint.url("/sdk").toString().replaceFirst("http", "ws"))
                 .putString("cloud_url", endpoint.url("/cloud").toString()).putString("cloud_token", "")
-                .putBoolean("voice", false).putInt(AppFontSettings.KEY, AppFontSettings.DEFAULT_INDEX).commit());
+                .putBoolean("voice", false).commit());
     }
 
     @After
@@ -194,8 +194,7 @@ public final class DepartmentFilterUiTest {
     }
 
     @Test
-    public void largeChoiceListMeasuresOnlyVisibleRangeAndCanSelectLastAtLargestFont() throws Exception {
-        assertTrue(preferences.edit().putInt(AppFontSettings.KEY, 3).commit());
+    public void largeChoiceListMeasuresOnlyVisibleRangeAndCanSelectLastAtSystemFont() throws Exception {
         launch(StaffActivity.class, 2, 0);
         for (int orientation : new int[]{ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
                 ActivityInfo.SCREEN_ORIENTATION_PORTRAIT}) {

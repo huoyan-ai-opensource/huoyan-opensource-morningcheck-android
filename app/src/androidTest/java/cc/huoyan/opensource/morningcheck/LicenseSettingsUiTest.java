@@ -702,26 +702,26 @@ public final class LicenseSettingsUiTest {
     }
 
     @Test
-    public void modelListSupportsNativeOrientationAnd130PercentFont() throws Exception {
-        device.edit().putInt(AppFontSettings.KEY, 3).commit();
+    public void modelListSupportsNativeOrientationAndSystemFont() throws Exception {
         modelCount = 12;
         launchPage();
-        capture("license-overview-130");
+        capture("license-overview-system");
         openActivationInput();
-        capture("activation-code-130");
+        capture("activation-code-system");
         submitCode();
         await(() -> onMain(() -> modelDialog(currentLicense()) != null), "列表应显示");
         instrumentation.waitForIdleSync();
         onMain(() -> {
             LicenseSettingsActivity activity = currentLicense();
-            assertEquals(AppFontSettings.scaleFor(3), activity.getResources().getConfiguration().fontScale, .01f);
+            assertEquals(app.getResources().getConfiguration().fontScale,
+                    activity.getResources().getConfiguration().fontScale, .01f);
             AlertDialog dialog = modelDialog(activity);
             ViewGroup root = (ViewGroup) dialog.getWindow().getDecorView();
             assertContained(root, dialog.findViewById(R.id.department_filter_close));
             assertEquals(12, dialog.<ListView>findViewById(R.id.department_filter_options).getCount());
             return null;
         });
-        capture("model-selection-130-native-top");
+        capture("model-selection-system-native-top");
         onMain(() -> {
             modelDialog(currentLicense()).<ListView>findViewById(R.id.department_filter_options).setSelection(11);
             return null;
@@ -735,7 +735,7 @@ public final class LicenseSettingsUiTest {
                     dialog.findViewById(R.id.department_filter_close));
             return null;
         });
-        capture("model-selection-130-native-bottom");
+        capture("model-selection-system-native-bottom");
         onMain(() -> {
             modelDialog(currentLicense()).cancel();
             return null;
@@ -744,7 +744,7 @@ public final class LicenseSettingsUiTest {
         // 使用同一隔离连接与字号留下连接页证据，不保存草稿或发起扫描。
         try (ActivityScenario<DevicesActivity> connection = ActivityScenario.launch(new Intent(app, DevicesActivity.class))) {
             instrumentation.waitForIdleSync();
-            capture("sdk-connection-130");
+            capture("sdk-connection-system");
         }
     }
 
@@ -752,14 +752,14 @@ public final class LicenseSettingsUiTest {
     public void everyScreenAndFontKeepsFourCertificateRowsAndBothActionsInsideLicensePage() {
         onMain(() -> {
             for (int[] window : WINDOWS)
-                for (int font = 0; font < 4; font++) {
+                for (float font : new float[]{.85f, 1f, 1.15f, 1.3f}) {
                     Configuration configuration = new Configuration(app.getResources().getConfiguration());
                     configuration.screenWidthDp = window[0];
                     configuration.screenHeightDp = window[1];
                     configuration.smallestScreenWidthDp = Math.min(window[0], window[1]);
                     configuration.orientation = window[0] > window[1]
                             ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
-                    configuration.fontScale = AppFontSettings.scaleFor(font);
+                    configuration.fontScale = font;
                     Context context = new ContextThemeWrapper(app.createConfigurationContext(configuration), R.style.AppTheme);
                     boolean compact = context.getResources().getBoolean(R.bool.mc_compact);
                     String label = window[0] + "×" + window[1] + "，字号 " + Math.round(configuration.fontScale * 100) + "%";

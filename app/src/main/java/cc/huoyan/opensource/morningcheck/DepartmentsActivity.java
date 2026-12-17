@@ -80,7 +80,6 @@ public final class DepartmentsActivity extends BaseMorningActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         application.addDepartmentChangeListener(departmentsChanged);
     }
 

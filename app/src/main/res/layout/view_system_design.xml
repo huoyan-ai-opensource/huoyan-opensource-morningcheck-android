@@ -28,8 +28,6 @@
 
                 <include layout="@layout/view_system_voice_entry" />
 
-                <include layout="@layout/view_system_font_entry" />
-
                 <include layout="@layout/view_system_auto_check" />
 
                 <include layout="@layout/view_system_password_entry" />

@@ -23,7 +23,7 @@ The complete App uses package `cc.huoyan.opensource.morningcheck`; the JAR's pub
 - Automatic identity, configured head, back-of-hand, and palm checks; temperature capture follows the rules. Continuous checks show a next-person countdown with an option to stay.
 - Local records and captured photos, date-range and result filters, pagination, and record details.
 - Camera2 and USB UVC cameras, serial thermometers with indoor/outdoor/trigger modes, and serial/GPIO lighting.
-- Speech, font size, security password, automatic entry after boot, and local/LAN SDK connection and activation settings.
+- Speech, security password, automatic entry after boot, and local/LAN SDK connection and activation settings.
 
 | Home | Morning check |
 | --- | --- |

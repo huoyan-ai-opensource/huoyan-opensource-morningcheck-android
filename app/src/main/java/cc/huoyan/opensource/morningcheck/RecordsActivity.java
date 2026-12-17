@@ -88,7 +88,6 @@ public final class RecordsActivity extends RecordSupportActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         application.addRecordChangeListener(recordsChanged);
         application.addDepartmentChangeListener(departmentsChanged);
         refreshDepartmentOptions();

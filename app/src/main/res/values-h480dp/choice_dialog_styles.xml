@@ -4,9 +4,4 @@
     <style name="ChoiceDialogPanel" parent="">
         <item name="android:padding">@dimen/dp_12</item>
     </style>
-
-    <style name="FontChoiceList" parent="">
-        <item name="android:layout_marginStart">@dimen/dp_8</item>
-        <item name="android:dividerHeight">@dimen/dp_2</item>
-    </style>
 </resources>

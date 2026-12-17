@@ -257,7 +257,6 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        if (!ensureAppFontCurrent()) return;
         application.addStaffChangeListener(staffChanged);
         preparePreview();
         updateUi();
@@ -266,7 +265,6 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!ensureAppFontCurrent()) return;
         resumed = true;
         speech.resume();
         observeDetectionScope();
