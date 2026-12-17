@@ -44,17 +44,13 @@
 
         <TextView
             android:id="@+id/settings_edit_cloud_url"
-            style="@style/PenButton"
-            android:layout_width="@dimen/dp_0"
-            android:layout_weight="1"
+            style="@style/PenFooterButton"
             android:text="@string/settings_edit_cloud_url_button" />
 
         <TextView
             android:id="@+id/settings_edit_cloud_token"
-            style="@style/PenPrimary"
-            android:layout_width="@dimen/dp_0"
+            style="@style/PenFooterPrimary"
             android:layout_marginStart="@dimen/dp_8"
-            android:layout_weight="1"
             android:text="@string/settings_edit_cloud_token_button" />
     </LinearLayout>
 </LinearLayout>

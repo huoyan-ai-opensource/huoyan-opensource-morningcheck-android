@@ -2,13 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/McHeader"
-    android:layout_width="match_parent"
-    android:layout_height="@dimen/dp_32"
-    android:background="@color/mc_white"
-    android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_8"
     tools:theme="@style/AppPreviewTheme">
 
     <FrameLayout
@@ -48,35 +42,23 @@
         <LinearLayout
             android:id="@+id/header_home"
             style="@style/McHeaderBack"
-            android:layout_width="@dimen/dp_56"
-            android:layout_height="@dimen/dp_24"
             android:layout_gravity="start|center_vertical"
-            android:background="@drawable/mc_button"
-            android:clickable="true"
             android:contentDescription="@string/department_back"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="@dimen/dp_0"
             android:orientation="horizontal"
-            android:paddingStart="@dimen/dp_5"
-            android:paddingEnd="@dimen/dp_5"
             android:visibility="gone">
 
             <ImageView
-                android:layout_width="@dimen/dp_9"
-                android:layout_height="@dimen/dp_9"
+                android:layout_width="@dimen/dp_10"
+                android:layout_height="@dimen/dp_10"
                 android:importantForAccessibility="no"
                 android:src="@drawable/mc_arrow_back" />
 
             <TextView
                 android:id="@+id/header_back_label"
-                style="@style/PenText"
+                style="@style/McHeaderBackLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:singleLine="true"
-                android:text="@string/department_back"
-                android:textColor="@color/mc_blue" />
+                android:text="@string/department_back" />
         </LinearLayout>
 
     </FrameLayout>

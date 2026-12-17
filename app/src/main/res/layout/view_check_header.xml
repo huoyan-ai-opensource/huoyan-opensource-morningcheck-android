@@ -2,16 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/check_header"
-    android:layout_width="match_parent"
+    style="@style/McHeader"
     android:layout_height="wrap_content"
-    android:background="@color/mc_white"
-    android:gravity="center_vertical"
-    android:minHeight="@dimen/dp_44"
-    android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_12"
-    android:paddingTop="@dimen/dp_8"
-    android:paddingEnd="@dimen/dp_12"
-    android:paddingBottom="@dimen/dp_8">
+    android:minHeight="@dimen/dp_32"
+    android:orientation="horizontal">
 
     <LinearLayout
         android:layout_width="@dimen/dp_0"
@@ -24,6 +18,8 @@
             style="@style/PenText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:textStyle="bold"
             tools:text="安和食堂 · 后厨" />
 
@@ -32,10 +28,9 @@
             style="@style/PenCaption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/dp_2"
             android:format12Hour="yyyy-MM-dd  HH:mm:ss"
             android:format24Hour="yyyy-MM-dd  HH:mm:ss"
-            android:textSize="@dimen/sp_7" />
+            android:textSize="@dimen/sp_6_5" />
     </LinearLayout>
 
     <TextView
@@ -45,6 +40,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_8"
         android:layout_marginEnd="@dimen/dp_8"
+        android:gravity="center"
         android:text="@string/ui_view_check_header_header_page_title_text" />
 
     <Space

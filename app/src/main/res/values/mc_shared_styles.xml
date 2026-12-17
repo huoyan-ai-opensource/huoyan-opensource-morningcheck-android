@@ -57,7 +57,7 @@
     <style name="McTypographyTheme" parent="Theme.AppCompat.Light.NoActionBar">
         <item name="mcTextPageTitleSize">@dimen/sp_12</item>
         <item name="mcTextTitleSize">@dimen/sp_12</item>
-        <item name="mcTextBodySize">@dimen/sp_8</item>
+        <item name="mcTextBodySize">@dimen/sp_9</item>
         <item name="mcTextCaptionSize">@dimen/sp_7</item>
 
         <item name="android:textAppearance">@style/McAppearanceBody</item>
@@ -161,8 +161,11 @@
     <style name="McHeader">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">@dimen/dp_32</item>
-        <item name="android:paddingLeft">@dimen/dp_8</item>
-        <item name="android:paddingRight">@dimen/dp_8</item>
+        <item name="android:background">@drawable/mc_page_header</item>
+        <item name="android:paddingStart">@dimen/dp_8</item>
+        <item name="android:paddingEnd">@dimen/dp_8</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:gravity">center_vertical</item>
     </style>
 
     <style name="McHeaderLogo">
@@ -180,10 +183,38 @@
     </style>
 
     <style name="McHeaderBack">
+        <item name="android:layout_width">@dimen/dp_56</item>
         <item name="android:layout_height">@dimen/dp_24</item>
+        <item name="android:paddingStart">@dimen/dp_5</item>
+        <item name="android:paddingEnd">@dimen/dp_5</item>
+        <item name="android:background">@drawable/mc_button</item>
+        <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="McHeaderBackLabel" parent="PenText">
+        <item name="android:textSize">@dimen/sp_8</item>
+        <item name="android:textColor">@color/mc_blue</item>
+        <item name="android:gravity">center</item>
+        <item name="android:singleLine">true</item>
+    </style>
+
+    <style name="McHomeHeaderAction" parent="PenButton">
+        <item name="android:layout_width">wrap_content</item>
         <item name="android:minWidth">@dimen/dp_56</item>
-        <item name="android:paddingLeft">@dimen/dp_5</item>
-        <item name="android:paddingRight">@dimen/dp_5</item>
+        <item name="android:paddingStart">@dimen/dp_4</item>
+        <item name="android:paddingEnd">@dimen/dp_4</item>
+        <item name="android:paddingTop">@dimen/dp_0</item>
+        <item name="android:paddingBottom">@dimen/dp_0</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="McHomeHeaderCloud" parent="PenButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+        <item name="android:paddingTop">@dimen/dp_0</item>
+        <item name="android:paddingBottom">@dimen/dp_0</item>
     </style>
 
     <style name="McHeaderTrailing">

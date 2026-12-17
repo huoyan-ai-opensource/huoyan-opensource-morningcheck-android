@@ -2,7 +2,6 @@
 <resources>
 
     <style name="PenText" parent="McText">
-        <item name="android:textSize">@dimen/sp_8</item>
         <item name="android:fontFamily">@font/retail_sans</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:includeFontPadding">false</item>
@@ -40,6 +39,7 @@
     </style>
 
     <style name="PenButton" parent="PenText">
+        <item name="android:textSize">@dimen/sp_8</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">@dimen/dp_24</item>
         <item name="android:paddingStart">@dimen/dp_6</item>
@@ -106,10 +106,31 @@
 
     <style name="PenFooter">
         <item name="android:background">@color/mc_white</item>
-        <item name="android:minHeight">@dimen/dp_42</item>
+        <item name="android:minHeight">@dimen/dp_40</item>
+        <item name="android:baselineAligned">false</item>
         <item name="android:paddingStart">@dimen/dp_16</item>
         <item name="android:paddingEnd">@dimen/dp_16</item>
         <item name="android:paddingTop">@dimen/dp_6</item>
         <item name="android:paddingBottom">@dimen/dp_6</item>
+    </style>
+
+    <!-- 页底操作与收菜维护页共用尺寸基准，长文案或大字号允许撑高。 -->
+    <style name="PenFooterButton" parent="PenButton">
+        <item name="android:layout_width">@dimen/dp_100</item>
+        <item name="android:minHeight">@dimen/dp_26</item>
+        <item name="android:paddingStart">@dimen/dp_4</item>
+        <item name="android:paddingEnd">@dimen/dp_4</item>
+        <item name="android:paddingTop">@dimen/dp_2</item>
+        <item name="android:paddingBottom">@dimen/dp_2</item>
+        <item name="android:textSize">@dimen/sp_9</item>
+    </style>
+
+    <style name="PenFooterPrimary" parent="PenFooterButton">
+        <item name="android:background">@drawable/mc_button_primary</item>
+        <item name="android:textColor">@color/mc_white</item>
+    </style>
+
+    <style name="PenFooterExit" parent="PenFooterButton">
+        <item name="android:textStyle">bold</item>
     </style>
 </resources>

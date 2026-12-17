@@ -89,8 +89,7 @@
 
             <TextView
                 android:id="@+id/check_exit"
-                style="@style/PenButton"
-                android:layout_width="wrap_content"
+                style="@style/PenFooterExit"
                 android:text="@string/security_check_exit" />
         </LinearLayout>
     </LinearLayout>

@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/settings_temperature_measurement_mode"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <TextView
             android:id="@+id/settings_temperature_measurement_mode"
@@ -47,7 +47,7 @@
             android:singleLine="false"
             android:text="@string/settings_temperature_mode_trigger"
             android:textColor="#637187"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
     </LinearLayout>
 
     <LinearLayout
@@ -63,7 +63,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/settings_temperature_read_mode"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <cc.huoyan.opensource.morningcheck.ChoiceSpinner
             android:id="@+id/settings_temperature_mode"
@@ -101,7 +101,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/ui_view_lighting_configuration_label_text"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <TextView
             android:id="@+id/settings_serial_path"
@@ -120,7 +120,7 @@
             android:paddingVertical="@dimen/dp_4"
             android:singleLine="false"
             android:textColor="#637187"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
     </LinearLayout>
 
     <LinearLayout
@@ -136,7 +136,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/ui_view_lighting_configuration_label_text_2"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <TextView
             android:id="@+id/settings_baud"
@@ -155,6 +155,6 @@
             android:paddingVertical="@dimen/dp_4"
             android:singleLine="false"
             android:textColor="#637187"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
     </LinearLayout>
 </LinearLayout>

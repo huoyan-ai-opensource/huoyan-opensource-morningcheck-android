@@ -79,9 +79,7 @@
 
         <TextView
             android:id="@+id/settings_save_cloud"
-            style="@style/PenPrimary"
-            android:layout_width="wrap_content"
-            android:minWidth="@dimen/dp_72"
+            style="@style/PenFooterPrimary"
             android:text="@string/settings_save_cloud_button" />
     </LinearLayout>
 </LinearLayout>

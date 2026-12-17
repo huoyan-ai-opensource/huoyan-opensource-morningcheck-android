@@ -8,8 +8,8 @@
     android:orientation="horizontal"
     android:paddingStart="@dimen/dp_16"
     android:paddingEnd="@dimen/dp_16"
-    android:paddingTop="@dimen/dp_6"
-    android:paddingBottom="@dimen/dp_6">
+    android:paddingTop="@dimen/dp_8"
+    android:paddingBottom="@dimen/dp_8">
 
     <TextView
         android:id="@+id/staff_row_name"
@@ -17,7 +17,6 @@
         android:layout_weight="1"
         android:gravity="start|center_vertical"
         android:maxLines="1"
-        android:textSize="@dimen/sp_9"
         android:textStyle="bold" />
 
     <TextView

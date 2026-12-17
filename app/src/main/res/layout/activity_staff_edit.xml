@@ -68,21 +68,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/dp_4"
+                android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/staff_edit_cancel"
-                    style="@style/McStaffFormButton"
-                    android:layout_width="@dimen/dp_0"
-                    android:layout_weight="1"
+                    style="@style/PenFooterButton"
                     android:text="@string/activation_code_cancel" />
 
                 <TextView
                     android:id="@+id/staff_edit_save"
-                    style="@style/McStaffFormButtonPrimary"
-                    android:layout_width="@dimen/dp_0"
-                    android:layout_marginStart="@dimen/dp_4"
-                    android:layout_weight="1"
+                    style="@style/PenFooterPrimary"
+                    android:layout_marginStart="@dimen/dp_6"
                     android:text="@string/ui_activity_staff_edit_staff_edit_save_text" />
             </LinearLayout>
         </LinearLayout>

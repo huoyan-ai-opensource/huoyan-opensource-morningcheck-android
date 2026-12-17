@@ -9,17 +9,15 @@
 
     <TextView
         android:id="@+id/enrollment_camera_settings"
-        style="@style/PenButton"
-        android:layout_width="wrap_content"
+        style="@style/PenFooterButton"
+        android:layout_marginEnd="@dimen/dp_6"
         android:text="@string/face_enrollment_camera_settings"
         android:visibility="gone" />
 
     <TextView
         android:id="@+id/enrollment_capture"
-        style="@style/PenPrimary"
-        android:layout_width="wrap_content"
+        style="@style/PenFooterPrimary"
         android:background="@drawable/mc_face_capture"
-        android:minWidth="@dimen/dp_68"
         android:text="@string/face_enrollment_capture" />
 
     <Space
@@ -29,11 +27,9 @@
 
     <TextView
         android:id="@+id/enrollment_faces_clear"
-        style="@style/PenPrimary"
-        android:layout_width="wrap_content"
+        style="@style/PenFooterPrimary"
         android:layout_marginStart="@dimen/dp_8"
         android:background="@drawable/mc_face_forget"
         android:contentDescription="@string/face_samples_clear"
-        android:minWidth="@dimen/dp_68"
         android:text="@string/face_samples_forget_short" />
 </LinearLayout>

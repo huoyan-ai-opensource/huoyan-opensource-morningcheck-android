@@ -8,8 +8,8 @@
     android:orientation="horizontal"
     android:paddingStart="@dimen/dp_16"
     android:paddingEnd="@dimen/dp_16"
-    android:paddingTop="@dimen/dp_6"
-    android:paddingBottom="@dimen/dp_6">
+    android:paddingTop="@dimen/dp_8"
+    android:paddingBottom="@dimen/dp_8">
 
     <TextView
         android:id="@+id/record_row_name"
@@ -19,7 +19,7 @@
         android:id="@+id/record_row_date"
         style="@style/McListBodyCell"
         android:layout_weight="1.5"
-        android:maxLines="1" />
+        android:maxLines="2" />
 
     <TextView
         android:id="@+id/record_row_result"

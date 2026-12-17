@@ -37,38 +37,6 @@
                 android:layout_weight="1" />
         </LinearLayout>
 
-        <LinearLayout
-            style="@style/PenFooter"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/result_flow_state"
-                style="@style/PenCaption"
-                android:layout_width="@dimen/dp_0"
-                android:layout_height="wrap_content"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/result_stay"
-                style="@style/PenButton"
-                android:layout_width="wrap_content"
-                android:text="@string/mc_result_stay_here" />
-
-            <TextView
-                android:id="@+id/result_next"
-                style="@style/PenPrimary"
-                android:layout_width="wrap_content"
-                android:layout_marginStart="@dimen/dp_6"
-                android:text="@string/ui_activity_result_design_result_next_text" />
-
-            <TextView
-                android:id="@+id/result_exit"
-                style="@style/PenButton"
-                android:layout_width="wrap_content"
-                android:layout_marginStart="@dimen/dp_6"
-                android:text="@string/security_check_exit" />
-        </LinearLayout>
+        <include layout="@layout/view_result_actions" />
     </LinearLayout>
 </LinearLayout>

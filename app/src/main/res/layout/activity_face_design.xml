@@ -6,13 +6,7 @@
     android:background="@color/mc_bg"
     android:orientation="vertical">
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_36">
-
-        <include layout="@layout/view_app_header" />
-
-    </FrameLayout>
+    <include layout="@layout/view_app_header" />
 
     <LinearLayout
         android:id="@+id/page_content"

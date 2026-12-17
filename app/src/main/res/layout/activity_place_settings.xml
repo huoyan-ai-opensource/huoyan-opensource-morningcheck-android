@@ -97,17 +97,13 @@
 
             <TextView
                 android:id="@+id/place_login"
-                style="@style/PenButton"
-                android:layout_width="wrap_content"
-                android:minWidth="@dimen/dp_72"
+                style="@style/PenFooterButton"
                 android:text="@string/ui_activity_place_settings_place_login_text" />
 
             <TextView
                 android:id="@+id/place_save"
-                style="@style/PenPrimary"
-                android:layout_width="wrap_content"
+                style="@style/PenFooterPrimary"
                 android:layout_marginStart="@dimen/dp_8"
-                android:minWidth="@dimen/dp_72"
                 android:text="@string/security_password_save" />
         </LinearLayout>
     </LinearLayout>

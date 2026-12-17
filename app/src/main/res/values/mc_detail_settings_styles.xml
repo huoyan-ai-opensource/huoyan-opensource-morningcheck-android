@@ -2,7 +2,7 @@
 <resources>
 
     <style name="McDetailSettingValue" parent="PenCaption">
-        <item name="android:textSize">@dimen/sp_8</item>
+        <item name="android:textSize">?attr/mcTextBodySize</item>
         <item name="android:textColor">@color/mc_muted</item>
         <item name="android:gravity">end|center_vertical</item>
     </style>

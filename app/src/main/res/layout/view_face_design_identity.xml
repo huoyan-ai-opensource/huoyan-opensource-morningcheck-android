@@ -28,8 +28,7 @@
         android:layout_marginStart="@dimen/dp_4"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
-        android:textSize="@dimen/sp_7" />
+        android:maxLines="2" />
 
     <TextView
         android:id="@+id/enrollment_choose_staff"

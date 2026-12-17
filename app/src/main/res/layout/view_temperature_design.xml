@@ -40,22 +40,11 @@
         style="@style/PenFooter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="end|center_vertical"
-        android:minHeight="@dimen/dp_42"
-        android:paddingStart="@dimen/dp_16"
-        android:paddingTop="@dimen/dp_6"
-        android:paddingEnd="@dimen/dp_16"
-        android:paddingBottom="@dimen/dp_6"
-        android:paddingHorizontal="@dimen/dp_16"
-        android:paddingVertical="@dimen/dp_6">
+        android:gravity="end|center_vertical">
 
         <TextView
             android:id="@+id/settings_read_temperature"
-            style="@style/PenButton"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="@dimen/dp_24"
+            style="@style/PenFooterButton"
             android:text="@string/ui_view_temperature_design_settings_read_temperature_text" />
     </LinearLayout>
 </LinearLayout>

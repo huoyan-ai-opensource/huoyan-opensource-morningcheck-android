@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/ui_view_camera_design_config_label_text_2"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <TextView
             android:id="@+id/settings_choose_active_camera"
@@ -50,7 +50,7 @@
             android:paddingVertical="@dimen/dp_4"
             android:text="@string/ui_view_camera_design_config_settings_choose_active_camera_text"
             android:textColor="#637187"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
     </LinearLayout>
 
     <LinearLayout
@@ -66,7 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/ui_view_camera_design_config_label_text_3"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <TextView
             android:id="@+id/settings_camera_resolution"
@@ -83,7 +83,7 @@
             android:paddingVertical="@dimen/dp_4"
             android:text="@string/ui_view_camera_design_config_settings_camera_resolution_text"
             android:textColor="#637187"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
     </LinearLayout>
 
     <LinearLayout
@@ -99,7 +99,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/ui_view_camera_design_config_label_text_4"
-            android:textSize="@dimen/sp_8" />
+            android:textSize="?attr/mcTextBodySize" />
 
         <cc.huoyan.opensource.morningcheck.LandscapeSwitch
             android:id="@+id/settings_camera_mirror"

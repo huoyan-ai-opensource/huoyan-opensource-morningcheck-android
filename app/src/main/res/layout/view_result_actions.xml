@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/PenFooter"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <TextView
+        android:id="@+id/result_flow_state"
+        style="@style/PenCaption"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/dp_6"
+        android:layout_weight="1" />
+
+    <!-- 为倒计时预留四分之一。按钮组靠右按内容测量，仅在宽度不足时均分缩减量。 -->
+    <FrameLayout
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="3">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|center_vertical"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/result_stay"
+                style="@style/PenFooterButton"
+                android:layout_weight="1"
+                android:text="@string/mc_result_stay_here" />
+
+            <TextView
+                android:id="@+id/result_next"
+                style="@style/PenFooterPrimary"
+                android:layout_marginStart="@dimen/dp_6"
+                android:layout_weight="1"
+                android:text="@string/ui_activity_result_design_result_next_text" />
+
+            <TextView
+                android:id="@+id/result_exit"
+                style="@style/PenFooterExit"
+                android:layout_marginStart="@dimen/dp_6"
+                android:layout_weight="1"
+                android:text="@string/security_check_exit" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>
