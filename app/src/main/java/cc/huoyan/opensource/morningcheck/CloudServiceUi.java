@@ -35,8 +35,6 @@ final class CloudServiceUi {
         View badge = activity.findViewById(R.id.home_cloud_pending);
         if (badge != null)
             badge.setOnClickListener(badge.getVisibility() == View.VISIBLE ? v -> open() : null);
-        View entry = activity.findViewById(R.id.settings_cloud_service);
-        if (entry != null) entry.setOnClickListener(v -> open());
         refresh();
     }
 
@@ -116,10 +114,6 @@ final class CloudServiceUi {
                     known ? enabled ? activity.getString(R.string.i18n_a_on) : activity.getString(R.string.i18n_a_off)
                             : activity.getString(R.string.i18n_a_unknown)));
         }
-        TextView entryState = activity.findViewById(R.id.settings_cloud_service_value);
-        if (entryState != null)
-            entryState.setText(known ? enabled ? activity.getString(R.string.i18n_a_on)
-                    : activity.getString(R.string.i18n_a_off) : activity.getString(R.string.i18n_a_unknown));
         Switch toggle = controls == null ? null : controls.findViewById(R.id.license_cloud_enabled);
         if (toggle != null) {
             renderingToggle = true;

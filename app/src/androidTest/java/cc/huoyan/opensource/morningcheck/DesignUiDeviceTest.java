@@ -849,12 +849,13 @@ public final class DesignUiDeviceTest {
                 });
             }
         });
-        SystemSettingsActivity page = launch(SystemSettingsActivity.class);
+        HomeActivity page = launch(HomeActivity.class);
         await(() -> app.sdkSession().viewState().ready);
         main(() -> {
-            assertEquals("进入普通系统设置不能后台查询云托管", 0, reads.get());
+            assertEquals("进入首页不能后台查询云托管", 0, reads.get());
             assertNull("云端开关只存在于独立弹窗", page.findViewById(R.id.license_cloud_enabled));
-            assertTrue(page.findViewById(R.id.settings_cloud_service).performClick());
+            // 系统设置已移除入口，直接通过现有宿主验证弹窗的确认和回读。
+            ((CloudServiceUi) field(page, "cloudService")).open();
             return null;
         });
         await(() -> cloudControls(page) != null && cloudControls(page).findViewById(R.id.license_cloud_enabled).isEnabled());
@@ -871,8 +872,12 @@ public final class DesignUiDeviceTest {
         });
         await(() -> writes.get() == 1);
         scenario.recreate();
-        await(() -> resumed() instanceof SystemSettingsActivity && resumed() != page);
-        SystemSettingsActivity restored = main(() -> (SystemSettingsActivity) resumed());
+        await(() -> resumed() instanceof HomeActivity && resumed() != page);
+        HomeActivity restored = main(() -> {
+            HomeActivity home = (HomeActivity) resumed();
+            ((CloudServiceUi) field(home, "cloudService")).open();
+            return home;
+        });
         await(() -> cloudControls(restored) != null && cloudControls(restored).isShowing());
         main(() -> {
             assertFalse(cloudControls(restored).findViewById(R.id.license_cloud_enabled).isEnabled());
@@ -908,7 +913,7 @@ public final class DesignUiDeviceTest {
         assertEquals("开启和关闭都只能各提交一次", 2, writes.get());
     }
 
-    private AlertDialog cloudControls(SystemSettingsActivity page) throws Exception {
+    private AlertDialog cloudControls(HomeActivity page) throws Exception {
         return (AlertDialog) field(field(page, "cloudService"), "controls");
     }
 
@@ -1510,6 +1515,7 @@ public final class DesignUiDeviceTest {
         SystemSettingsActivity system = launch(SystemSettingsActivity.class);
         main(() -> {
             visible(system, system.findViewById(R.id.settings_shop_name));
+            assertEquals(0, system.getResources().getIdentifier("settings_cloud_service", "id", system.getPackageName()));
             system.findViewById(R.id.settings_font_current).performClick();
             return null;
         });
@@ -1732,11 +1738,8 @@ public final class DesignUiDeviceTest {
                     AlertDialog choice = DesignChoiceDialog.create(page, "选择部门", "点选后关闭",
                             labels, count - 1, value -> fail("取消和重选不能提交"));
                     ImmersiveUi.show(choice);
-                    android.content.res.Configuration configuration = page.getResources().getConfiguration();
                     int margin = page.getResources().getDimensionPixelSize(R.dimen.dp_10);
-                    int maxWidth = page.getResources().getDimensionPixelSize(
-                            configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                                    && configuration.screenHeightDp >= 480 ? R.dimen.dp_240 : R.dimen.dp_200);
+                    int maxWidth = page.getResources().getDimensionPixelSize(R.dimen.dp_280);
                     int width = Math.max(1, Math.min(page.getWindow().getDecorView().getWidth() - margin * 2,
                             maxWidth));
                     // 此处仍在 show 的同一次主线程调用中，异步 OnShowListener 尚未执行。

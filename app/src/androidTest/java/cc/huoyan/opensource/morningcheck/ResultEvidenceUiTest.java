@@ -543,13 +543,6 @@ public final class ResultEvidenceUiTest {
             String placeName = activity.currentShopName();
             place.setText(placeName.isEmpty() ? "未设置场所" : placeName);
             assertFalse("场所名称展示不应保留旧扫码导航监听", place.hasOnClickListeners());
-            int iconDp = activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                    && activity.getResources().getConfiguration().screenWidthDp < 1100 ? 24 : 28;
-            for (int id : homeShortcutIds()) {
-                View icon = ((ViewGroup) home.findViewById(id)).getChildAt(0);
-                icon.getLayoutParams().width = Math.round(iconDp * activity.getResources().getDisplayMetrics().density);
-                icon.getLayoutParams().height = icon.getLayoutParams().width;
-            }
             measureDetached(home, window.getWidth(), window.getHeight());
             saveScreenshot(home, "home-current-design-layout-only");
             ScrollView scroll = home.findViewById(R.id.home_shortcut_scroll);
@@ -685,15 +678,15 @@ public final class ResultEvidenceUiTest {
     }
 
     private static String homeCardDescription(int id) {
-        if (id == R.id.home_staff) return "资料、部门与人脸";
-        if (id == R.id.home_records) return "检查结果与照片";
-        if (id == R.id.home_connection) return "本机与局域网";
-        if (id == R.id.home_authorization) return "授权状态与激活";
-        if (id == R.id.home_camera) return "头部与手部预览";
-        if (id == R.id.home_lighting) return "串口与 GPIO 补光";
-        if (id == R.id.home_items) return "着装与体温阈值";
-        if (id == R.id.home_temperature) return "串口配置与测试";
-        if (id == R.id.home_system) return "语音、字号与安全";
+        if (id == R.id.home_staff) return "资料 · 部门 · 人脸";
+        if (id == R.id.home_records) return "检查结果 · 照片";
+        if (id == R.id.home_connection) return "本机 · 局域网";
+        if (id == R.id.home_authorization) return "授权状态 · 激活";
+        if (id == R.id.home_camera) return "头部 · 手部预览";
+        if (id == R.id.home_lighting) return "串口 · GPIO 补光";
+        if (id == R.id.home_items) return "着装 · 体温阈值";
+        if (id == R.id.home_temperature) return "串口配置 · 测试";
+        if (id == R.id.home_system) return "语音 · 字号 · 安全";
         throw new AssertionError("没有对应短描述的当前首页卡片：" + id);
     }
 

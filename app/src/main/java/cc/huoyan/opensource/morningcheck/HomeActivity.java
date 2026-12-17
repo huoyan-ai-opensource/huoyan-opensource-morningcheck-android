@@ -11,7 +11,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -315,6 +314,20 @@ public final class HomeActivity extends BaseMorningActivity {
         showHomeStatus(sdkSession.viewState(), localSdkMissing);
     }
 
+    /** 首页按客户端实际选择的通道标注本机或局域网，不显示连接地址。 */
+    private String homeConnectionLabel() {
+        try {
+            SdkConfig config = MorningSdkSettings.read(prefs);
+            if (config.getResolvedChannel(Build.VERSION.SDK_INT) == SdkConfig.Channel.AIDL) {
+                return getString(R.string.ui_view_sdk_design_settings_sdk_local_text);
+            }
+            return getString(SdkInstallationPolicy.requiresLocalShell(config, Build.VERSION.SDK_INT)
+                    ? R.string.mc_home_local_ws : R.string.ui_view_sdk_design_settings_sdk_lan_text);
+        } catch (IllegalArgumentException invalidConfiguration) {
+            return getString(R.string.i18n_a_unknown);
+        }
+    }
+
     private void showHomeStatus(MorningSdkState state, boolean missing) {
         if (content == null) return;
         boolean ready = state.ready && !missing;
@@ -322,8 +335,8 @@ public final class HomeActivity extends BaseMorningActivity {
         String detail = missing ? getString(R.string.i18n_a_install_the_sdk_to_start_checking)
                 : state.needsActivation ? getString(R.string.i18n_a_activate_this_device_to_start)
                 : ready ? getString(R.string.i18n_a_identity_temperature_head_hands) : UiMessages.text(this, state.detail);
-        int background = Color.parseColor(missing ? "#C93535" : state.needsActivation ? "#F5C842"
-                : ready ? "#3F3EED" : "#64748B");
+        int background = Color.parseColor(missing ? "#C93535" : state.needsActivation ? "#F4C542"
+                : ready ? "#3F3EED" : "#66758B");
         content.findViewById(R.id.home_hero_panel).setBackgroundTintList(
                 android.content.res.ColorStateList.valueOf(background));
         ((TextView) content.findViewById(R.id.home_hero_detail)).setText(detail);
@@ -334,12 +347,9 @@ public final class HomeActivity extends BaseMorningActivity {
             notice(title + "\n" + detail);
             return true;
         });
-        badge.setTextColor(ContextCompat.getColor(this, R.color.mc_muted));
-        badge.setBackgroundTintList(null);
         ((TextView) findViewById(R.id.home_status_message)).setText(
                 getString(R.string.i18n_a_device_connection, UiMessages.text(this, DeviceIdentity.hardwareSerial(this)),
-                        MorningSdkSettings.transportIndex(prefs) == 2 ? getString(R.string.i18n_a_lan)
-                                : getString(R.string.i18n_a_local)));
+                        homeConnectionLabel()));
         TextView start = content.findViewById(R.id.home_start);
         boolean blocked = !ready && !missing && !state.needsActivation;
         boolean needsPermission = sdkSession.permissionRequired() && !missing;
@@ -349,8 +359,8 @@ public final class HomeActivity extends BaseMorningActivity {
                 : blocked ? getString(R.string.i18n_a_loading_sdk) : getString(R.string.i18n_a_start_check));
         start.setTextColor(ready ? Ui.BLUE : Color.WHITE);
         start.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                Color.parseColor(missing ? "#AA2626" : state.needsActivation ? "#AF7D13"
-                        : ready ? "#EBEEFF" : "#4F5D73")));
+                Color.parseColor(missing ? "#AA2626" : state.needsActivation ? "#B57B12"
+                        : ready ? "#EDF0FF" : "#536176")));
         start.setContentDescription(start.getText() + "，" + title + "，" + detail);
     }
 }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mc_home_tile_min_height">@dimen/dp_50</dimen>
+</resources>

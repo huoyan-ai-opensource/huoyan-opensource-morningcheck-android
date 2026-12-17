@@ -846,17 +846,7 @@ public final class FontSizeUiTest {
             ((TextView) required(root, "home_status_badge")).setText(context.getString(R.string.i18n_a_app_sdk_version,
                     BuildConfig.VERSION_NAME, "FONT-TEST"));
             ((TextView) required(root, "home_status_message")).setText(context.getString(R.string.i18n_a_device_connection,
-                    "FONT-TEST-SN", context.getString(MorningSdkSettings.transportIndex(device) == 2
-                            ? R.string.i18n_a_lan : R.string.i18n_a_local)));
-            int iconDp = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                    && context.getResources().getConfiguration().screenWidthDp < 1100 ? 24 : 28;
-            for (int id : new int[]{R.id.home_staff, R.id.home_records, R.id.home_connection,
-                    R.id.home_lighting, R.id.home_authorization, R.id.home_camera,
-                    R.id.home_items, R.id.home_temperature, R.id.home_system}) {
-                View icon = ((ViewGroup) root.findViewById(id)).getChildAt(0);
-                icon.getLayoutParams().width = Math.round(iconDp * context.getResources().getDisplayMetrics().density);
-                icon.getLayoutParams().height = icon.getLayoutParams().width;
-            }
+                    "FONT-TEST-SN", context.getString(R.string.mc_home_local_ws)));
         } else if (layout == R.layout.activity_check_design_ready) {
             ((TextView) required(root, "check_person")).setText("等待准备");
             ((TextView) required(root, "check_person_detail")).setText("");

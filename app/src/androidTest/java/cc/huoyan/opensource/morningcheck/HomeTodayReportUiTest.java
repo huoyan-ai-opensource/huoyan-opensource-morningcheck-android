@@ -258,13 +258,6 @@ public final class HomeTodayReportUiTest {
         place.setVisibility(View.VISIBLE);
         place.setText("未设置场所");
         assertHomePlace(root, "");
-        int iconDp = context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                && context.getResources().getConfiguration().screenWidthDp < 1100 ? 24 : 28;
-        for (int id : SHORTCUTS) {
-            View icon = ((ViewGroup) root.findViewById(id)).getChildAt(0);
-            icon.getLayoutParams().width = Math.round(iconDp * context.getResources().getDisplayMetrics().density);
-            icon.getLayoutParams().height = icon.getLayoutParams().width;
-        }
     }
 
     private static void assertHomePlace(View root, String name) {

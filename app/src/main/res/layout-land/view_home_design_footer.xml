@@ -1,36 +1,47 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/dp_32"
-    android:paddingStart="@dimen/dp_16"
-    android:paddingEnd="@dimen/dp_16"
-    android:paddingBottom="@dimen/dp_8"
-    android:gravity="center_vertical">
+    android:minHeight="@dimen/dp_32">
 
-    <TextView
-        android:id="@+id/home_status_badge"
-        style="@style/PenCaption"
-        android:layout_width="@dimen/dp_0"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:maxLines="2"
-        android:textSize="@dimen/sp_6" />
+    <cc.huoyan.opensource.morningcheck.HomeWatermarkView
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dp_32"
+        android:layout_gravity="bottom"
+        android:importantForAccessibility="no" />
 
-    <TextView
-        style="@style/PenCaption"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="@string/ui_view_home_design_footer_label_text"
-        android:textSize="@dimen/sp_6" />
+        android:layout_gravity="bottom"
+        android:layout_marginStart="@dimen/dp_16"
+        android:layout_marginEnd="@dimen/dp_16"
+        android:layout_marginBottom="@dimen/dp_8"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/home_status_message"
-        style="@style/PenCaption"
-        android:layout_width="@dimen/dp_0"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="end"
-        android:maxLines="2"
-        android:textSize="@dimen/sp_6" />
-</LinearLayout>
+        <TextView
+            android:id="@+id/home_status_badge"
+            style="@style/HomeDesignFooter"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start" />
+
+        <TextView
+            style="@style/HomeDesignFooter"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="@string/ui_view_home_design_footer_label_text" />
+
+        <TextView
+            android:id="@+id/home_status_message"
+            style="@style/HomeDesignFooter"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="end" />
+    </LinearLayout>
+</FrameLayout>

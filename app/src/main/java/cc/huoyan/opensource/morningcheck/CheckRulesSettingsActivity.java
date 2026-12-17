@@ -184,7 +184,7 @@ public final class CheckRulesSettingsActivity extends BaseDeviceSettingsActivity
         shown.setOnShowListener(ignored -> {
             if (shown.getWindow() == null) return;
             int width = Math.min(getWindow().getDecorView().getWidth() - getResources().getDimensionPixelSize(R.dimen.dp_20) * 2,
-                    getResources().getDimensionPixelSize(R.dimen.dp_260));
+                    getResources().getDimensionPixelSize(R.dimen.dp_280));
             shown.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             shown.getWindow().setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         });

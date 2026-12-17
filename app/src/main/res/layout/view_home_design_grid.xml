@@ -8,7 +8,7 @@
     android:rowCount="5">
 
     <LinearLayout
-        android:id="@+id/home_staff"
+        android:id="@+id/home_records"
         style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
         android:layout_height="wrap_content"
@@ -20,51 +20,7 @@
         android:layout_row="0"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
-
-        <androidx.appcompat.widget.AppCompatImageView
-            android:layout_width="@dimen/dp_14"
-            android:layout_height="@dimen/dp_14"
-            android:importantForAccessibility="no"
-            android:src="@drawable/mc_home_people"
-            app:tint="@color/mc_blue" />
-
-        <LinearLayout
-            style="@style/HomeDesignTileText"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <TextView
-                style="@style/HomeDesignTileTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/ui_view_home_design_grid_label_text"
-                android:textStyle="bold" />
-
-            <TextView
-                style="@style/HomeDesignTileCaption"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/ui_view_home_design_grid_label_text_2" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/home_records"
-        style="@style/HomeDesignTile"
-        android:layout_width="@dimen/dp_0"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/dp_6"
-        android:layout_marginBottom="@dimen/dp_6"
-        android:layout_column="1"
-        android:layout_columnWeight="1"
-        android:layout_gravity="fill"
-        android:layout_row="0"
-        android:background="@drawable/mc_panel_ripple"
-        android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -94,6 +50,48 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/home_staff"
+        style="@style/HomeDesignTile"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dp_6"
+        android:layout_marginBottom="@dimen/dp_6"
+        android:layout_column="1"
+        android:layout_columnWeight="1"
+        android:layout_gravity="fill"
+        android:layout_row="0"
+        android:background="@drawable/mc_panel_ripple"
+        android:clickable="true"
+        android:focusable="true">
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:layout_width="@dimen/dp_14"
+            android:layout_height="@dimen/dp_14"
+            android:importantForAccessibility="no"
+            android:src="@drawable/mc_home_people"
+            app:tint="@color/mc_blue" />
+
+        <LinearLayout
+            style="@style/HomeDesignTileText"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/HomeDesignTileTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_view_home_design_grid_label_text"
+                android:textStyle="bold" />
+
+            <TextView
+                style="@style/HomeDesignTileCaption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/ui_view_home_design_grid_label_text_2" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/home_connection"
         style="@style/HomeDesignTile"
         android:layout_width="@dimen/dp_0"
@@ -106,8 +104,7 @@
         android:layout_row="1"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -149,8 +146,7 @@
         android:layout_row="1"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -192,8 +188,7 @@
         android:layout_row="2"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -235,8 +230,7 @@
         android:layout_row="2"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -278,8 +272,7 @@
         android:layout_row="3"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -321,8 +314,7 @@
         android:layout_row="3"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"
@@ -364,8 +356,7 @@
         android:layout_row="4"
         android:background="@drawable/mc_panel_ripple"
         android:clickable="true"
-        android:focusable="true"
-        android:minHeight="@dimen/dp_38">
+        android:focusable="true">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:layout_width="@dimen/dp_14"

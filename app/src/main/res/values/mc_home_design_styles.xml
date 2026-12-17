@@ -1,9 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
 
-    <!-- 首页与收菜使用相同卡片比例，窄横屏仅改变图文排列。 -->
+    <!-- 最小宽度不足 320dp 时，按项目的最小尺寸表保留 44dp 触控区域。 -->
+    <dimen name="mc_home_tile_min_height">@dimen/dp_66</dimen>
+
+    <!-- 首页卡片统一左图右文，竖屏双列收紧内边距。 -->
     <style name="HomeDesignTileWide">
         <item name="android:orientation">horizontal</item>
+        <item name="android:minHeight">@dimen/mc_home_tile_min_height</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:padding">@dimen/dp_10</item>
     </style>
@@ -30,9 +34,16 @@
     </style>
 
     <style name="HomeDesignTileCaption" parent="PenCaption">
+        <item name="android:textColor">#6E7C90</item>
         <item name="android:textSize">@dimen/sp_6</item>
         <item name="android:layout_marginTop">@dimen/dp_2</item>
         <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="HomeDesignFooter" parent="PenCaption">
+        <item name="android:textColor">#66758B</item>
+        <item name="android:textSize">@dimen/sp_6</item>
+        <item name="android:lineSpacingExtra">@dimen/dp_2_5</item>
     </style>
 
     <style name="HomeDesignAbout" parent="McButton">

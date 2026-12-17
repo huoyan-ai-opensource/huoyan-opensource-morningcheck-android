@@ -19,13 +19,9 @@ import cc.huoyan.opensource.morningcheck.sdk.SdkInstallationPolicy;
 public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
     private SdkInstallController sdkInstall;
     private SdkInstallController clientInstall;
-    private CloudServiceUi cloudService;
-    private boolean restoreCloudDialog;
 
     @Override
     protected void setupSettings(Bundle state) {
-        cloudService = new CloudServiceUi(this);
-        restoreCloudDialog = state != null && state.getBoolean("system.cloud_dialog");
         sdkInstall = new SdkInstallController(this, state, () -> {
             try {
                 cc.huoyan.morningcheck.sdk.client.SdkConfig config = MorningSdkSettings.read(prefs);
@@ -49,8 +45,6 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
 
     @Override
     protected void onPause() {
-        restoreCloudDialog = cloudService.isShowing();
-        cloudService.stop();
         sdkInstall.onPause();
         clientInstall.onPause();
         super.onPause();
@@ -58,7 +52,6 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
 
     @Override
     protected void onSaveInstanceState(Bundle state) {
-        state.putBoolean("system.cloud_dialog", restoreCloudDialog || cloudService.isShowing());
         sdkInstall.saveState(state);
         clientInstall.saveState(state);
         super.onSaveInstanceState(state);
@@ -123,23 +116,6 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         });
         settingsAction(form, R.id.settings_voice_row, voice::toggle);
         settingsAction(form, R.id.settings_capabilities, this::showCapabilities);
-        cloudService.bind();
-    }
-
-    @Override
-    protected void onSettingsResumed() {
-        cloudService.refresh();
-        if (restoreCloudDialog) {
-            restoreCloudDialog = false;
-            cloudService.open();
-        }
-    }
-
-    @Override
-    protected void releaseSettingsView() {
-        if (cloudService == null) return;
-        restoreCloudDialog |= cloudService.isShowing();
-        cloudService.stop();
     }
 
     @Override
@@ -187,7 +163,7 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         configuration.fontScale = AppFontSettings.scaleFor(index);
         Resources resources = context.createConfigurationContext(configuration).getResources();
         // 预览沿用选择弹窗的可读字号，直接按目标档换算，避免叠加当前应用的缩放。
-        return resources.getDimension(R.dimen.sp_8);
+        return resources.getDimension(R.dimen.sp_9);
     }
 
     private void showCapabilities() {
@@ -198,7 +174,6 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
     @Override
     protected void refreshStatus() {
         super.refreshStatus();
-        if (cloudService != null) cloudService.refresh();
         if (formView != null) {
             String version = sdkSession.certificate().optString("sdk_version", "").trim();
             TextView sdkVersion = formView.findViewById(R.id.settings_system_sdk_version);
@@ -239,9 +214,5 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
             toast(getString(R.string.i18n_b_settings_saved));
         });
         ImmersiveUi.show(dialog);
-        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-        dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels
-                        - getResources().getDimensionPixelSize(R.dimen.dp_24),
-                getResources().getDimensionPixelSize(R.dimen.dp_260)), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 }

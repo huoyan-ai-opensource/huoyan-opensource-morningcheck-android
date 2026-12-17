@@ -113,8 +113,11 @@ final class ProjectDialog extends AlertDialog {
         // 浮动窗口自己的 IME inset 已被系统消耗，按宿主的键盘高度限制正文，保留底部按钮。
         lastInputBottom = inputBottom(hostDecor);
         hostHeight = Math.max(1, hostHeight - lastInputBottom);
+        // 表单及多按钮确认沿用收菜编辑、删除弹窗的宽度，纯提示保持紧凑。
+        int maxWidth = spec.body != null || spec.negative != null || spec.neutral != null
+                ? R.dimen.dp_280 : R.dimen.dp_220;
         int width = Math.max(1, Math.min(hostWidth - margin * 2,
-                getContext().getResources().getDimensionPixelSize(R.dimen.dp_220)));
+                getContext().getResources().getDimensionPixelSize(maxWidth)));
         getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         View scroll = panel.findViewById(R.id.confirmation_scroll);

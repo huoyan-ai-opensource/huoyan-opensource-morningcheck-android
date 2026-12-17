@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 大屏随应用尺寸表缩放，窗口实际大小仍受可用区域和安全边距限制。 -->
+    <dimen name="mc_health_date_width">@dimen/dp_460</dimen>
+    <dimen name="mc_health_date_height">@dimen/dp_280</dimen>
+    <dimen name="mc_health_date_touch">@dimen/dp_30</dimen>
+</resources>

@@ -218,8 +218,9 @@
     <string name="i18n_a_year">%1$d年</string>
     <string name="i18n_a_home_stats">未检：%1$d\n已检：%2$d\n正常：%3$d\n异常：%4$d</string>
     <string name="i18n_a_home_stats_failed">首页统计读取失败：%1$s</string>
-    <string name="i18n_a_app_sdk_version">客户端 v%1$s\nSDK %2$s</string>
-    <string name="i18n_a_device_connection">SN %1$s\nSDK 连接方式  %2$s</string>
+    <string name="i18n_a_app_sdk_version">客户端：v%1$s\nSDK：%2$s</string>
+    <string name="i18n_a_device_connection">SN：%1$s\nSDK 连接方式：%2$s</string>
+    <string name="mc_home_local_ws">本机 WS</string>
     <string name="i18n_a_license_fields">激活时间：%1$s\n过期时间：%2$s\n授权版本：%3$s</string>
     <string name="i18n_a_question">%1$s？</string>
 </resources>

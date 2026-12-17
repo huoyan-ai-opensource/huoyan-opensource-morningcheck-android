@@ -72,7 +72,7 @@ public final class LocalizationUiTest {
                     R.layout.activity_check_design_active, R.layout.dialog_project_alert,
                     R.layout.dialog_record_date_design, R.layout.dialog_security_password,
                     R.layout.view_sdk_design, R.layout.view_license_design,
-                    R.layout.dialog_cloud_service, R.layout.view_system_cloud_service_entry}) {
+                    R.layout.dialog_cloud_service, R.layout.view_system_design}) {
                 View root = LayoutInflater.from(english).inflate(resource, null);
                 assertEnglishText(root, english.getResources().getResourceEntryName(resource));
             }

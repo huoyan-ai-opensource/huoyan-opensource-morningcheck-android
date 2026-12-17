@@ -77,13 +77,9 @@
 
         <TextView
             android:id="@+id/home_settings"
-            style="@style/PenButton"
-            android:layout_width="@dimen/dp_56"
-            android:minHeight="@dimen/dp_24"
+            style="@style/McHomeHeaderAction"
             android:layout_marginStart="@dimen/dp_8"
-            android:text="@string/mc_home_design_about"
-            android:textStyle="bold"
-            android:textSize="@dimen/sp_8" />
+            android:text="@string/mc_home_design_about" />
     </LinearLayout>
 
     <LinearLayout
@@ -114,23 +110,14 @@
                 style="@style/PenCaption"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:format12Hour="yyyy-MM-dd EEEE  HH:mm:ss"
-                android:format24Hour="yyyy-MM-dd EEEE  HH:mm:ss"
+                android:format12Hour="yyyy-MM-dd E  HH:mm:ss"
+                android:format24Hour="yyyy-MM-dd E  HH:mm:ss"
                 android:textSize="@dimen/sp_6_5" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/home_cloud_pending"
-            style="@style/PenCaption"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/dp_24"
-            android:background="@drawable/mc_field"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:paddingStart="@dimen/dp_8"
-            android:paddingEnd="@dimen/dp_8"
+            style="@style/McHomeHeaderCloud"
             android:text="@string/ui_view_home_design_header_home_cloud_pending_text"
             android:visibility="gone" />
     </LinearLayout>
