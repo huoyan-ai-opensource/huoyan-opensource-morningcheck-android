@@ -92,6 +92,27 @@
             </intent-filter>
         </receiver>
 
+        <!-- B02 在用户解锁前枚举两支摄像头。只让接入入口参与此时的默认应用匹配。 -->
+        <activity
+            android:name=".camera.UsbCameraAttachActivity"
+            android:directBootAware="true"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:process=":usb_attach"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_camera_devices" />
+        </activity>
+
         <activity
             android:name=".HomeActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize"
@@ -107,11 +128,6 @@
             android:configChanges="orientation|screenSize|smallestScreenSize"
             android:exported="false"
             android:theme="@style/McStaffEditorTheme"
-            android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />
-        <activity
-            android:name=".DepartmentsActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize"
-            android:exported="false"
             android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />
         <activity
             android:name=".FaceEnrollmentActivity"

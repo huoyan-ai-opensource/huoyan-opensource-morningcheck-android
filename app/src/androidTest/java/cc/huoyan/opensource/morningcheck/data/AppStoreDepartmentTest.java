@@ -43,19 +43,18 @@ public final class AppStoreDepartmentTest {
     }
 
     @Test
-    public void staffImportCollectsUniqueDepartmentsAndCountsMembers() {
+    public void staffImportPreservesDepartmentTextWithoutCreatingDirectoryEntries() {
         store.saveStaff(person(1, "  后厨  "));
         store.saveStaff(person(2, "后厨"));
         store.saveStaff(person(3, "   "));
         assertEquals("后厨", store.staff(1).optString("department"));
         assertEquals("", store.staff(3).optString("department"));
-        AppStore.DataPage page = store.departmentsPage("", 1, 20);
-        assertEquals(1, page.rows.size());
-        assertEquals(2L, page.rows.get(0).optLong("member_count"));
+        assertEquals(0L, store.departmentsPage("", 1, 20).total);
         assertEquals(3L, store.staffCount());
         store.patchStaff(2, Jsons.obj("department", "前厅"));
-        assertEquals(1L, store.departmentsPage("后厨", 1, 20).rows.get(0).optLong("member_count"));
-        assertEquals(1L, store.departmentsPage("前厅", 1, 20).rows.get(0).optLong("member_count"));
+        assertEquals("后厨", store.staff(1).optString("department"));
+        assertEquals("前厅", store.staff(2).optString("department"));
+        assertEquals(0L, store.departmentsPage("", 1, 20).total);
     }
 
     @Test
@@ -83,8 +82,10 @@ public final class AppStoreDepartmentTest {
 
     @Test
     public void renameUpdatesAllCurrentStaffAndPreservesFaceAndHistoricalSnapshots() {
+        long id = store.saveDepartment(0, "后厨");
         for (int i = 1; i <= 51; ++i) {
             JSONObject person = person(i, "后厨");
+            Jsons.put(person, "department_id", id);
             Jsons.put(person, "face_registered", true);
             Jsons.put(person, "face_uids", new JSONArray().put(i * 10L));
             Jsons.put(person, "enabled", i % 2 == 0);
@@ -94,10 +95,9 @@ public final class AppStoreDepartmentTest {
         JSONObject historical = Jsons.obj("id", "old-record", "department", "后厨", "staff_id", 1L,
                 "created_at", 100L, "upload", "已上传", "status", 1);
         store.saveRecord(historical);
-        long id = store.departmentsPage("后厨", 1, 20).rows.get(0).optLong("id");
         store.saveDepartment(id, "热厨", "后厨");
         assertEquals(0L, store.staffPage("后厨", 1, 20).total);
-        assertEquals(51L, store.staffPage("热厨", 1, 20).total);
+        assertEquals(0L, store.staffPage("热厨", 1, 20).total);
         assertEquals(51L, store.department(id).optLong("member_count"));
         assertEquals("热厨", store.department(id).optString("name"));
         assertEquals("后厨", store.record("old-record").optString("department"));
@@ -118,7 +118,7 @@ public final class AppStoreDepartmentTest {
         long empty = store.saveDepartment(0, "空部门");
         expectFailure("已存在", () -> store.saveDepartment(0, "  厨房  "));
         expectFailure("请输入部门", () -> store.saveDepartment(0, " \t "));
-        store.saveStaff(person(1, "厨房"));
+        store.saveStaff(Jsons.patch(person(1, "厨房"), Jsons.obj("department_id", occupied)));
         expectFailure("1 名员工", () -> store.removeDepartment(occupied));
         assertNotNull(store.department(occupied));
         assertNotNull(store.staff(1));
@@ -132,7 +132,8 @@ public final class AppStoreDepartmentTest {
 
     @Test
     public void editingStaffMergesNewFaceResultsButRejectsChangedProfile() {
-        store.saveStaff(person(1, "后厨"));
+        long department = store.saveDepartment(0, "后厨");
+        store.saveStaff(Jsons.patch(person(1, "后厨"), Jsons.obj("department_id", department)));
         JSONObject expected = store.staff(1);
         store.patchStaff(1, Jsons.obj("face_registered", true, "face_uids", new JSONArray().put(901L), "enabled", false));
         store.patchStaffProfile(1, expected, Jsons.obj("name", "新姓名"));
@@ -142,7 +143,6 @@ public final class AppStoreDepartmentTest {
         assertFalse(store.staff(1).optBoolean("enabled"));
         expectFailure("已被更新", () -> store.patchStaffProfile(1, expected, Jsons.obj("name", "旧表单姓名")));
         assertEquals("新姓名", store.staff(1).optString("name"));
-        long department = store.departmentsPage("后厨", 1, 20).rows.get(0).optLong("id");
         JSONObject beforeRename = store.staff(1);
         store.saveDepartment(department, "热厨");
         expectFailure("已被更新", () -> store.patchStaffProfile(1, beforeRename, Jsons.obj("department", "后厨")));
@@ -156,12 +156,11 @@ public final class AppStoreDepartmentTest {
         store.saveStaff(person(1, ""));
         JSONObject expected = store.staff(1);
         store.removeDepartment(id);
-        expectFailure("重新选择部门", () -> store.patchStaffProfile(1, expected, Jsons.obj("department", "已选择部门")));
-        expectFailure("重新选择部门", () -> store.createStaffProfile(person(2, "已选择部门")));
-        assertNull(store.staff(2));
+        store.patchStaffProfile(1, expected, Jsons.obj("department", "已选择部门"));
+        long createdId = store.createStaffProfile(person(2, "已选择部门"));
+        assertEquals("已选择部门", store.staff(1).optString("department"));
+        assertEquals("已选择部门", store.staff(createdId).optString("department"));
         assertEquals(0L, store.departmentsPage("", 1, 20).total);
-        store.createStaffProfile(person(2, ""));
-        assertNotNull(store.staff(2));
         long renamed = store.saveDepartment(0, "原部门");
         store.saveDepartment(renamed, "新部门", "原部门");
         expectFailure("名称已变更", () -> store.saveDepartment(renamed, "旧草稿", "原部门"));
@@ -202,8 +201,9 @@ public final class AppStoreDepartmentTest {
 
     @Test
     public void renameRollsBackDepartmentAndEarlierBatchIfAnEmployeeIsCorrupt() {
-        for (int i = 1; i <= 45; ++i) store.saveStaff(person(i, "旧部门"));
-        long id = store.departmentsPage("旧部门", 1, 20).rows.get(0).optLong("id");
+        long id = store.saveDepartment(0, "旧部门");
+        for (int i = 1; i <= 45; ++i)
+            store.saveStaff(Jsons.patch(person(i, "旧部门"), Jsons.obj("department_id", id)));
         ContentValues broken = new ContentValues();
         broken.put("data", "not-json");
         store.getWritableDatabase().update("staff", broken, "id=?", new String[]{"9"});
@@ -243,7 +243,8 @@ public final class AppStoreDepartmentTest {
         assertEquals(2L, store.staffCount());
         assertEquals(2L, store.recordsPage(0, 1, 20).total);
         assertEquals("旧复核说明", store.record("reviewed-record").optString("review_note"));
-        assertEquals(1L, store.departmentsPage("新部门", 1, 20).total);
+        assertEquals("新部门", store.staff(2).optString("department"));
+        assertEquals(0L, store.departmentsPage("新部门", 1, 20).total);
         JSONObject restored = store.record("fresh-record");
         assertEquals(fresh.toString(), restored.toString());
         assertFalse(restored.has("review"));

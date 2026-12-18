@@ -17,7 +17,6 @@ import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.ListView;
 import android.widget.TextView;
 
@@ -72,7 +71,6 @@ public final class DesignUiDeviceTest {
     private MockWebServer endpoint;
     private String databaseName;
     private ActivityScenario<?> scenario;
-    private long emptyDepartment;
     private final java.util.Set<String> textFailures = new java.util.LinkedHashSet<>();
 
     @Before
@@ -128,17 +126,13 @@ public final class DesignUiDeviceTest {
             // 整批夹具共用一次事务提交，避免每名员工及记录分别触发磁盘同步。
             database.beginTransaction();
             try {
-                long department = fixture.saveDepartment(0, "后厨");
-                fixture.saveDepartment(0, "热菜组", department, null, 0);
-                emptyDepartment = fixture.saveDepartment(0, "待分配部门");
                 for (int i = 1; i <= 124; i++) {
                     fixture.saveStaff(new JSONObject().put("id", i).put("name", i == 1 ? "张晨" : "测试员工" + i)
                             .put("staff_no", "MC" + String.format(java.util.Locale.ROOT, "%03d", i))
-                            .put("department", "后厨").put("department_id", department).put("enabled", true)
-                            .put("health_expiry", "2027-10-14").put("face_registered", false));
+                            .put("enabled", true).put("health_expiry", "2027-10-14").put("face_registered", false));
                     fixture.saveRecord(new JSONObject().put("id", "ui-" + i).put("staff_id", i)
                             .put("staff_name", i == 1 ? "张晨" : "测试员工" + i).put("staff_no", "MC" + i)
-                            .put("department", "后厨").put("created_at", System.currentTimeMillis() - i * 60000L)
+                            .put("created_at", System.currentTimeMillis() - i * 60000L)
                             .put("status", i % 2).put("temperature", 36.5).put("upload", "未上传")
                             .put("head_enabled", true).put("abnormal_face", 0).put("abnormal_hand", i % 2 == 0 ? 1 : 0)
                             .put("abnormal_temperature", 0).put("abnormal_health_cert_exp", 0)
@@ -166,7 +160,6 @@ public final class DesignUiDeviceTest {
             app.io.submit(() -> {
             }).get(10, TimeUnit.SECONDS);
             assertNotNull(app.io.submit(() -> fixture.staff(1)).get(10, TimeUnit.SECONDS));
-            assertNotNull(app.io.submit(() -> fixture.department(emptyDepartment)).get(10, TimeUnit.SECONDS));
         } finally {
             main(() -> {
                 app.store = originalStore;
@@ -223,84 +216,6 @@ public final class DesignUiDeviceTest {
         });
         await(() -> "采集顺序 4".contentEquals(photo.<TextView>findViewById(R.id.photo_caption).getText()));
         screenshot("record-supplementary-photo");
-    }
-
-    @Test
-    public void departmentDeleteStillRequiresConfirmationAndCanBeCancelled() throws Exception {
-        DepartmentsActivity departments = launch(DepartmentsActivity.class);
-        await(() -> {
-            RecyclerView list = departments.findViewById(R.id.department_list);
-            return list.isEnabled() && list.getChildCount() > 0
-                    && count(list) > 0 && item(list, 0).optLong("parent_id") == 0;
-        });
-        main(() -> {
-            assertDepartmentColumnsAligned(departments);
-            return null;
-        });
-        screenshot("departments");
-        main(() -> {
-            departments.<EditText>findViewById(R.id.department_search).setText("热菜");
-            return null;
-        });
-        await(() -> {
-            RecyclerView list = departments.findViewById(R.id.department_list);
-            return list.isEnabled() && list.getChildCount() > 0
-                    && count(list) > 0 && "热菜组".equals(item(list, 0).optString("name"));
-        });
-        main(() -> {
-            assertDepartmentColumnsAligned(departments);
-            return null;
-        });
-        screenshot("departments-child");
-        main(() -> {
-            departments.<EditText>findViewById(R.id.department_search).setText("");
-            return null;
-        });
-        await(() -> {
-            RecyclerView list = departments.findViewById(R.id.department_list);
-            return list.isEnabled() && list.getChildCount() > 0
-                    && count(list) > 0 && item(list, 0).optLong("parent_id") == 0;
-        });
-        main(() -> {
-            departments.findViewById(R.id.department_add).performClick();
-            return null;
-        });
-        await(() -> departmentEditor(departments) != null
-                && departmentEditor(departments).findViewById(R.id.department_edit_name).isEnabled());
-        screenshot("department-editor");
-        main(() -> {
-            android.app.Dialog dialog = departmentEditor(departments);
-            visible(departments, dialog.findViewById(R.id.department_edit_parent));
-            visible(departments, dialog.findViewById(R.id.department_edit_save));
-            assertTrue(dialog.<EditText>findViewById(R.id.department_edit_name).getShowSoftInputOnFocus());
-            return null;
-        });
-        main(() -> {
-            android.app.Dialog dialog = departmentEditor(departments);
-            visible(departments, dialog.findViewById(R.id.department_edit_save));
-            dialog.findViewById(R.id.department_edit_cancel).performClick();
-            return null;
-        });
-        await(() -> departmentEditor(departments) == null);
-        main(() -> {
-            RecyclerView list = departments.findViewById(R.id.department_list);
-            for (int i = 0; i < list.getChildCount(); i++) {
-                JSONObject value = item(list, list.getChildAdapterPosition(list.getChildAt(i)));
-                if (value.optLong("id") == emptyDepartment) {
-                    list.getChildAt(i).findViewById(R.id.department_row_delete).performClick();
-                    return null;
-                }
-            }
-            throw new AssertionError("Empty department row missing");
-        });
-        await(() -> confirmation(departments) != null && confirmation(departments).isShowing());
-        assertNull("删除不能打开编辑弹窗", main(() -> departmentEditor(departments)));
-        screenshot("department-delete-confirmation");
-        main(() -> {
-            confirmation(departments).getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
-            return null;
-        });
-        assertNotNull(app.io.submit(() -> fixture.department(emptyDepartment)).get(10, TimeUnit.SECONDS));
     }
 
     @Test
@@ -643,7 +558,7 @@ public final class DesignUiDeviceTest {
         CameraImageOptions preview = main(() -> (CameraImageOptions) field(source, "options"));
         int generation = main(() -> (Integer) field(page, "cameraPreviewGeneration"));
         int selected = main(() -> {
-            page.findViewById(R.id.settings_choose_active_camera).performClick();
+            page.findViewById(R.id.settings_choose_active_camera_row).performClick();
             return ((java.util.List<?>) field(page, "cameraIds")).indexOf(handId);
         });
         selectCameraChoiceRow(page, selected);
@@ -715,7 +630,7 @@ public final class DesignUiDeviceTest {
             java.lang.reflect.Field actual = CameraSource.class.getDeclaredField("activeResolution");
             actual.setAccessible(true);
             actual.set(source, ((CameraImageOptions) field(source, "options")).resolution);
-            page.findViewById(R.id.settings_camera_resolution).performClick();
+            page.findViewById(R.id.settings_camera_resolution_row).performClick();
             return null;
         });
         selectCameraChoiceRow(page, sizes.indexOf(resolution));
@@ -933,7 +848,7 @@ public final class DesignUiDeviceTest {
             assertCameraSaveActionAbsent(page);
             assertFalse(source.supportedResolutions().isEmpty());
             assertTrue(source.supportedResolutions().contains(source.activeResolution()));
-            page.findViewById(R.id.settings_camera_resolution).performClick();
+            page.findViewById(R.id.settings_camera_resolution_row).performClick();
             return null;
         });
         selectCameraChoiceRow(page, main(() -> source.supportedResolutions().indexOf(source.activeResolution())));
@@ -993,95 +908,12 @@ public final class DesignUiDeviceTest {
         screenshot("sdk-lan-draft");
     }
 
-
-    @Test
-    public void dateDialogKeepsDraftsAndAppliesWholeCalendarDays() throws Exception {
-        RecordsActivity records = launch(RecordsActivity.class);
-        await(() -> count(records.findViewById(R.id.records_list)) > 0);
-        Object filter = field(records, "dateFilter");
-        Object original = field(filter, "range");
-        main(() -> {
-            records.findViewById(R.id.records_date_filter).performClick();
-            return null;
-        });
-        RecordDateFilterDialog dialog = (RecordDateFilterDialog) field(filter, "dialog");
-        main(() -> {
-            visible(records, dialog.findViewById(R.id.record_date_confirm));
-            dialog.findViewById(R.id.record_date_start_date).performClick();
-            android.os.Bundle draft = dialog.saveDraft();
-            java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-            assertEquals(java.time.LocalTime.MIDNIGHT,
-                    java.time.Instant.ofEpochMilli(draft.getLong("start")).atZone(zone).toLocalTime());
-            assertEquals(java.time.LocalTime.of(23, 59),
-                    java.time.Instant.ofEpochMilli(draft.getLong("end")).atZone(zone).toLocalTime());
-            dialog.findViewById(R.id.record_date_today).performClick();
-            assertEquals(original, field(filter, "range"));
-            return null;
-        });
-        screenshot("record-date-filter");
-        main(() -> {
-            dialog.findViewById(R.id.record_date_cancel).performClick();
-            return null;
-        });
-        assertEquals(original, main(() -> field(filter, "range")));
-        main(() -> {
-            records.findViewById(R.id.records_date_filter).performClick();
-            return null;
-        });
-        RecordDateFilterDialog yesterday = (RecordDateFilterDialog) field(filter, "dialog");
-        main(() -> {
-            yesterday.findViewById(R.id.record_date_yesterday).performClick();
-            yesterday.findViewById(R.id.record_date_confirm).performClick();
-            cc.huoyan.opensource.morningcheck.domain.RecordDateRange selected =
-                    (cc.huoyan.opensource.morningcheck.domain.RecordDateRange) field(filter, "range");
-            java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-            java.time.LocalDate date = java.time.LocalDate.now(zone).minusDays(1);
-            assertEquals(date.atStartOfDay(zone).toInstant().toEpochMilli(), selected.customStart());
-            assertEquals(date.atTime(23, 59).atZone(zone).toInstant().toEpochMilli(), selected.customEnd());
-            records.findViewById(R.id.records_date_filter).performClick();
-            return null;
-        });
-        RecordDateFilterDialog month = (RecordDateFilterDialog) field(filter, "dialog");
-        main(() -> {
-            month.findViewById(R.id.record_date_this_month).performClick();
-            android.os.Bundle draft = month.saveDraft();
-            month.findViewById(R.id.record_date_reset).performClick();
-            month.restoreDraft(draft);
-            assertTrue(month.findViewById(R.id.record_date_this_month).isSelected());
-            month.findViewById(R.id.record_date_title).performLongClick();
-            return null;
-        });
-        instrumentation.waitForIdleSync();
-        main(() -> {
-            visible(records, month.findViewById(R.id.record_date_preset_picker));
-            visible(records, month.findViewById(R.id.record_date_start_time));
-            visible(records, month.findViewById(R.id.record_date_confirm));
-            android.widget.GridView days = month.findViewById(R.id.record_date_days);
-            assertEquals(days.getCount(), days.getChildCount());
-            assertTrue(days.getHeight() >= (days.getCount() / 7) * records.getResources().getDimension(R.dimen.sp_8) * 1.2f);
-            return null;
-        });
-        screenshot("record-date-extra");
-        main(() -> {
-            month.findViewById(R.id.record_date_title).performLongClick();
-            month.findViewById(R.id.record_date_confirm).performClick();
-            cc.huoyan.opensource.morningcheck.domain.RecordDateRange selected =
-                    (cc.huoyan.opensource.morningcheck.domain.RecordDateRange) field(filter, "range");
-            java.time.ZoneId zone = java.time.ZoneId.systemDefault();
-            java.time.YearMonth current = java.time.YearMonth.now(zone);
-            assertEquals(current.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli(), selected.customStart());
-            assertEquals(current.atEndOfMonth().atTime(23, 59).atZone(zone).toInstant().toEpochMilli(), selected.customEnd());
-            return null;
-        });
-    }
-
-
     @Test
     public void thresholdKeypadValidatesAndCancelKeepsSavedValue() throws Exception {
         CheckRulesSettingsActivity rules = launch(CheckRulesSettingsActivity.class);
         String original = preferences.getString("temperature_limit", "37.3");
         main(() -> {
-            rules.findViewById(R.id.settings_temperature_limit).performClick();
+            rules.findViewById(R.id.settings_temperature_limit_row).performClick();
             return null;
         });
         await(() -> rules.formDialog != null && rules.formDialog.isShowing());
@@ -1096,7 +928,7 @@ public final class DesignUiDeviceTest {
             assertEquals(original, preferences.getString("temperature_limit", "37.3"));
             dialog.findViewById(android.R.id.button2).performClick();
             assertEquals(original, preferences.getString("temperature_limit", "37.3"));
-            rules.findViewById(R.id.settings_temperature_limit).performClick();
+            rules.findViewById(R.id.settings_temperature_limit_row).performClick();
             for (String key : new String[]{"3", "8", ".", "2"})
                 rules.formDialog.getWindow().getDecorView().findViewWithTag("threshold:" + key).performClick();
             rules.formDialog.findViewById(android.R.id.button1).performClick();
@@ -1521,7 +1353,7 @@ public final class DesignUiDeviceTest {
         main(() -> {
             assertFalse(temperature.findViewById(R.id.settings_serial_path) instanceof EditText);
             assertFalse(temperature.findViewById(R.id.settings_baud) instanceof EditText);
-            temperature.findViewById(R.id.settings_baud).performClick();
+            temperature.findViewById(R.id.settings_baud_row).performClick();
             return null;
         });
         screenshot("revision-baud-choice-system");
@@ -1540,12 +1372,15 @@ public final class DesignUiDeviceTest {
     }
 
     @Test
-    public void staffDeleteAndDepartmentChoiceStayOnTheirCurrentPages() throws Exception {
+    public void staffDeleteCancellationKeepsSelectedProfileEditable() throws Exception {
         StaffActivity staff = launch(StaffActivity.class);
-        await(() -> staff.<RecyclerView>findViewById(R.id.staff_list).getChildCount() > 0);
-        main(() -> {
-            staff.<RecyclerView>findViewById(R.id.staff_list).getChildAt(0).findViewById(R.id.staff_row_delete).performClick();
-            return null;
+        await(() -> row(staff.findViewById(R.id.staff_list), 0) != null
+                && staff.<RecyclerView>findViewById(R.id.staff_list).isEnabled());
+        JSONObject selected = main(() -> {
+            RecyclerView list = staff.findViewById(R.id.staff_list);
+            JSONObject employee = item(list, 0);
+            assertTrue(row(list, 0).findViewById(R.id.staff_row_delete).performClick());
+            return employee;
         });
         await(() -> field(staff, "deleteConfirmation") != null);
         assertSame(staff, main(this::resumed));
@@ -1553,31 +1388,31 @@ public final class DesignUiDeviceTest {
         main(() -> {
             AlertDialog dialog = (AlertDialog) field(staff, "deleteConfirmation");
             visible(staff, dialog.getButton(AlertDialog.BUTTON_POSITIVE));
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
-            staff.<RecyclerView>findViewById(R.id.staff_list).getChildAt(0).findViewById(R.id.staff_row_edit).performClick();
+            assertTrue(dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick());
+            return null;
+        });
+        await(() -> {
+            AlertDialog dialog = (AlertDialog) field(staff, "deleteConfirmation");
+            return dialog == null || !dialog.isShowing();
+        });
+        main(() -> {
+            RecyclerView list = staff.findViewById(R.id.staff_list);
+            assertEquals(selected.getLong("id"), item(list, 0).getLong("id"));
+            assertTrue(row(list, 0).findViewById(R.id.staff_row_edit).performClick());
             return null;
         });
         await(() -> resumed() instanceof StaffEditActivity);
         StaffEditActivity edit = main(() -> (StaffEditActivity) resumed());
-        await(() -> edit.findViewById(R.id.staff_edit_department_value).isEnabled());
+        await(() -> edit.findViewById(R.id.staff_edit_save).isEnabled()
+                && edit.<EditText>findViewById(R.id.staff_edit_name).length() > 0);
         main(() -> {
-            edit.findViewById(R.id.staff_edit_department_value).performClick();
+            assertSame(edit, resumed());
+            assertEquals(selected.getLong("id"), edit.getIntent().getLongExtra(StaffEditActivity.EXTRA_STAFF_ID, 0L));
+            assertEquals(selected.getString("name"), edit.<EditText>findViewById(R.id.staff_edit_name).getText().toString());
+            visible(edit, edit.findViewById(R.id.staff_edit_save));
             return null;
         });
-        Object editor = field(edit, "editor");
-        await(() -> field(editor, "departmentDialog") != null);
-        assertSame(edit, main(this::resumed));
-        screenshot("revision-staff-department-system");
-        main(() -> {
-            DepartmentFilterDialog selector = (DepartmentFilterDialog) field(editor, "departmentDialog");
-            AlertDialog dialog = (AlertDialog) field(selector, "dialog");
-            visible(edit, dialog.findViewById(R.id.department_filter_close));
-            ListView list = dialog.findViewById(R.id.department_filter_options);
-            assertEquals(4, list.getCount());
-            list.setSelection(list.getCount() - 1);
-            return null;
-        });
-        screenshot("revision-department-list-end-system");
+        screenshot("revision-staff-edit-system");
     }
 
     @Test
@@ -1630,7 +1465,7 @@ public final class DesignUiDeviceTest {
 
     @Test
     public void currentPagesKeepTextAndFixedActionsAtSystemFont() throws Exception {
-        Class<?>[] pages = {StaffActivity.class, RecordsActivity.class, DepartmentsActivity.class,
+        Class<?>[] pages = {StaffActivity.class, RecordsActivity.class,
                 SystemSettingsActivity.class, LicenseSettingsActivity.class, TemperatureSettingsActivity.class,
                 LightingSettingsActivity.class, CameraSettingsActivity.class, CheckRulesSettingsActivity.class,
                 CheckActivity.class, FaceEnrollmentActivity.class, DevicesActivity.class, RecordDetailActivity.class,
@@ -1712,11 +1547,11 @@ public final class DesignUiDeviceTest {
         Activity page = launch(SystemSettingsActivity.class);
         for (int count : new int[]{0, 3, 30}) {
             ArrayList<String> labels = new ArrayList<>();
-            for (int i = 0; i < count; i++) labels.add("选项 " + i + " · 当前门店的部门设置");
+            for (int i = 0; i < count; i++) labels.add("选项 " + i + " · 当前门店的设备设置");
             for (int attempt = 0; attempt < 2; attempt++) {
                 ArrayList<Rect> frames = new ArrayList<>();
                 AlertDialog dialog = main(() -> {
-                    AlertDialog choice = DesignChoiceDialog.create(page, "选择部门", "点选后关闭",
+                    AlertDialog choice = DesignChoiceDialog.create(page, "选择设备", "点选后关闭",
                             labels, count - 1, value -> fail("取消和重选不能提交"));
                     ImmersiveUi.show(choice);
                     int margin = page.getResources().getDimensionPixelSize(R.dimen.dp_10);
@@ -1921,7 +1756,7 @@ public final class DesignUiDeviceTest {
 
     private void assertStaffStatusDialogFits(StaffActivity page, AlertDialog dialog, int selected) {
         TextView title = dialog.findViewById(R.id.department_filter_title);
-        assertEquals("启用状态", title.getText().toString());
+        assertEquals(page.getString(R.string.choice_staff_status), title.getText().toString());
         visible(page, title);
         visible(page, dialog.findViewById(R.id.department_filter_close));
         ListView list = dialog.findViewById(R.id.department_filter_options);
@@ -1929,7 +1764,7 @@ public final class DesignUiDeviceTest {
         assertEquals("三个状态应同时完整显示，不需要滚动", 3, list.getChildCount());
         assertEquals(0, list.getFirstVisiblePosition());
         assertEquals(2, list.getLastVisiblePosition());
-        String[] labels = {"全部", "启用", "停用"};
+        String[] labels = page.getResources().getStringArray(R.array.list_filter_staff_statuses);
         Rect listBounds = screenBounds(list);
         for (int position = 0; position < labels.length; position++) {
             View row = list.getChildAt(position);
@@ -1982,33 +1817,6 @@ public final class DesignUiDeviceTest {
             });
             await(() -> spinner.getSelectedItemPosition() == 1 && !dialog.isShowing());
         }
-    }
-
-    @Test
-    public void confirmedDepartmentDeleteRemovesOnlySelectedEmptyRow() throws Exception {
-        long disposable = app.io.submit(() -> fixture.saveDepartment(0, "删除回归专用部门")).get(10, TimeUnit.SECONDS);
-        DepartmentsActivity page = launch(DepartmentsActivity.class);
-        await(() -> page.<RecyclerView>findViewById(R.id.department_list).getChildCount() > 0);
-        main(() -> {
-            RecyclerView list = page.findViewById(R.id.department_list);
-            for (int i = 0; i < list.getChildCount(); i++) {
-                Object row = item(list, list.getChildAdapterPosition(list.getChildAt(i)));
-                if (row instanceof JSONObject && ((JSONObject) row).optLong("id") == disposable) {
-                    list.getChildAt(i).findViewById(R.id.department_row_delete).performClick();
-                    assertNull(departmentEditor(page));
-                    return null;
-                }
-            }
-            throw new AssertionError("Delete target missing");
-        });
-        main(() -> {
-            confirmation(page).getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-            return null;
-        });
-        await(() -> !(Boolean) field(page, "deletingDepartment"));
-        assertNull(app.io.submit(() -> fixture.department(disposable)).get(10, TimeUnit.SECONDS));
-        assertNotNull(app.io.submit(() -> fixture.department(emptyDepartment)).get(10, TimeUnit.SECONDS));
-        assertNotNull(app.io.submit(() -> fixture.staff(1)).get(10, TimeUnit.SECONDS));
     }
 
     @Test
@@ -2123,68 +1931,13 @@ public final class DesignUiDeviceTest {
         }
         assertEquals(total, (int) main(() -> count(page.findViewById(listId))));
         main(() -> {
-            page.findViewById(footerId).performClick();
+            View footer = page.findViewById(footerId);
+            if (footer.isShown() && footer.isEnabled()) footer.performClick();
+            else page.<RecyclerView>findViewById(listId).scrollToPosition(total - 1);
             return null;
         });
         instrumentation.waitForIdleSync();
         assertEquals(total, (int) main(() -> count(page.findViewById(listId))));
-    }
-
-    private void assertDepartmentColumnsAligned(DepartmentsActivity page) {
-        android.view.ViewGroup header = page.findViewById(R.id.department_table_header);
-        RecyclerView list = page.findViewById(R.id.department_list);
-        assertEquals(3, header.getChildCount());
-        int checkedRows = 0;
-        for (int index = 0; index < list.getChildCount(); index++) {
-            Object item = item(list, list.getChildAdapterPosition(list.getChildAt(index)));
-            if (!(item instanceof JSONObject)) continue;
-            checkedRows++;
-            View row = list.getChildAt(index);
-            TextView name = row.findViewById(R.id.business_row_name);
-            TextView staff = row.findViewById(R.id.department_row_staff);
-            TextView edit = row.findViewById(R.id.business_row_state);
-            TextView delete = row.findViewById(R.id.department_row_delete);
-            Rect[] cells = {screenBounds(name), screenBounds(staff), screenBounds(edit)};
-            cells[2].right = screenBounds(delete).right;
-            for (int column = 0; column < cells.length; column++) {
-                Rect title = screenBounds(header.getChildAt(column));
-                assertEquals("部门表头与数据列屏幕左边界一致", title.left, cells[column].left, 1);
-                assertEquals("部门表头与数据列屏幕右边界一致", title.right, cells[column].right, 1);
-            }
-            TextView titleName = (TextView) header.getChildAt(0);
-            float titleStart = screenBounds(titleName).left + titleName.getCompoundPaddingLeft()
-                    + titleName.getLayout().getLineLeft(0);
-            float nameStart = screenBounds(name).left + name.getCompoundPaddingLeft()
-                    + name.getLayout().getLineLeft(0);
-            if (((JSONObject) item).optLong("parent_id") == 0)
-                assertEquals("根部门名称文字与表头左侧对齐", titleStart, nameStart, 1f);
-            else {
-                assertTrue("子部门保留层级缩进", name.getPaddingStart() > 0);
-                assertTrue("子部门文字保留层级偏移", nameStart > titleStart);
-            }
-            assertEquals("人数文字与表头居中对齐", screenBounds(header.getChildAt(1)).exactCenterX(),
-                    textLineCenter(staff), 1f);
-            assertEquals("操作按钮文字整体与表头居中对齐", screenBounds(header.getChildAt(2)).exactCenterX(),
-                    (textLineCenter(edit) + textLineCenter(delete)) / 2f, 1f);
-        }
-        assertTrue("必须实际检查部门数据，不能仅检查列表底栏", checkedRows > 0);
-    }
-
-    private float textLineCenter(TextView view) {
-        return screenBounds(view).left + view.getCompoundPaddingLeft()
-                + (view.getLayout().getLineLeft(0) + view.getLayout().getLineRight(0)) / 2f;
-    }
-
-    private AlertDialog confirmation(DepartmentsActivity page) throws Exception {
-        return (AlertDialog) field(page, "deleteConfirmation");
-    }
-
-    private android.app.Dialog departmentEditor(DepartmentsActivity page) {
-        androidx.fragment.app.Fragment fragment = page.getSupportFragmentManager()
-                .findFragmentByTag(DepartmentEditorDialog.TAG);
-        if (!(fragment instanceof DepartmentEditorDialog)) return null;
-        android.app.Dialog dialog = ((DepartmentEditorDialog) fragment).getDialog();
-        return dialog != null && dialog.isShowing() ? dialog : null;
     }
 
     private <T extends Activity> T launch(Class<T> type) throws Exception {

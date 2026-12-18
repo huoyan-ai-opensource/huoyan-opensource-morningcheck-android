@@ -68,17 +68,17 @@ public final class AppStorePaginationTest {
     @Test
     public void staffSearchFiltersBeforePagingAndTreatsWildcardsAsText() {
         for (int i = 1; i <= 45; i++)
-            store.saveStaff(person(i, "员工 " + i, i <= 25 ? "后厨" : "前厅"));
+            store.saveStaff(person(i, (i <= 25 ? "后厨" : "前厅") + "员工 " + i, "旧资料"));
         store.saveStaff(person(46, "比例%_员工", "测试"));
         AppStore.DataPage result = store.staffPage("后厨", 2, 20);
         assertEquals(25L, result.total);
         assertEquals(46L, result.totalRows);
         assertEquals(5, result.rows.size());
-        for (JSONObject row : result.rows) assertEquals("后厨", row.optString("department"));
+        for (JSONObject row : result.rows) assertTrue(row.optString("name").startsWith("后厨"));
         assertEquals(1L, store.staffPage("%_", 1, 20).total);
         assertEquals(0L, store.staffPage("不存在", 1, 20).total);
         assertEquals(1, store.staffPage("不存在", 99, 20).page);
-        store.patchStaff(46, Jsons.obj("name", "改名员工", "department", "后厨"));
+        store.patchStaff(46, Jsons.obj("name", "后厨改名员工"));
         assertEquals(0L, store.staffPage("%_", 1, 20).total);
         assertEquals(26L, store.staffPage("后厨", 1, 20).total);
     }
@@ -160,7 +160,8 @@ public final class AppStorePaginationTest {
         assertEquals(2L, store.staffCount());
         assertEquals(2L, store.recordsPage(0, 1, 20).total);
         assertNotNull(store.record("legacy-record"));
-        assertEquals(1L, store.departmentsPage("新部门", 1, 20).total);
+        assertEquals("新部门", store.staff(2).optString("department"));
+        assertEquals(0L, store.departmentsPage("新部门", 1, 20).total);
         assertEquals(1, store.record("new-record").optInt("status"));
         assertEquals("未上传", store.record("new-record").optString("upload"));
     }

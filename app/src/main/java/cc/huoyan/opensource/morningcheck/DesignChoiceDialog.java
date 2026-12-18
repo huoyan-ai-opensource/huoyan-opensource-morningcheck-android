@@ -1,6 +1,8 @@
 package cc.huoyan.opensource.morningcheck;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -18,6 +20,14 @@ import java.util.function.IntConsumer;
  */
 final class DesignChoiceDialog {
     private DesignChoiceDialog() {
+    }
+
+    static Activity activityOf(Context context) {
+        while (context instanceof ContextWrapper) {
+            if (context instanceof Activity) return (Activity) context;
+            context = ((ContextWrapper) context).getBaseContext();
+        }
+        throw new IllegalArgumentException("列表弹窗需要 Activity");
     }
 
     static AlertDialog create(Activity activity, String title, String subtitle,
@@ -103,7 +113,7 @@ final class DesignChoiceDialog {
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             if (i == 0) firstRowHeight = row.getMeasuredHeight();
             total += row.getMeasuredHeight() + (i == 0 ? 0 : list.getDividerHeight());
-            // 超出窗口后只需确认列表要滚动，后面的部门留给 ListView 按可见范围创建。
+            // 超出窗口后只需确认列表要滚动，后面的选项留给 ListView 按可见范围创建。
             if (total > fullAvailable) break;
         }
         if (total <= fullAvailable) {

@@ -87,11 +87,11 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
         pathField.setText(path);
         TextView baudField = findViewById(R.id.lighting_baud);
         baudField.setText(baud);
-        SerialChoices.bind(this, pathField, true, () -> {
+        SerialChoices.bind(this, findViewById(R.id.lighting_path_row), pathField, true, () -> {
             rememberForm();
             stopTest();
         });
-        SerialChoices.bind(this, baudField, false, () -> {
+        SerialChoices.bind(this, findViewById(R.id.lighting_baud_row), baudField, false, () -> {
             rememberForm();
             stopTest();
         });
@@ -107,7 +107,7 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
         findViewById(R.id.lighting_save).setOnClickListener(v -> saveConfiguration());
         findViewById(R.id.lighting_test_on).setOnClickListener(v -> test(true));
         findViewById(R.id.lighting_test_off).setOnClickListener(v -> test(false));
-        findViewById(R.id.lighting_command_format).setOnClickListener(v -> selectCommandFormat());
+        findViewById(R.id.lighting_command_format_row).setOnClickListener(v -> selectCommandFormat());
         showCommandFormat();
         showMode();
     }

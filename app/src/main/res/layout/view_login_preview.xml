@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<cc.huoyan.opensource.morningcheck.FaceEnrollmentPreviewLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scan_dialog_preview_frame"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#253343">
+    android:layout_height="@dimen/dp_300"
+    android:layout_marginTop="@dimen/dp_8"
+    android:background="@drawable/mc_preview"
+    android:clipToOutline="true">
 
     <TextureView
         android:id="@+id/login_preview"
@@ -23,4 +26,4 @@
         android:padding="@dimen/dp_10"
         android:text="@string/login_camera_starting"
         android:textColor="@color/mc_white" />
-</FrameLayout>
+</cc.huoyan.opensource.morningcheck.FaceEnrollmentPreviewLayout>

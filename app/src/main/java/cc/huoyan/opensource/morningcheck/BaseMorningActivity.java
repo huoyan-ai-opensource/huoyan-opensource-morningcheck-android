@@ -206,9 +206,6 @@ public abstract class BaseMorningActivity extends AppCompatActivity implements M
             case "staff_edit":
                 pageTitle.setText(getString(R.string.i18n_a_edit_staff));
                 break;
-            case "departments":
-                pageTitle.setText(getString(R.string.i18n_a_departments));
-                break;
             case "record_photo":
                 pageTitle.setText(getString(R.string.i18n_a_captured_photos));
                 break;
@@ -299,9 +296,6 @@ public abstract class BaseMorningActivity extends AppCompatActivity implements M
                     break;
                 case "enroll":
                     type = FaceEnrollmentActivity.class;
-                    break;
-                case "departments":
-                    type = DepartmentsActivity.class;
                     break;
                 case "records":
                     type = RecordsActivity.class;

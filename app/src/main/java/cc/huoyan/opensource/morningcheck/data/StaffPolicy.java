@@ -35,9 +35,12 @@ public final class StaffPolicy {
                 ? Jsons.obj("id", id, "created_at", now, "enabled", true, "face_registered", false)
                 : Jsons.copy(existing);
         Jsons.put(out, "name", name);
-        Jsons.put(out, "department", text(remote, "department"));
-        // 云端只给部门文本，本地层级 ID 须重新解析，不能沿用上次导入的归属。
-        out.remove("department_id");
+        // 保留历史字段。未下发时不覆盖本地快照，文本改变时不沿用旧层级 ID。
+        if (remote.has("department")) {
+            String department = text(remote, "department");
+            if (!department.equals(out.optString("department"))) out.remove("department_id");
+            Jsons.put(out, "department", department);
+        }
         Jsons.put(out, "staff_no", requireStaffNumber(text(remote, "staff_no")));
         Jsons.put(out, "avatar", text(remote, "avatar"));
         // 云端清空或撤回健康证时也必须清空本机日期，避免沿用旧的未来有效期。

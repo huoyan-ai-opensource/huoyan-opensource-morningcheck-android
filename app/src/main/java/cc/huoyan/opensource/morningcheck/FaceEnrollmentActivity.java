@@ -228,7 +228,6 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
             if (person != null)
                 notice(getString(R.string.i18n_a_staff_summary, person.optString("name"),
                         person.optString("staff_no", getString(R.string.i18n_a_not_set)),
-                        person.optString("department", getString(R.string.i18n_a_unassigned)),
                         person.optBoolean("face_registered") ? getString(R.string.i18n_a_face_enrolled)
                                 : getString(R.string.i18n_a_no_face_enrolled)));
             return true;
@@ -727,8 +726,8 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         public void onBindViewHolder(@NonNull EnrollmentHolder holder, int position) {
             JSONObject employee = item(position);
             holder.name.setText(employee.optString("name"));
-            holder.meta.setText(getString(R.string.i18n_a_staff_number, employee.optString("staff_no", getString(R.string.i18n_a_not_set)))
-                    + (employee.optString("department").isEmpty() ? "" : " · " + employee.optString("department")));
+            holder.meta.setText(getString(R.string.i18n_a_staff_number,
+                    employee.optString("staff_no", getString(R.string.i18n_a_not_set))));
             holder.state.setText(employee.optBoolean("face_registered") ? getString(R.string.i18n_a_enrolled) : getString(R.string.i18n_a_not_enrolled));
             bindSelection(holder.itemView, employee);
         }

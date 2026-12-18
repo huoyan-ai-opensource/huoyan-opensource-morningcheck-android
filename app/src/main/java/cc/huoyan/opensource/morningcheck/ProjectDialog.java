@@ -84,7 +84,7 @@ final class ProjectDialog extends AlertDialog {
     @Override
     protected void onStart() {
         super.onStart();
-        hostDecor = DepartmentFilterDialog.activityOf(spec.context).getWindow().getDecorView();
+        hostDecor = DesignChoiceDialog.activityOf(spec.context).getWindow().getDecorView();
         hostDecor.getViewTreeObserver().addOnGlobalLayoutListener(inputResized);
         resizeToHost();
     }
@@ -105,7 +105,7 @@ final class ProjectDialog extends AlertDialog {
     }
 
     void resizeToHost() {
-        Activity host = DepartmentFilterDialog.activityOf(spec.context);
+        Activity host = DesignChoiceDialog.activityOf(spec.context);
         int margin = getContext().getResources().getDimensionPixelSize(R.dimen.dp_12);
         View hostDecor = host.getWindow().getDecorView();
         int hostWidth = hostDecor.getWidth() > 0 ? hostDecor.getWidth() : host.getResources().getDisplayMetrics().widthPixels;
@@ -218,7 +218,7 @@ final class ProjectDialog extends AlertDialog {
         AlertDialog create() {
             if (items != null) {
                 final AlertDialog[] dialog = new AlertDialog[1];
-                dialog[0] = DesignChoiceDialog.create(DepartmentFilterDialog.activityOf(context),
+                dialog[0] = DesignChoiceDialog.create(DesignChoiceDialog.activityOf(context),
                         String.valueOf(title), context.getString(R.string.i18n_b_tap_close), Arrays.asList(items), selected,
                         position -> {
                             if (onItem != null) onItem.onClick(dialog[0], position);

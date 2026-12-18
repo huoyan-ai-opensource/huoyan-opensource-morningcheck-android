@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mc_staff_search_hint">Search by name or staff ID</string>
+    <string name="mc_staff_enroll_face">Enroll face</string>
+    <string name="mc_staff_list_caption">Name / Staff ID · Status / Face (tap for details)</string>
+    <string name="mc_staff_row_detail">ID %1$s · %2$s · Face %3$s</string>
+</resources>

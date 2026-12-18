@@ -1,70 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+    style="@style/McManageBar"
+    android:orientation="horizontal">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_28"
-        android:orientation="horizontal">
+    <EditText
+        android:id="@+id/staff_search"
+        style="@style/McManageSearch"
+        android:hint="@string/mc_staff_search_hint"
+        android:inputType="text" />
 
-        <EditText
-            android:id="@+id/staff_search"
-            style="@style/McListSearch"
-            android:layout_width="@dimen/dp_0"
-            android:layout_weight="1"
-            android:drawableEnd="@drawable/mc_list_search_icon"
-            android:hint="@string/ui_view_records_filters_records_search_hint"
-            android:inputType="text" />
+    <cc.huoyan.opensource.morningcheck.ChoiceSpinner
+        android:id="@+id/staff_enabled_filter"
+        style="@style/McManageStatus"
+        android:prompt="@string/choice_staff_status"
+        android:spinnerMode="dialog" />
 
-        <TextView
-            android:id="@+id/staff_add"
-            style="@style/PenPrimary"
-            android:layout_width="wrap_content"
-            android:layout_marginStart="@dimen/dp_4"
-            android:text="@string/ui_view_staff_filters_staff_add_text" />
-
-        <TextView
-            android:id="@+id/staff_departments"
-            style="@style/PenButton"
-            android:layout_width="wrap_content"
-            android:layout_marginStart="@dimen/dp_4"
-            android:text="@string/ui_view_record_design_summary_label_text_2" />
-
-        <TextView
-            android:id="@+id/staff_enroll"
-            style="@style/PenButton"
-            android:layout_width="wrap_content"
-            android:visibility="gone" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="@dimen/dp_28"
-        android:layout_marginTop="@dimen/dp_4">
-
-        <cc.huoyan.opensource.morningcheck.ChoiceSpinner
-            style="@style/McListFilter"
-            android:id="@+id/staff_enabled_filter"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@drawable/mc_button"
-            android:prompt="@string/choice_staff_status"
-            android:spinnerMode="dialog" />
-
-        <cc.huoyan.opensource.morningcheck.DepartmentFilterSpinner
-            style="@style/McListFilter"
-            android:id="@+id/staff_department_filter"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_4"
-            android:layout_weight="1"
-            android:background="@drawable/mc_button" />
-    </LinearLayout>
-
+    <TextView
+        android:id="@+id/staff_add"
+        style="@style/McManageAdd"
+        android:text="@string/mc_manage_add" />
 </LinearLayout>

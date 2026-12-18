@@ -43,6 +43,7 @@
 
         <GridView
             android:id="@+id/enrollment_faces"
+            android:listSelector="@android:color/transparent"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"

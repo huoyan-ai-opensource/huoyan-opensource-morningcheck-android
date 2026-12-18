@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.EditText;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -29,17 +28,10 @@ import cc.huoyan.opensource.morningcheck.domain.FaceResultPolicy;
  * 员工分页列表；查看、编辑和人脸管理由独立页面负责。
  */
 public final class StaffActivity extends BaseMorningActivity {
-    public static final String EXTRA_DEPARTMENT_ID = "filter_department_id";
-
     private final Runnable staffChanged = () -> reload(false, null);
     private final Runnable searchChanged = () -> reload(false, null);
-    private final Runnable departmentsChanged = () -> {
-        refreshDepartmentOptions();
-        reload(false, null);
-    };
     private String staffQuery = "";
-    private int staffPage = 1, enabledFilter, readVersion, departmentReadVersion;
-    private long departmentId, loadedDepartmentId;
+    private int staffPage = 1, enabledFilter, readVersion;
     private androidx.appcompat.app.AlertDialog deleteConfirmation;
     private boolean deletingStaff;
     private LoadingDialog deletingDialog;
@@ -48,9 +40,6 @@ public final class StaffActivity extends BaseMorningActivity {
     private String loadedQuery = "";
     private int loadedEnabledFilter;
     private AppStore.DataPage staffData;
-    private List<JSONObject> departmentOptions;
-    private ListFilterUi.DepartmentFilter departmentFilter;
-    private PaginationUi pagination;
     private final StaffRows rowsAdapter = new StaffRows();
     private RecyclerView staffList;
     private List<JSONObject> submittedRows;
@@ -61,12 +50,10 @@ public final class StaffActivity extends BaseMorningActivity {
     @Override
     protected void setup(Bundle state) {
         staff = new ArrayList<>();
-        departmentId = Math.max(-1, getIntent().getLongExtra(EXTRA_DEPARTMENT_ID, 0));
         if (state != null) {
             staffQuery = state.getString("staff_query", "");
             staffPage = Math.max(1, state.getInt("staff_page", 1));
             enabledFilter = Math.max(0, Math.min(2, state.getInt("staff_enabled_filter", 0)));
-            departmentId = Math.max(-1, state.getLong("staff_department_id", departmentId));
             scrollId = state.getString("staff_scroll_id", "");
             scrollPosition = state.getInt("staff_scroll_position", 0);
             scrollOffset = state.getInt("staff_scroll_offset", 0);
@@ -80,7 +67,6 @@ public final class StaffActivity extends BaseMorningActivity {
         state.putString("staff_query", staffQuery);
         state.putInt("staff_page", staffPage);
         state.putInt("staff_enabled_filter", enabledFilter);
-        state.putLong("staff_department_id", departmentId);
         state.putString("staff_scroll_id", scrollId);
         state.putInt("staff_scroll_position", scrollPosition);
         state.putInt("staff_scroll_offset", scrollOffset);
@@ -91,17 +77,12 @@ public final class StaffActivity extends BaseMorningActivity {
     protected void onStart() {
         super.onStart();
         application.addStaffChangeListener(staffChanged);
-        application.addDepartmentChangeListener(departmentsChanged);
-        refreshDepartmentOptions();
     }
 
     @Override
     protected void onStop() {
         saveScroll();
-        if (departmentFilter != null) departmentFilter.dismiss();
         application.removeStaffChangeListener(staffChanged);
-        application.removeDepartmentChangeListener(departmentsChanged);
-        departmentReadVersion++;
         readVersion++;
         pageLoading = false;
         main.removeCallbacks(searchChanged);
@@ -132,16 +113,15 @@ public final class StaffActivity extends BaseMorningActivity {
 
     @Override
     protected void bindPage() {
-        if (departmentFilter != null) departmentFilter.dismiss();
         View body = content;
         EditText search = body.findViewById(R.id.staff_search);
         search.setText(staffQuery);
-        ListFilterUi.bindTable(body, R.id.staff_table_content, R.id.staff_table_header, R.id.staff_empty, 0);
         staffList = body.findViewById(R.id.staff_list);
         BusinessListUi.bind(staffList);
         staffList.setAdapter(rowsAdapter);
-        Spinner enabled = body.findViewById(R.id.staff_enabled_filter);
-        enabled.setAdapter(Ui.filterAdapter(this, java.util.Arrays.asList(getResources().getStringArray(R.array.list_filter_staff_statuses)), getString(R.string.i18n_b_staff_status)));
+        ChoiceSpinner enabled = body.findViewById(R.id.staff_enabled_filter);
+        enabled.setAdapter(Ui.managementStatusAdapter(this,
+                java.util.Arrays.asList(getResources().getStringArray(R.array.list_filter_staff_statuses))));
         enabled.setSelection(enabledFilter, false);
         enabled.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
@@ -155,23 +135,8 @@ public final class StaffActivity extends BaseMorningActivity {
                 resetFilters();
             }
         });
-        departmentFilter = new ListFilterUi.DepartmentFilter(body.findViewById(R.id.staff_department_filter),
-                departmentId, id -> {
-            if (id == departmentId) return;
-            departmentId = id;
-            resetFilters();
-        });
-        if (departmentOptions != null) departmentFilter.replace(departmentOptions);
-        if (fromDepartment()) {
-            ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
-            findViewById(R.id.header_home).setContentDescription(getString(R.string.list_filter_back_department));
-            findViewById(R.id.header_home).setOnClickListener(v -> finish());
-        }
         body.findViewById(R.id.staff_add).setOnClickListener(v -> openStaffPage(new Intent(this, StaffEditActivity.class)
                 .putExtra(StaffEditActivity.EXTRA_DIALOG, true)));
-        body.findViewById(R.id.staff_enroll).setOnClickListener(v ->
-                afterSdkPermissionCheck(() -> openStaffPage(new Intent(this, FaceEnrollmentActivity.class))));
-        body.findViewById(R.id.staff_departments).setOnClickListener(v -> openStaffPage(new Intent(this, DepartmentsActivity.class)));
         body.findViewById(R.id.staff_load_more).setOnClickListener(v -> loadMore());
         staffList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -195,12 +160,6 @@ public final class StaffActivity extends BaseMorningActivity {
             main.removeCallbacks(searchChanged);
             main.postDelayed(searchChanged, 250);
         }));
-        pagination = new PaginationUi(this, body, R.id.staff_first, R.id.staff_previous,
-                R.id.staff_page_info, R.id.staff_page_input, R.id.staff_page_jump, R.id.staff_next, R.id.staff_last,
-                page -> {
-                    staffPage = page;
-                    reload(false, null);
-                }, this::retryPage);
         showStaffPage();
     }
 
@@ -211,7 +170,7 @@ public final class StaffActivity extends BaseMorningActivity {
             return;
         }
         main.removeCallbacks(searchChanged);
-        if (!loadedQuery.equals(staffQuery) || loadedEnabledFilter != enabledFilter || loadedDepartmentId != departmentId) {
+        if (!loadedQuery.equals(staffQuery) || loadedEnabledFilter != enabledFilter) {
             staffData = null;
             staff = new ArrayList<>();
         }
@@ -223,7 +182,6 @@ public final class StaffActivity extends BaseMorningActivity {
         int version = ++readVersion;
         String query = staffQuery;
         int enabled = enabledFilter;
-        long department = departmentId;
         pageError = false;
         appendError = false;
         pageLoading = true;
@@ -231,14 +189,13 @@ public final class StaffActivity extends BaseMorningActivity {
         runIo(() -> {
             try {
                 AppStore.DataPage data = append
-                        ? store.staffPage(query, enabled, department, requestedPage, 24)
-                        : store.staffWindow(query, enabled, department, requestedPage, 24);
+                        ? store.staffPage(query, enabled, 0L, requestedPage, 24)
+                        : store.staffWindow(query, enabled, 0L, requestedPage, 24);
                 main.post(() -> {
                     if (destroyed || version != readVersion) return;
                     staffData = data;
                     loadedQuery = query;
                     loadedEnabledFilter = enabled;
-                    loadedDepartmentId = department;
                     // 只有读页成功才推进边界，重试失败页不会漏页；偏移分页重叠的 ID 只保留一份。
                     Map<String, JSONObject> merged = new LinkedHashMap<>();
                     if (append)
@@ -283,43 +240,6 @@ public final class StaffActivity extends BaseMorningActivity {
         readStaffPage(true, staffData.page + 1, null);
     }
 
-    private void retryPage() {
-        if (appendError) loadMore();
-        else reload(false, null);
-    }
-
-    private void refreshDepartmentOptions() {
-        int version = ++departmentReadVersion;
-        runIo(() -> {
-            try {
-                List<JSONObject> options = store.departmentOptions(0);
-                main.post(() -> {
-                    if (destroyed || version != departmentReadVersion) return;
-                    departmentOptions = options;
-                    if (departmentFilter != null) departmentFilter.replace(options);
-                });
-            } catch (Exception error) {
-                main.post(() -> {
-                    if (!destroyed && foreground && version == departmentReadVersion)
-                        notice(getString(R.string.i18n_b_department_filter_failed) + failure(error));
-                });
-            }
-        });
-    }
-
-    private boolean fromDepartment() {
-        return getIntent().getLongExtra(EXTRA_DEPARTMENT_ID, 0) > 0;
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!fromDepartment()) {
-            super.onBackPressed();
-            return;
-        }
-        finish();
-    }
-
     private LoadingDialog listLoading;
 
     private void showStaffPage() {
@@ -341,13 +261,13 @@ public final class StaffActivity extends BaseMorningActivity {
         }
         staffList.setEnabled(!values.isEmpty() || !pageLoading);
         TextView more = content.findViewById(R.id.staff_load_more);
-        more.setText(pageLoading ? "" : pageError ? getString(R.string.i18n_b_retry_read)
-                : staffData == null || staffData.page >= staffData.totalPages ? getString(R.string.i18n_b_end_list) : getString(R.string.i18n_b_load_more));
+        boolean hasMore = staffData != null && staffData.page < staffData.totalPages;
+        more.setVisibility(!pageLoading && (pageError || hasMore) ? View.VISIBLE : View.GONE);
+        more.setText(pageError ? R.string.i18n_b_retry_read : R.string.i18n_b_load_more);
         TextView empty = content.findViewById(R.id.staff_empty);
         empty.setText(staffData == null || staffData.totalRows == 0
                 ? R.string.business_staff_empty : R.string.business_staff_no_match);
-        empty.setVisibility(!pageLoading && staffData != null && values.isEmpty() ? View.VISIBLE : View.GONE);
-        if (pagination != null) pagination.update(staffData, pageLoading, pageError);
+        empty.setVisibility(!pageLoading && !pageError && staffData != null && values.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void saveScroll() {
@@ -404,11 +324,11 @@ public final class StaffActivity extends BaseMorningActivity {
             JSONObject item = item(position);
             String name = item.isNull("name") ? "" : item.optString("name").trim();
             holder.name.setText(name.isEmpty() ? getString(R.string.i18n_b_none) : name);
-            holder.face.setTextColor(Ui.BLUE);
-            StaffInfoUi.bindValues(item, holder.number, holder.enabled, holder.department, holder.health);
-            holder.enabled.setText(item.optBoolean("enabled", true) ? getString(R.string.i18n_b_enabled) : getString(R.string.i18n_b_disabled));
-            holder.department.setTextColor(Ui.INK);
-            holder.face.setText(item.optBoolean("face_registered") ? getString(R.string.i18n_b_face_enrolled) : getString(R.string.i18n_b_face_not_enrolled));
+            String number = item.isNull("staff_no") ? "" : item.optString("staff_no").trim();
+            holder.detail.setText(getString(R.string.mc_staff_row_detail,
+                    number.isEmpty() ? getString(R.string.i18n_b_none) : number,
+                    getString(item.optBoolean("enabled", true) ? R.string.i18n_b_enabled : R.string.i18n_b_disabled),
+                    getString(item.optBoolean("face_registered") ? R.string.i18n_b_face_enrolled : R.string.i18n_b_face_not_enrolled)));
             long staffId = item.optLong("id");
             holder.enroll.setContentDescription(getString(R.string.i18n_b_enroll_face_prefix) + name);
             holder.edit.setContentDescription(getString(R.string.i18n_b_edit_staff_prefix) + name);
@@ -418,35 +338,29 @@ public final class StaffActivity extends BaseMorningActivity {
                     afterSdkPermissionCheck(() -> openStaffPage(new Intent(StaffActivity.this,
                             FaceEnrollmentActivity.class).putExtra(FaceEnrollmentActivity.EXTRA_STAFF_ID, staffId)));
             });
-            holder.edit.setOnClickListener(v -> {
-                if (!pageLoading) openStaffPage(new Intent(StaffActivity.this,
-                        StaffEditActivity.class).putExtra(StaffEditActivity.EXTRA_STAFF_ID, staffId)
-                        .putExtra(StaffEditActivity.EXTRA_DIALOG, true));
-            });
+            holder.edit.setOnClickListener(v -> openProfile(staffId));
             holder.delete.setOnClickListener(v -> {
                 if (!pageLoading) confirmDeleteStaff(item);
             });
-            holder.itemView.setOnClickListener(v -> {
-                if (!pageLoading)
-                    openStaffPage(new Intent(StaffActivity.this, StaffEditActivity.class)
-                            .putExtra(StaffEditActivity.EXTRA_STAFF_ID, staffId)
-                            .putExtra(StaffEditActivity.EXTRA_DIALOG, true));
-            });
+            holder.itemView.setOnClickListener(v -> openProfile(staffId));
         }
     }
 
+    private void openProfile(long staffId) {
+        if (pageLoading) return;
+        openStaffPage(new Intent(this, StaffEditActivity.class)
+                .putExtra(StaffEditActivity.EXTRA_STAFF_ID, staffId)
+                .putExtra(StaffEditActivity.EXTRA_DIALOG, true));
+    }
+
     private static final class StaffRow extends RecyclerView.ViewHolder {
-        final TextView name, face, number, enabled, department, health;
+        final TextView name, detail;
         final View enroll, edit, delete;
 
         StaffRow(View row) {
             super(row);
             name = row.findViewById(R.id.staff_row_name);
-            face = row.findViewById(R.id.staff_row_face);
-            number = row.findViewById(R.id.staff_row_number);
-            enabled = row.findViewById(R.id.staff_row_enabled);
-            department = row.findViewById(R.id.staff_row_department);
-            health = row.findViewById(R.id.staff_row_health);
+            detail = row.findViewById(R.id.staff_row_detail);
             enroll = row.findViewById(R.id.staff_row_enroll);
             edit = row.findViewById(R.id.staff_row_edit);
             delete = row.findViewById(R.id.staff_row_delete);

@@ -11,6 +11,13 @@
     <string name="settings_cloud_tip">填写原晨检平台地址及当前设备的业务令牌</string>
     <string name="settings_save_cloud_button">保存业务云配置</string>
     <string name="settings_camera_auto">自动选择</string>
+    <string name="settings_camera_rotation">画面旋转</string>
+    <string-array name="camera_rotation_angles" translatable="false">
+        <item>0°</item>
+        <item>90°</item>
+        <item>180°</item>
+        <item>270°</item>
+    </string-array>
     <string name="settings_camera_preview_face">身份 / 头部</string>
     <string name="settings_camera_preview_hand">手部</string>
     <string name="settings_camera_preview_loading">正在打开摄像头…</string>

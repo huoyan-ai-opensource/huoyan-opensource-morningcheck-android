@@ -180,7 +180,6 @@ public final class RecordDetailActivity extends RecordSupportActivity {
                 value(record, "staff_name", getString(R.string.i18n_b_name_missing)) + " · " + value(record, "staff_no", getString(R.string.i18n_b_not_recorded)));
         ((View) content.findViewById(R.id.record_detail_staff_no).getParent()).setVisibility(View.GONE);
         ((View) content.findViewById(R.id.record_detail_shop).getParent()).setVisibility(View.GONE);
-        bindSummaryValue(R.id.record_detail_department, record, "department", getString(R.string.i18n_b_not_recorded), R.color.mc_blue);
         bindSummaryValue(R.id.record_detail_shop, record, "capture_shop_name", getString(R.string.i18n_b_not_recorded), R.color.mc_ink);
         TextView date = content.findViewById(R.id.record_detail_date);
         long createdAt = record.optLong("created_at");

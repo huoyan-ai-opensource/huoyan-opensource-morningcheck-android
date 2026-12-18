@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="department_back">返回</string>
     <string name="ui_activity_check_design_active_check_progress_text">识别到员工后自动开始</string>
     <string name="ui_activity_check_design_active_check_pause_text">暂停</string>
     <string name="check_ready_no_staff_hint">暂无员工，摄像头尚未开启。\n请在员工管理添加员工并录入人脸。</string>
@@ -73,9 +74,6 @@
     <string name="ui_view_check_current_info_label_text">待检测</string>
     <string name="ui_view_check_current_info_label_text_2">测温设备</string>
     <string name="ui_view_check_header_header_page_title_text">现场晨检</string>
-    <string name="ui_view_departments_design_department_search_hint">搜索部门名称</string>
-    <string name="ui_view_departments_design_department_clear_text">不分配部门</string>
-    <string name="ui_view_departments_design_label_text">人数</string>
     <string name="ui_view_face_design_identity_label_text">当前人员：</string>
     <string name="ui_view_face_design_identity_enrollment_choose_staff_text">切换人员</string>
     <string name="ui_view_face_samples_enrollment_faces_info_text">已录入图片</string>
@@ -88,7 +86,7 @@
     <string name="ui_view_health_date_summary_health_date_weekday_text">星期六</string>
     <string name="ui_view_home_design_footer_label_text">广州芯海智控科技有限公司</string>
     <string name="ui_view_home_design_grid_label_text">员工管理</string>
-    <string name="ui_view_home_design_grid_label_text_2">资料 · 部门 · 人脸</string>
+    <string name="ui_view_home_design_grid_label_text_2">资料 · 人脸</string>
     <string name="ui_view_home_design_grid_label_text_3">晨检记录</string>
     <string name="ui_view_home_design_grid_label_text_4">检查结果 · 照片</string>
     <string name="ui_view_home_design_grid_label_text_5">SDK 连接</string>
@@ -135,7 +133,6 @@
     <string name="ui_view_lighting_test_lighting_test_on_text">打开补光</string>
     <string name="ui_view_lighting_test_lighting_test_off_text">关闭补光</string>
     <string name="ui_view_record_design_summary_label_text">检查时间</string>
-    <string name="ui_view_record_design_summary_label_text_2">部门</string>
     <string name="ui_view_record_design_summary_label_text_3">场所</string>
     <string name="ui_view_record_table_header_record_row_name_title_text">员工</string>
     <string name="ui_view_record_table_header_record_row_result_title_text">结果</string>
@@ -167,13 +164,10 @@
     <string name="ui_view_staff_edit_design_form_staff_edit_number_hint">请输入工号</string>
     <string name="ui_view_staff_edit_design_form_label_text">人员姓名</string>
     <string name="ui_view_staff_edit_design_form_staff_edit_name_hint">请输入员工姓名</string>
-    <string name="ui_view_staff_edit_design_form_label_text_2">所属部门</string>
-    <string name="ui_view_staff_edit_design_form_staff_edit_department_value_text">选择部门（可不分配）</string>
     <string name="ui_view_staff_edit_design_form_staff_edit_health_contentdescription">选择健康证有效期</string>
     <string name="ui_view_staff_edit_design_form_staff_edit_health_text">选择有效期（可留空）</string>
     <string name="ui_view_staff_edit_form_label_text">姓名（必填）</string>
     <string name="ui_view_staff_edit_form_label_text_2">工号（必填，不可重复）</string>
-    <string name="ui_view_staff_edit_form_label_text_3">所属部门（可不分配）</string>
     <string name="ui_view_staff_edit_form_label_text_4">健康证有效期（可留空）</string>
     <string name="ui_view_staff_filters_staff_add_text">新增员工</string>
     <string name="ui_view_staff_table_header_label_text">人脸</string>

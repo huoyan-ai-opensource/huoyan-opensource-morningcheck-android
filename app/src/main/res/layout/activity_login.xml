@@ -14,7 +14,7 @@
 
     <ScrollView
         android:id="@+id/scan_dialog_panel"
-        android:layout_width="@dimen/dp_260"
+        android:layout_width="@dimen/dp_420"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/mc_dialog_surface"
@@ -28,22 +28,31 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
-                style="@style/PenText"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
-                android:text="@string/ui_activity_login_label_text"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <FrameLayout
-                android:id="@+id/scan_dialog_preview_frame"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/dp_135"
-                android:layout_marginTop="@dimen/dp_10">
+                <TextView
+                    style="@style/PenText"
+                    android:layout_width="@dimen/dp_0"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/ui_activity_login_label_text"
+                    android:textStyle="bold" />
 
-                <include layout="@layout/view_login_preview" />
-            </FrameLayout>
+                <TextView
+                    android:id="@+id/login_choose_camera"
+                    style="@style/PenButton"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="@dimen/dp_8"
+                    android:paddingStart="@dimen/dp_12"
+                    android:paddingEnd="@dimen/dp_12"
+                    android:text="@string/sdk_activation_scan_choose_camera" />
+            </LinearLayout>
+
+            <include layout="@layout/view_login_preview" />
 
             <FrameLayout
                 android:id="@+id/scan_dialog_controls"

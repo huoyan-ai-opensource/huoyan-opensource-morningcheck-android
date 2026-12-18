@@ -72,6 +72,7 @@ public final class CameraSource implements AutoCloseable {
     public static final class Frame {
         public final byte[] rgb;
         private final byte[] nv21;
+        private Object sourceToken;
         private byte[] convertedRgb;
         private byte[] jpeg;
         public final int width;
@@ -286,6 +287,12 @@ public final class CameraSource implements AutoCloseable {
         return run == null ? null : run.cameraId;
     }
 
+    /** 主线程消费排队帧前再核对采集轮次，避免同一镜头切换角色后收到上一轮的画面。 */
+    public boolean isCurrentFrame(Frame frame) {
+        Run run = activeRun;
+        return run != null && !run.invalidated && frame.sourceToken == run.frameToken;
+    }
+
     private final TextureView.SurfaceTextureListener surfaceListener = new TextureView.SurfaceTextureListener() {
         @Override
         public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
@@ -355,58 +362,39 @@ public final class CameraSource implements AutoCloseable {
     }
 
     private void updateTransform(Run run) {
-        if (run == null || run != activeRun || run.previewSize == null || run.invalidated) return;
+        if (run == null || run != activeRun || run.invalidated) return;
+        Size size = run.frameSize;
+        if (size == null) return;
         int viewWidth = preview.getWidth();
         int viewHeight = preview.getHeight();
         if (viewWidth == 0 || viewHeight == 0) return;
-        if (run.usb != null) {
-            // UVC 无 Camera2 传感器旋转元数据，预览和 RGB 都保持原始方向及比例。
-            float fit = Math.min(viewWidth / (float) run.previewSize.getWidth(),
-                    viewHeight / (float) run.previewSize.getHeight());
-            Matrix matrix = new Matrix();
-            matrix.setScale(run.previewSize.getWidth() * fit / viewWidth,
-                    run.previewSize.getHeight() * fit / viewHeight, viewWidth / 2f, viewHeight / 2f);
-            applyImageOptions(matrix, run, run.previewSize.getWidth(), run.previewSize.getHeight());
-            preview.setTransform(matrix);
-            return;
-        }
-        int rotation = run.frameRotation();
-        int displayDegrees = run.displayRotationDegrees();
+        CameraImageOptions options = run.imageOptions;
+        int displayDegrees = run.usb == null ? run.displayRotationDegrees() : 0;
         boolean sensorSwapped = run.sensorOrientation % 180 != 0;
-        int width = sensorSwapped ? run.previewSize.getHeight() : run.previewSize.getWidth();
-        int height = sensorSwapped ? run.previewSize.getWidth() : run.previewSize.getHeight();
-        int rotatedWidth = displayDegrees % 180 != 0 ? height : width;
-        int rotatedHeight = displayDegrees % 180 != 0 ? width : height;
-        float fit = Math.min(viewWidth / (float) rotatedWidth, viewHeight / (float) rotatedHeight);
+        int width = sensorSwapped ? size.getHeight() : size.getWidth();
+        int height = sensorSwapped ? size.getWidth() : size.getHeight();
         Matrix matrix = new Matrix();
-        // Camera2 的 SurfaceTexture 已带传感器归正和前摄镜像；这里只补偿显示旋转，
-        // 不能再应用一次 RGB 的传感器旋转，否则真机预览会横置或与检测框左右相反。
+        // Camera2 纹理已带传感器归正和前摄镜像，UVC 纹理为原始方向。
+        // 先还原为居中的正向画面，再执行与采集帧相同的用户旋转、镜像和裁剪。
         matrix.setScale(width / (float) viewWidth, height / (float) viewHeight);
         matrix.postTranslate(-width / 2f, -height / 2f);
         matrix.postRotate(-displayDegrees);
+        if (run.frontFacing) matrix.postScale(-1, 1);
+        matrix.postRotate(options.rotation);
+        if (options.mirror) matrix.postScale(-1, 1);
+        boolean swap = (displayDegrees + options.rotation) % 180 != 0;
+        int fullWidth = swap ? height : width, fullHeight = swap ? width : height;
+        int cropWidth = options.width(fullWidth), cropHeight = options.height(fullHeight);
+        float fit = Math.min(viewWidth / (float) cropWidth, viewHeight / (float) cropHeight);
+        matrix.postTranslate((fullWidth - cropWidth) / 2f - options.leftPixel(fullWidth),
+                (fullHeight - cropHeight) / 2f - options.topPixel(fullHeight));
         matrix.postScale(fit, fit);
         matrix.postTranslate(viewWidth / 2f, viewHeight / 2f);
-        applyImageOptions(matrix, run, rotatedWidth, rotatedHeight);
+        int insetX = Math.max(0, Math.round((viewWidth - cropWidth * fit) / 2));
+        int insetY = Math.max(0, Math.round((viewHeight - cropHeight * fit) / 2));
+        preview.setClipBounds(new Rect(insetX, insetY, viewWidth - insetX, viewHeight - insetY));
         preview.setTransform(matrix);
-        run.lastPreviewRotation = rotation;
-    }
-
-    private void applyImageOptions(Matrix matrix, Run run, int width, int height) {
-        float viewWidth = preview.getWidth(), viewHeight = preview.getHeight();
-        CameraImageOptions o = run.imageOptions;
-        // 先消除 Camera2 前摄固有镜像，再按用户选项同步预览与送检 RGB。
-        if (run.frontFacing != o.mirror) matrix.postScale(-1, 1, viewWidth / 2, viewHeight / 2);
-        float oldFit = Math.min(viewWidth / width, viewHeight / height);
-        float cropWidth = o.width(width), cropHeight = o.height(height);
-        float newFit = Math.min(viewWidth / cropWidth, viewHeight / cropHeight);
-        float cropCenterX = (viewWidth - width * oldFit) / 2 + (o.leftPixel(width) + cropWidth / 2) * oldFit;
-        float cropCenterY = (viewHeight - height * oldFit) / 2 + (o.topPixel(height) + cropHeight / 2) * oldFit;
-        matrix.postTranslate(-cropCenterX, -cropCenterY);
-        matrix.postScale(newFit / oldFit, newFit / oldFit);
-        matrix.postTranslate(viewWidth / 2, viewHeight / 2);
-        int insetX = Math.max(0, Math.round((viewWidth - cropWidth * newFit) / 2));
-        int insetY = Math.max(0, Math.round((viewHeight - cropHeight * newFit) / 2));
-        preview.setClipBounds(new Rect(insetX, insetY, (int) viewWidth - insetX, (int) viewHeight - insetY));
+        run.lastPreviewRotation = run.frameRotation(displayDegrees);
     }
 
     private void onMain(Runnable action) {
@@ -415,6 +403,8 @@ public final class CameraSource implements AutoCloseable {
     }
 
     private final class Run {
+        // 帧可能保留为晨检凭证，只携带独立标记，不能持有相机或页面。
+        final Object frameToken = new Object();
         final SurfaceTexture texture;
         final String requestedId;
         final CameraImageOptions imageOptions;
@@ -423,7 +413,7 @@ public final class CameraSource implements AutoCloseable {
         final Handler handler;
         volatile boolean invalidated;
         volatile String cameraId;
-        volatile Size previewSize;
+        volatile Size frameSize;
         volatile int sensorOrientation;
         volatile boolean frontFacing;
         volatile int lastPreviewRotation = -1;
@@ -473,13 +463,13 @@ public final class CameraSource implements AutoCloseable {
                                     public void onReady(int width, int height) {
                                         if (!isCurrent()) return;
                                         activeResolution = width + "x" + height;
-                                        previewSize = new Size(width, height);
+                                        frameSize = new Size(width, height);
                                         main.post(() -> updateTransform(Run.this));
                                     }
 
                                     @Override
                                     public void onFrame(Frame frame) {
-                                        if (isCurrent()) listener.onFrame(configuredFrame(frame));
+                                        deliverFrame(frame, true);
                                     }
 
                                     @Override
@@ -512,14 +502,15 @@ public final class CameraSource implements AutoCloseable {
                         }
                 }
                 supportedResolutions = available;
-                Size frameSize = chooseFrameSize(frameSizes, previewSizes);
+                Size selectedSize = chooseFrameSize(frameSizes, previewSizes);
                 if (!imageOptions.resolution.isEmpty()) {
                     if (!available.contains(imageOptions.resolution))
                         throw new IllegalStateException("当前相机不支持已选分辨率，请重新选择");
                     String[] dimensions = imageOptions.resolution.split("x");
-                    frameSize = new Size(Integer.parseInt(dimensions[0]), Integer.parseInt(dimensions[1]));
+                    selectedSize = new Size(Integer.parseInt(dimensions[0]), Integer.parseInt(dimensions[1]));
                 }
-                previewSize = choosePreviewSize(previewSizes, frameSize);
+                Size previewSize = choosePreviewSize(previewSizes, selectedSize);
+                frameSize = selectedSize;
                 activeResolution = frameSize.getWidth() + "x" + frameSize.getHeight();
                 texture.setDefaultBufferSize(previewSize.getWidth(), previewSize.getHeight());
                 previewSurface = new Surface(texture);
@@ -654,8 +645,9 @@ public final class CameraSource implements AutoCloseable {
             return new Integer[0];
         }
 
-        int frameRotation() {
-            return YuvFrameConverter.uprightRotation(sensorOrientation, displayRotationDegrees(), frontFacing);
+        int frameRotation(int displayDegrees) {
+            return (YuvFrameConverter.uprightRotation(sensorOrientation, displayDegrees, frontFacing)
+                    + imageOptions.rotation) % 360;
         }
 
         int displayRotationDegrees() {
@@ -672,7 +664,7 @@ public final class CameraSource implements AutoCloseable {
                 long now = SystemClock.elapsedRealtime();
                 if (now - lastFrameAt < FRAME_INTERVAL_MS) return;
                 lastFrameAt = now;
-                int rotation = frameRotation();
+                int rotation = frameRotation(displayRotationDegrees());
                 if (rotation != lastPreviewRotation) main.post(() -> updateTransform(this));
                 Rect crop = image.getCropRect();
                 if (!Frame.isSdkFrameSizeSupported(crop.width(), crop.height())) {
@@ -707,14 +699,24 @@ public final class CameraSource implements AutoCloseable {
             } catch (IllegalArgumentException | IndexOutOfBoundsException error) {
                 if (isCurrent()) fail("无法读取当前摄像头的画面格式");
             }
-            if (frame != null && isCurrent()) listener.onFrame(configuredFrame(frame));
+            if (frame != null) deliverFrame(frame, false);
         }
 
-        Frame configuredFrame(Frame frame) {
+        private void deliverFrame(Frame frame, boolean rawUsb) {
+            if (!isCurrent()) return;
+            Frame configured = configuredFrame(frame, rawUsb);
+            configured.sourceToken = frameToken;
+            if (isCurrent()) listener.onFrame(configured);
+        }
+
+        Frame configuredFrame(Frame frame, boolean rawUsb) {
             if (frame.nv21 != null) return frame;
-            byte[] pixels = imageOptions.pixels(frame.rgb, frame.width, frame.height);
+            byte[] pixels = rawUsb ? imageOptions.pixels(frame.rgb, frame.width, frame.height)
+                    : imageOptions.uprightPixels(frame.rgb, frame.width, frame.height);
             if (pixels == frame.rgb) return frame;
-            return new Frame(pixels, imageOptions.width(frame.width), imageOptions.height(frame.height),
+            boolean swap = rawUsb && imageOptions.rotation % 180 != 0;
+            return new Frame(pixels, imageOptions.width(swap ? frame.height : frame.width),
+                    imageOptions.height(swap ? frame.width : frame.height),
                     frame.timestampNanos, frame.receivedAtNanos, frame.captureTimeMillis);
         }
 

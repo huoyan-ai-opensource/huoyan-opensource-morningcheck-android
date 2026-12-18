@@ -34,6 +34,7 @@
 
                 <ListView
                     android:id="@+id/record_detail_fields"
+                    android:listSelector="@android:color/transparent"
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/dp_0"
                     android:layout_weight="1"

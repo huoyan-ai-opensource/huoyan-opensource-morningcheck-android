@@ -40,7 +40,7 @@ bash gradlew :app:lintDebug
 先用 `adb devices` 确认序列号及授权，多设备时明确指定目标。阅读测试类后，只运行与修改相关的测试，例如：
 
 ```bash
-bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=cc.huoyan.opensource.morningcheck.RecordDateFilterUiTest
+bash gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=cc.huoyan.opensource.morningcheck.RecordPresentationUiTest
 ```
 
 设备测试会安装测试 APK 并操作页面，可能改变本地数据。`MorningCheckFullFlowTest`、真实授权/模型测试、人脸与数据库测试不能未经检查就对生产名册运行。模拟器上的隔离 WS 或 MockWebServer 只验证 App 编排，不证明真实模型、串口或灯光通过。
@@ -67,10 +67,10 @@ adb -s <模拟器序列号> shell am instrument -w -r -e class 'cc.huoyan.openso
 按[快速开始](../QUICKSTART.md)使用测试员工，记录实际 App/JAR/SDK/模型、Android、ABI、设备与外设型号，逐项确认：
 
 1. SDK 未安装引导、系统安装取消/成功、首次激活、模型准备和连接重试。
-2. 员工工号唯一校验、部门筛选、健康证日期、人脸录入、删除单张与清空样本。
+2. 新增员工、工号唯一校验、姓名或工号模糊搜索、启用状态筛选、健康证日期、人脸录入、删除单张与清空样本。
 3. 人脸未入镜、未匹配员工、匹配后的头部/双手流程，温度过期、未测及异常处理。
 4. 异常图片标注、结果保存、倒计时下一位、停留查看、同人离场和密码退出。
-5. 记录日期范围、结果/部门/姓名筛选、分页、详情与照片，与首页统计口径分别核对。
+5. 从晨检记录点“新增”开始真实晨检，核对完成后的记录。检查跨日期的姓名或工号模糊搜索、结果筛选、滚动分页、详情与照片，单独核对首页当天统计。
 6. 横屏/竖屏、130% 系统字体、系统输入法、权限拒绝、切后台、重连及进程重启。
 7. 测温三算法模式的真实 `success` 应答、主动/被动读取、补光实际亮灭与离页释放。
 

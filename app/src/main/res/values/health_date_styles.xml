@@ -35,7 +35,7 @@
     </style>
 
     <style name="McHealthDateArrow" parent="McHealthDateAction">
-        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:background">@drawable/mc_action_feedback</item>
         <item name="android:layout_width">@dimen/mc_health_date_touch</item>
         <item name="android:layout_height">@dimen/mc_health_date_touch</item>
         <item name="android:textSize">@dimen/sp_12</item>

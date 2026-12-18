@@ -1,45 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:minHeight="@dimen/dp_36"
-    android:background="@drawable/mc_list_table_row"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_16"
-    android:paddingEnd="@dimen/dp_16"
-    android:paddingTop="@dimen/dp_8"
-    android:paddingBottom="@dimen/dp_8">
+    style="@style/McManageRow"
+    android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/record_row_name"
-        style="@style/McListBodyCell" />
+    <LinearLayout
+        style="@style/McManageInfo"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/record_row_date"
-        style="@style/McListBodyCell"
-        android:layout_weight="1.5"
-        android:maxLines="2" />
+        <TextView
+            android:id="@+id/record_row_name"
+            style="@style/McManageTitle" />
 
-    <TextView
-        android:id="@+id/record_row_result"
-        style="@style/McListBodyCell" />
-
-    <TextView
-        android:id="@+id/record_row_number"
-        style="@style/McListBodyCell"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/record_row_department"
-        style="@style/McListBodyCell"
-        android:visibility="gone" />
+        <TextView
+            android:id="@+id/record_row_info"
+            style="@style/McManageDetail" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/record_row_view"
-        style="@style/PenButton"
-        android:layout_width="@dimen/dp_36"
-        android:paddingStart="@dimen/dp_0"
-        android:paddingEnd="@dimen/dp_0"
-        android:text="@string/ui_item_record_row_record_row_view_text" />
+        style="@style/McManageAction"
+        android:text="@string/mc_records_view" />
 </LinearLayout>

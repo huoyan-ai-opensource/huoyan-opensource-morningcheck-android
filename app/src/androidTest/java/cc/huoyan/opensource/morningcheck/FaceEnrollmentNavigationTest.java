@@ -344,34 +344,38 @@ public final class FaceEnrollmentNavigationTest {
     }
 
     @Test
-    public void homeStaffEntryOpensUnifiedSelectionWithoutCamera() throws Exception {
+    public void homeStaffEntryOpensEnrollmentForTheSelectedRow() throws Exception {
         seedStaff(3);
         launch(HomeActivity.class);
         awaitControl(HomeActivity.class, R.id.home_staff);
         click(HomeActivity.class, R.id.home_staff);
-        awaitControl(StaffActivity.class, R.id.staff_enroll);
-        click(StaffActivity.class, R.id.staff_enroll);
-        awaitSelection("第 1 / 1 页 · 共 3 条", 3);
-        assertEmployeeColumns();
-        assertSelectionWithoutCamera();
+        awaitControl(StaffActivity.class, R.id.staff_row_enroll);
+        long selectedId = onMain(() -> {
+            StaffActivity page = resumed(StaffActivity.class);
+            RecyclerView employees = page.findViewById(R.id.staff_list);
+            View selected = row(employees, 0);
+            assertNotNull(selected);
+            long staffId = id(employees, 0);
+            assertTrue(selected.findViewById(R.id.staff_row_enroll).performClick());
+            return staffId;
+        });
+        awaitCapture(selectedId);
         onMain(() -> {
-            assertFalse("员工管理的录入入口不能携带任意员工预选", resumed(FaceEnrollmentActivity.class)
-                    .getIntent().hasExtra(FaceEnrollmentActivity.EXTRA_STAFF_ID));
+            assertEquals(selectedId, resumed(FaceEnrollmentActivity.class).getIntent()
+                    .getLongExtra(FaceEnrollmentActivity.EXTRA_STAFF_ID, 0));
             return null;
         });
-        holdForScreenshot("workspace-empty");
     }
 
     @Test
-    public void staffEntryOpensSameSelectionWithoutCamera() throws Exception {
+    public void enrollmentWithoutStaffIdOpensSelectionWithoutCamera() throws Exception {
         seedStaff(3);
-        launch(StaffActivity.class);
-        awaitControl(StaffActivity.class, R.id.staff_enroll);
-        click(StaffActivity.class, R.id.staff_enroll);
+        launch(FaceEnrollmentActivity.class);
         awaitSelection("第 1 / 1 页 · 共 3 条", 3);
+        assertEmployeeColumns();
         assertSelectionWithoutCamera();
+        holdForScreenshot("workspace-empty");
     }
-
 
     @Test
     public void employeeSearchPagesAndRestoresSearchAndPageAfterRecreation() throws Exception {
@@ -381,7 +385,7 @@ public final class FaceEnrollmentNavigationTest {
         assertEmployeeColumns();
         click(FaceEnrollmentActivity.class, R.id.enrollment_next);
         awaitSelection("第 2 / 3 页 · 共 55 条", 48);
-        search("后厨");
+        search("A-");
         awaitSelection("第 1 / 2 页 · 共 45 条", 24);
         click(FaceEnrollmentActivity.class, R.id.enrollment_next);
         awaitSelection("第 2 / 2 页 · 共 45 条", 45);
@@ -392,10 +396,10 @@ public final class FaceEnrollmentNavigationTest {
         assertEmployeeColumns();
         onMain(() -> {
             FaceEnrollmentActivity page = resumed(FaceEnrollmentActivity.class);
-            assertEquals("后厨", ((EditText) page.findViewById(R.id.enrollment_search)).getText().toString());
+            assertEquals("A-", ((EditText) page.findViewById(R.id.enrollment_search)).getText().toString());
             RecyclerView employees = page.findViewById(R.id.enrollment_staff_list);
             for (int i = 0; i < count(employees); i++)
-                assertEquals("后厨", ((JSONObject) item(employees, i)).optString("department"));
+                assertTrue(item(employees, i).optString("staff_no").startsWith("A-"));
             assertFalse(page.findViewById(R.id.enrollment_next).isEnabled());
             assertEquals(View.GONE, page.findViewById(R.id.enrollment_previous).getVisibility());
             return null;
@@ -704,7 +708,7 @@ public final class FaceEnrollmentNavigationTest {
         seedStaff(55);
         launch(FaceEnrollmentActivity.class);
         awaitSelection("第 1 / 3 页 · 共 55 条", 24);
-        search("后厨");
+        search("A-");
         awaitSelection("第 1 / 2 页 · 共 45 条", 24);
         click(FaceEnrollmentActivity.class, R.id.enrollment_next);
         awaitSelection("第 2 / 2 页 · 共 45 条", 45);
@@ -725,7 +729,7 @@ public final class FaceEnrollmentNavigationTest {
             assertWorkspacePanels(page);
             previousList.set(page.findViewById(R.id.enrollment_staff_list));
             previousSearch.set(page.findViewById(R.id.enrollment_search));
-            assertEquals("后厨", previousSearch.get().getText().toString());
+            assertEquals("A-", previousSearch.get().getText().toString());
             return null;
         });
         long replacementCandidate = onMain(() -> item(resumed(FaceEnrollmentActivity.class)
@@ -741,7 +745,7 @@ public final class FaceEnrollmentNavigationTest {
             assertWorkspacePanels(page);
             assertSame("同屏换人不能重建列表 View", previousList.get(), page.findViewById(R.id.enrollment_staff_list));
             assertSame("同屏换人不能重建搜索输入 View", previousSearch.get(), page.findViewById(R.id.enrollment_search));
-            assertEquals("后厨", previousSearch.get().getText().toString());
+            assertEquals("A-", previousSearch.get().getText().toString());
             assertNull("不存在的镜头不能留下上一位员工画面", page.latestFrame);
             return null;
         });
@@ -2334,8 +2338,7 @@ public final class FaceEnrollmentNavigationTest {
                 long localId = FIRST_ID + index - 1;
                 testStore.saveStaff(Jsons.obj(
                         "id", FIRST_ID + index - 1, "name", "测试员工 " + index,
-                        "staff_no", "S" + (FIRST_ID + index - 1),
-                        "department", index <= 45 ? "后厨" : "仓储", "enabled", true,
+                        "staff_no", (index <= 45 ? "A-" : "B-") + localId, "enabled", true,
                         "created_at", index, "face_registered", false,
                         "face_write_unknown", false, "face_write_attempt", ""));
                 long sdkId = testStore.staff(localId).optLong("person_id");

@@ -73,7 +73,8 @@ public abstract class CameraMorningActivity extends BaseMorningActivity {
                 int frameSession = session;
                 if (postedFrame.compareAndSet(false, true)) main.post(() -> {
                     postedFrame.set(false);
-                    if (previewGeneration == cameraGeneration && frameSession == session) {
+                    if (previewGeneration == cameraGeneration && frameSession == session
+                            && camera != null && camera.isCurrentFrame(frame)) {
                         latestFrame = frame;
                         onCameraFrame(frame);
                     }

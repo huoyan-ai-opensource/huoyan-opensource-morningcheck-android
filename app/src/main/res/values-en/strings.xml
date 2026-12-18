@@ -29,34 +29,7 @@
     <string name="choice_staff_status">Status</string>
     <string name="choice_check_result">Result</string>
     <string name="choice_temperature_mode">Reading mode</string>
-    <string name="department_dialog_close">Cancel</string>
-    <string name="department_dialog_invalid_id">Invalid department ID. Close and reopen this page.</string>
-    <string name="department_dialog_missing">This department was deleted. Close and refresh the list.</string>
-    <string name="department_dialog_parent_missing">The parent department was deleted or moved here. Close and select again. Your draft is saved.</string>
-    <string name="department_dialog_changed">Department details changed. Close and reopen this page. Your draft is saved.</string>
-    <string name="department_dialog_read_failed">Could not load department: %1$s. Tap to retry.</string>
-    <string name="department_dialog_error_fallback">Could not complete the action. Please retry.</string>
-    <string name="department_dialog_discard_title">Discard changes</string>
-    <string name="department_dialog_discard_message">Department details are not saved. Close anyway?</string>
-    <string name="department_dialog_keep_editing">Keep editing</string>
-    <string name="department_dialog_discard_confirm">Discard and close</string>
-    <string name="department_page_title">Departments</string>
-    <string name="department_create_title">Add department</string>
-    <string name="department_edit_title">Department details</string>
-    <string name="department_empty">No departments yet. Add one here, or import staff to include existing departments.</string>
-    <string name="department_no_match">No matching departments</string>
     <string name="department_back">Back</string>
-    <string name="department_name_label">Department name</string>
-    <string name="department_name_hint">Enter a department name</string>
-    <string name="department_local_hint">Manage departments on this device</string>
-    <string name="department_rename_hint">Staff and records include subdepartments. A department with staff, records or subdepartments cannot be deleted.</string>
-    <string name="department_root">All departments · Top level</string>
-    <string name="department_search_scope">Search all levels · Full department paths shown</string>
-    <string name="department_children_empty">No subdepartments. Add a department here.</string>
-    <string name="department_counts">%1$d direct staff · %2$d subdepartments</string>
-    <string name="department_parent_label">Parent department</string>
-    <string name="department_parent_root">None (top level)</string>
-    <string name="department_table_actions">Actions</string>
     <string name="design_edit">Edit</string>
     <string name="design_hand_palm_guide">Open both hands with palms facing the camera</string>
     <string name="design_hand_back_guide">Open both hands with backs facing the camera</string>
@@ -72,7 +45,7 @@
     <string name="face_enrollment_status_processing">Processing</string>
     <string name="face_enrollment_status_unavailable">Unavailable</string>
     <string name="face_enrollment_camera_settings">Camera settings</string>
-    <string name="face_enrollment_staff_search">Name / department / staff No.</string>
+    <string name="face_enrollment_staff_search">Name / staff No.</string>
     <string name="face_enrollment_staff_empty">No staff yet. Add staff before enrolling faces.</string>
     <string name="face_enrollment_select_employee">Select a staff member from the list first</string>
     <string name="face_samples_photo">Enrolled face photo saved by the SDK</string>
@@ -103,10 +76,6 @@
         <item>@string/lighting_format_hexadecimal</item>
     </string-array>
     <string name="lighting_gpio_mapping">IO1=122 · IO2=148 · IO3=147 · IO4=101</string>
-    <string name="list_filter_department_all">All departments</string>
-    <string name="list_filter_department_none">Unassigned</string>
-    <string name="list_filter_department_loading">Loading departments…</string>
-    <string name="list_filter_back_department">Back to departments</string>
     <string-array name="list_filter_staff_statuses">
         <item>All</item>
         <item>Enabled</item>
@@ -251,6 +220,7 @@
     <string name="settings_cloud_tip">Enter your Morning Check platform URL and this device\'s business token</string>
     <string name="settings_save_cloud_button">Save cloud settings</string>
     <string name="settings_camera_auto">Auto select</string>
+    <string name="settings_camera_rotation">Image rotation</string>
     <string name="settings_camera_preview_face">Identity / head</string>
     <string name="settings_camera_preview_hand">Hands</string>
     <string name="settings_camera_preview_loading">Opening camera…</string>
@@ -376,9 +346,6 @@
     <string name="ui_view_check_current_info_label_text">Not checked</string>
     <string name="ui_view_check_current_info_label_text_2">Thermometer</string>
     <string name="ui_view_check_header_header_page_title_text">Morning check</string>
-    <string name="ui_view_departments_design_department_search_hint">Search department name</string>
-    <string name="ui_view_departments_design_department_clear_text">No department</string>
-    <string name="ui_view_departments_design_label_text">Staff</string>
     <string name="ui_view_face_design_identity_label_text">Selected staff:</string>
     <string name="ui_view_face_design_identity_enrollment_choose_staff_text">Select staff</string>
     <string name="ui_view_face_samples_enrollment_faces_info_text">Enrolled photos</string>
@@ -438,7 +405,6 @@
     <string name="ui_view_lighting_test_lighting_test_on_text">Light on</string>
     <string name="ui_view_lighting_test_lighting_test_off_text">Light off</string>
     <string name="ui_view_record_design_summary_label_text">Check time</string>
-    <string name="ui_view_record_design_summary_label_text_2">Department</string>
     <string name="ui_view_record_design_summary_label_text_3">Workplace</string>
     <string name="ui_view_record_table_header_record_row_name_title_text">Staff</string>
     <string name="ui_view_record_table_header_record_row_result_title_text">Result</string>
@@ -470,13 +436,10 @@
     <string name="ui_view_staff_edit_design_form_staff_edit_number_hint">Enter staff number</string>
     <string name="ui_view_staff_edit_design_form_label_text">Staff name</string>
     <string name="ui_view_staff_edit_design_form_staff_edit_name_hint">Enter staff name</string>
-    <string name="ui_view_staff_edit_design_form_label_text_2">Department</string>
-    <string name="ui_view_staff_edit_design_form_staff_edit_department_value_text">Select department (optional)</string>
     <string name="ui_view_staff_edit_design_form_staff_edit_health_contentdescription">Select health certificate expiry</string>
     <string name="ui_view_staff_edit_design_form_staff_edit_health_text">Select expiry date (optional)</string>
     <string name="ui_view_staff_edit_form_label_text">Name (required)</string>
     <string name="ui_view_staff_edit_form_label_text_2">Staff No. (required, unique)</string>
-    <string name="ui_view_staff_edit_form_label_text_3">Department (optional)</string>
     <string name="ui_view_staff_edit_form_label_text_4">Certificate expiry (optional)</string>
     <string name="ui_view_staff_filters_staff_add_text">Add staff</string>
     <string name="ui_view_staff_table_header_label_text">Face</string>

@@ -29,6 +29,7 @@ import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
@@ -38,6 +39,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
+import cc.huoyan.opensource.morningcheck.data.StaffPresentation;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkState;
 
@@ -93,30 +95,25 @@ public final class LocalizationUiTest {
     public void localizedStaffStatusPreservesUserFieldsEvenWhenTheyMatchMessageKeys() throws Exception {
         Context english = context(Locale.ENGLISH, 1280, 800);
         JSONObject person = new JSONObject().put("name", "正常").put("staff_no", "无")
-                .put("department", "未分配").put("enabled", true).put("health_expiry", "2099-12-31");
+                .put("enabled", true).put("health_expiry", "2099-12-31");
         String before = person.toString();
-        instrumentation.runOnMainSync(() -> {
-            TextView number = new TextView(english), status = new TextView(english);
-            TextView department = new TextView(english), health = new TextView(english);
-            StaffInfoUi.bindValues(person, number, status, department, health);
-            assertEquals("真实工号不能按缺省文案翻译", "无", number.getText().toString());
-            assertEquals("真实部门即使等于消息字典也必须原样", "未分配", department.getText().toString());
-            assertEquals("Enabled", status.getText().toString());
-            assertNoHan("健康证系统状态", health.getText());
-        });
-        assertEquals("本地化展示不能改写姓名、工号或部门数据", before, person.toString());
+        assertEquals("真实工号不能按缺省文案翻译", "无", StaffPresentation.number(person));
+        assertEquals("ID 无 · Enabled · Face Not enrolled", staffDetail(english, person));
+        assertNoHan("健康证系统状态", UiMessages.text(english, StaffPresentation.health(person, LocalDate.now()).state));
+        assertEquals("本地化展示不能改写姓名或工号数据", before, person.toString());
 
         JSONObject missing = new JSONObject().put("enabled", false);
-        instrumentation.runOnMainSync(() -> {
-            TextView number = new TextView(english), status = new TextView(english);
-            TextView department = new TextView(english), health = new TextView(english);
-            StaffInfoUi.bindValues(missing, number, status, department, health);
-            assertEquals("None", number.getText().toString());
-            assertEquals("Disabled", status.getText().toString());
-            assertNoHan("缺省部门", department.getText());
-            assertNoHan("缺省健康证", health.getText());
-            assertFalse("缺省部门文案不能为空", department.getText().toString().trim().isEmpty());
-        });
+        assertEquals("ID None · Disabled · Face Not enrolled", staffDetail(english, missing));
+        assertNoHan("缺省健康证", UiMessages.text(english, StaffPresentation.health(missing, LocalDate.now()).state));
+    }
+
+    private static String staffDetail(Context context, JSONObject person) {
+        return context.getString(R.string.mc_staff_row_detail,
+                person.optString("staff_no").trim().isEmpty()
+                        ? context.getString(R.string.i18n_b_none) : StaffPresentation.number(person),
+                context.getString(StaffPresentation.enabled(person) ? R.string.i18n_b_enabled : R.string.i18n_b_disabled),
+                context.getString(person.optBoolean("face_registered")
+                        ? R.string.i18n_b_face_enrolled : R.string.i18n_b_face_not_enrolled));
     }
 
     @Test

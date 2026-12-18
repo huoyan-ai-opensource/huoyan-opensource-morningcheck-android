@@ -46,7 +46,6 @@
     <string name="i18n_b_captured_photos">"Captured photos"</string>
     <string name="i18n_b_result_filter">"Result"</string>
     <string name="i18n_b_records_failed">"Could not load records: "</string>
-    <string name="i18n_b_department_filter_failed">"Could not load departments: "</string>
     <string name="i18n_b_reading_list">"Loading list…"</string>
     <string name="i18n_b_end_list">"End of list"</string>
     <string name="i18n_b_load_more">"Swipe up to load more"</string>
@@ -125,7 +124,6 @@
     <string name="i18n_b_staff_status_prefix">"Status: "</string>
     <string name="i18n_b_active">"Enabled"</string>
     <string name="i18n_b_inactive">"Disabled"</string>
-    <string name="i18n_b_department_prefix">"Department: "</string>
     <string name="i18n_b_staff_saved">"Staff profile saved"</string>
     <string name="i18n_b_saving_staff">"Saving staff profile…"</string>
     <string name="i18n_b_discard_title">"Discard changes?"</string>
@@ -135,10 +133,7 @@
     <string name="i18n_b_edit_staff">"Edit staff"</string>
     <string name="i18n_b_add_staff">"Add staff"</string>
     <string name="i18n_b_back_staff">"Staff"</string>
-    <string name="i18n_b_reading_departments">"Loading departments…"</string>
-    <string name="i18n_b_no_department">"No department"</string>
     <string name="i18n_b_choose_expiry_optional">"Select expiry date (optional)"</string>
-    <string name="i18n_b_choose_department_optional">"Select department (optional)"</string>
     <string name="i18n_b_save_incomplete">"Save did not finish. Draft retained; review and try again."</string>
     <string name="i18n_b_staff_removed">"Staff profile deleted. Return to staff management."</string>
     <string name="i18n_b_save_failed">"Could not save. Try again."</string>
@@ -161,6 +156,5 @@
     <string name="i18n_b_staff_imported">"Imported %1$d staff members. Enroll new faces from the staff list."</string>
     <string name="i18n_b_staff_name">Name</string>
     <string name="i18n_b_staff_number">Staff no.</string>
-    <string name="i18n_b_department">Department</string>
     <string name="i18n_b_health_certificate">Health certificate</string>
 </resources>

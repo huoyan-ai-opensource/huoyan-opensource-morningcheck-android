@@ -75,6 +75,8 @@
 
             <ListView
                 android:id="@+id/settings_sdk_discovery_list"
+                android:drawSelectorOnTop="true"
+                android:listSelector="@drawable/mc_action_feedback"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:divider="@android:color/transparent"

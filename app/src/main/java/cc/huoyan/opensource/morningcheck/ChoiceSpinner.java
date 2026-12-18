@@ -38,7 +38,7 @@ public class ChoiceSpinner extends AppCompatSpinner {
         if (getAdapter() != null) for (int i = 0; i < getAdapter().getCount(); i++)
             labels.add(String.valueOf(getAdapter().getItem(i)));
         CharSequence title = getPrompt();
-        choiceDialog = DesignChoiceDialog.create(DepartmentFilterDialog.activityOf(getContext()),
+        choiceDialog = DesignChoiceDialog.create(DesignChoiceDialog.activityOf(getContext()),
                 title == null ? getContext().getString(R.string.i18n_a_please_select) : title.toString(), getContext().getString(R.string.i18n_a_tap_an_option_to_select), labels, getSelectedItemPosition(),
                 position -> setSelection(position));
         ImmersiveUi.show(choiceDialog);

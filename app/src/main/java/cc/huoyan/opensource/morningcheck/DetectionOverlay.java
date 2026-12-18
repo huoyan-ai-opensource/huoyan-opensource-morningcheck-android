@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.TextureView;
@@ -25,6 +26,7 @@ public final class DetectionOverlay extends View {
     private final RectF bounds = new RectF();
     private final RectF contentBounds = new RectF();
     private final RectF measuredContent = new RectF();
+    private final Rect previewClip = new Rect();
     private final Matrix previewTransform = new Matrix();
     private final Path headOutline = PathParser.createPathFromPathData(
             "M50 3 C34 3 26 14 26 29 L26 38 C22 36 21 39 22 44 L24 51 "
@@ -90,6 +92,10 @@ public final class DetectionOverlay extends View {
             preview.getTransform(previewTransform);
             measuredContent.set(0, 0, preview.getWidth(), preview.getHeight());
             previewTransform.mapRect(measuredContent);
+            // 非全幅采集时，纹理变换包含了裁剪区外的像素，检测坐标只对应可见区域。
+            if (preview.getClipBounds(previewClip) && !measuredContent.intersect(
+                    previewClip.left, previewClip.top, previewClip.right, previewClip.bottom))
+                measuredContent.setEmpty();
             measuredContent.offset(preview.getLeft() - getLeft(), preview.getTop() - getTop());
             if (!measuredContent.intersect(0, 0, getWidth(), getHeight()))
                 measuredContent.setEmpty();

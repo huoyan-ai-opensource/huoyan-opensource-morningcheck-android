@@ -3,9 +3,7 @@ package cc.huoyan.opensource.morningcheck;
 import static org.junit.Assert.*;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.app.Instrumentation;
-import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -16,31 +14,20 @@ import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
-import android.view.InputDevice;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
-import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -53,7 +40,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -157,7 +143,7 @@ public final class DataPaginationUiTest {
                     if (!finishStaffResponse.await(10, TimeUnit.SECONDS))
                         return new MockResponse().setResponseCode(504);
                     return new MockResponse().setBody(Jsons.obj("code", 0, "data",
-                            Jsons.obj("id", 1, "name", "回执更新员工", "staff_no", "S1", "department", "回执更新部门")).toString());
+                            Jsons.obj("id", 1, "name", "回执更新员工", "staff_no", "S1")).toString());
                 }
                 if (request.getPath() == null || !request.getPath().startsWith("/sdk")) {
                     businessRequests.incrementAndGet();
@@ -247,44 +233,43 @@ public final class DataPaginationUiTest {
             for (int i = 1; i <= 55; i++)
                 isolatedStore.saveStaff(Jsons.obj("id", i,
                         "name", (i <= 45 ? "分页员工 " : "其他员工 ") + i, "staff_no", "S" + i,
-                        "department", i <= 45 ? "后厨" : "前厅", "created_at", i));
+                        "created_at", i));
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, StaffActivity.class));
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
+        awaitStaffPage(1, 55, 24);
         onMain(() -> {
             StaffActivity page = resumed(StaffActivity.class);
             assertTrue("仍可添加本机员工", page.findViewById(R.id.staff_add).isShown());
-            // 部门由独立筛选器选择，搜索框按当前产品规则查询姓名或工号。
             ((EditText) page.findViewById(R.id.staff_search)).setText("分页员工");
             return null;
         });
-        awaitStaffPage("第 1 / 2 页 · 共 45 条", 24);
+        awaitStaffPage(1, 45, 24);
         String firstId = onMain(() -> personAt(resumed(StaffActivity.class), 0).optString("id"));
-        click(StaffActivity.class, R.id.staff_next);
-        awaitStaffPage("第 2 / 2 页 · 共 45 条", 45);
+        click(StaffActivity.class, R.id.staff_load_more);
+        awaitStaffPage(2, 45, 45);
         assertEquals("累计追加保留已加载的首条", firstId, onMain(() -> personAt(resumed(StaffActivity.class), 0).optString("id")));
         onMain(() -> {
-            assertFalse(resumed(StaffActivity.class).findViewById(R.id.staff_next).isEnabled());
+            assertFalse(resumed(StaffActivity.class).findViewById(R.id.staff_load_more).isShown());
             return null;
         });
         scenario.recreate();
-        awaitStaffPage("第 2 / 2 页 · 共 45 条", 45);
+        awaitStaffPage(2, 45, 45);
         onMain(() -> {
             assertEquals("分页员工", ((EditText) resumed(StaffActivity.class).findViewById(R.id.staff_search)).getText().toString());
             ((EditText) resumed(StaffActivity.class).findViewById(R.id.staff_search)).setText("不存在");
             return null;
         });
-        awaitStaffPage("第 1 / 1 页 · 共 0 条", 0);
+        awaitStaffPage(1, 0, 0);
         onMain(() -> {
             StaffActivity page = resumed(StaffActivity.class);
             assertTrue(page.findViewById(R.id.staff_empty).isShown());
-            assertFalse(page.findViewById(R.id.staff_previous).isEnabled());
+            assertFalse(page.findViewById(R.id.staff_load_more).isShown());
             return null;
         });
     }
 
     @Test
-    public void staffFirstLastAndJumpValidateInputAndClampAfterRefresh() throws Exception {
+    public void staffAppendRestoresPageAndClampsAfterRefresh() throws Exception {
         app.io.submit(() -> {
             for (int i = 1; i <= 55; i++)
                 isolatedStore.saveStaff(Jsons.obj("id", i,
@@ -292,81 +277,31 @@ public final class DataPaginationUiTest {
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, StaffActivity.class));
         awaitListTestOrientation(StaffActivity.class);
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
+        awaitStaffPage(1, 55, 24);
         captureUi("staff-list-refined");
-        assertPagerEdges(StaffActivity.class, R.id.staff_first, R.id.staff_previous,
-                R.id.staff_next, R.id.staff_last, true, false);
-        click(StaffActivity.class, R.id.staff_last);
-        awaitStaffPage("第 3 / 3 页 · 共 55 条", 55);
-        assertPagerEdges(StaffActivity.class, R.id.staff_first, R.id.staff_previous,
-                R.id.staff_next, R.id.staff_last, false, true);
-        click(StaffActivity.class, R.id.staff_first);
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "1");
-        captureUi("list-page-inline-jump");
-        rejectPageJump(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, R.id.staff_page_info, "");
-        rejectPageJump(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, R.id.staff_page_info, "abc");
-        rejectPageJump(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, R.id.staff_page_info, "0");
-        rejectPageJump(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, R.id.staff_page_info, "4");
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
-        onMain(() -> {
-            StaffActivity page = resumed(StaffActivity.class);
-            page.<EditText>findViewById(R.id.staff_page_input).setText("001");
-            assertTrue(page.findViewById(R.id.staff_page_jump).performClick());
-            assertTrue("提交当前页不应进入读取状态", page.findViewById(R.id.staff_page_input).isEnabled());
-            return null;
-        });
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "1");
-        onMain(() -> {
-            StaffActivity page = resumed(StaffActivity.class);
-            page.<EditText>findViewById(R.id.staff_page_input).setText("2");
-            // 重复绘制同一份列表不能替操作员提交页码或覆盖正在键入的草稿。
-            Method render = StaffActivity.class.getDeclaredMethod("showStaffPage");
-            render.setAccessible(true);
-            render.invoke(page);
-            assertEquals("未确认的页码草稿应保留", "2",
-                    page.<EditText>findViewById(R.id.staff_page_input).getText().toString());
-            return null;
-        });
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
-        jumpToPage(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "2");
-        awaitStaffPage("第 2 / 3 页 · 共 55 条", 48);
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "2");
-        assertEquals("跳页应保留首条并加载到第二页边界", 31L,
+        click(StaffActivity.class, R.id.staff_load_more);
+        awaitStaffPage(2, 55, 48);
+        assertEquals("累加后第二页首条应在原有 24 条之后", 31L,
                 onMain(() -> personAt(resumed(StaffActivity.class), 24).optLong("id")).longValue());
         scenario.recreate();
-        awaitStaffPage("第 2 / 3 页 · 共 55 条", 48);
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "2");
-        click(StaffActivity.class, R.id.staff_first);
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
-        onMain(() -> {
-            StaffActivity page = resumed(StaffActivity.class);
-            EditText input = page.findViewById(R.id.staff_page_input);
-            input.setText("2");
-            input.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
-            assertFalse("IME 跳转与按钮确认应共用读取期间的禁用状态", input.isEnabled());
-            return null;
-        });
-        awaitStaffPage("第 2 / 3 页 · 共 55 条", 48);
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "2");
+        awaitStaffPage(2, 55, 48);
         onMain(() -> {
             resumed(StaffActivity.class).<EditText>findViewById(R.id.staff_search).setText("不存在的跳页员工");
             return null;
         });
-        awaitStaffPage("第 1 / 1 页 · 共 0 条", 0);
+        awaitStaffPage(1, 0, 0);
         onMain(() -> {
             StaffActivity page = resumed(StaffActivity.class);
-            EditText input = page.findViewById(R.id.staff_page_input);
-            assertEquals("从第二页筛选为空后，页码框不能残留旧页码", "1", input.getText().toString());
-            assertFalse("空列表应禁用页码输入", input.isEnabled());
-            assertFalse("空列表应禁用跳转按钮", page.findViewById(R.id.staff_page_jump).isEnabled());
+            assertTrue(page.findViewById(R.id.staff_empty).isShown());
+            assertFalse(page.findViewById(R.id.staff_load_more).isShown());
             page.<EditText>findViewById(R.id.staff_search).setText("");
             return null;
         });
-        awaitStaffPage("第 1 / 3 页 · 共 55 条", 24);
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "1");
-        click(StaffActivity.class, R.id.staff_last);
-        awaitStaffPage("第 3 / 3 页 · 共 55 条", 55);
+        awaitStaffPage(1, 55, 24);
+        click(StaffActivity.class, R.id.staff_load_more);
+        awaitStaffPage(2, 55, 48);
+        click(StaffActivity.class, R.id.staff_load_more);
+        awaitStaffPage(3, 55, 55);
         app.io.submit(() -> {
             for (int i = 21; i <= 55; i++) isolatedStore.removeStaff(i);
         }).get(10, TimeUnit.SECONDS);
@@ -375,10 +310,7 @@ public final class DataPaginationUiTest {
             app.notifyStaffChanged();
             return null;
         });
-        awaitStaffPage("第 1 / 1 页 · 共 20 条", 20);
-        assertPagerEdges(StaffActivity.class, R.id.staff_first, R.id.staff_previous,
-                R.id.staff_next, R.id.staff_last, true, true);
-        assertInlinePageInput(StaffActivity.class, R.id.staff_page_input, R.id.staff_page_jump, "1");
+        awaitStaffPage(1, 20, 20);
         assertEquals(20L, onMain(() -> personAt(resumed(StaffActivity.class), 0).optLong("id")).longValue());
     }
 
@@ -463,483 +395,6 @@ public final class DataPaginationUiTest {
     }
 
     @Test
-    public void departmentFirstLastAndJumpRestorePageAndResetForSearch() throws Exception {
-        app.io.submit(() -> {
-            for (int i = 1; i <= 55; i++)
-                isolatedStore.saveDepartment(0,
-                        String.format(java.util.Locale.ROOT, "跳页部门%02d", i));
-        }).get(10, TimeUnit.SECONDS);
-        scenario = ActivityScenario.launch(new Intent(app, DepartmentsActivity.class));
-        awaitListTestOrientation(DepartmentsActivity.class);
-        awaitDepartmentTree(55);
-        long lastId = onMain(() -> RecyclerListTestHelper.id(resumed(DepartmentsActivity.class)
-                .findViewById(R.id.department_list), 40));
-        showDepartmentRow(lastId);
-        int offset = onMain(() -> {
-            RecyclerView rows = resumed(DepartmentsActivity.class).findViewById(R.id.department_list);
-            return RecyclerListTestHelper.row(rows, 40).getTop() - rows.getPaddingTop();
-        });
-        captureUi("department-list-refined");
-        scenario.recreate();
-        awaitDepartmentTree(55);
-        awaitRecyclerAnchor(DepartmentsActivity.class, R.id.department_list, Long.toString(lastId), offset);
-        RecyclerView.Adapter<?> adapter = onMain(() -> resumed(DepartmentsActivity.class)
-                .<RecyclerView>findViewById(R.id.department_list).getAdapter());
-        onMain(() -> {
-            resumed(DepartmentsActivity.class).<EditText>findViewById(R.id.department_search).setText("跳页部门01");
-            return null;
-        });
-        awaitDepartmentTree(1);
-        onMain(() -> {
-            RecyclerView rows = resumed(DepartmentsActivity.class).findViewById(R.id.department_list);
-            assertSame("部门筛选不能替换 Adapter", adapter, rows.getAdapter());
-            assertEquals("跳页部门01", RecyclerListTestHelper.item(rows, 0).optString("name"));
-            assertEquals("新筛选从首条开始", 0, RecyclerListTestHelper.first(rows));
-            resumed(DepartmentsActivity.class).<EditText>findViewById(R.id.department_search).setText("");
-            return null;
-        });
-        awaitDepartmentTree(55);
-        await(() -> onMain(() -> RecyclerListTestHelper.first(resumed(DepartmentsActivity.class)
-                .findViewById(R.id.department_list)) == 0), "清除搜索后完整树应从顶部展示");
-    }
-
-    @Test
-    public void departmentManagementPaginatesAndRenamesFromCustomDialog() throws Exception {
-        app.io.submit(() -> {
-            for (int i = 1; i <= 25; i++) isolatedStore.saveDepartment(0, "测试部门" + i);
-            isolatedStore.saveStaff(Jsons.obj("id", 8, "name", "部门成员", "staff_no", "S8", "department", "测试部门25"));
-            isolatedStore.saveRecord(Jsons.obj("id", "historic-department", "staff_id", 8,
-                    "staff_name", "部门成员", "department", "测试部门25", "created_at", 1));
-        }).get(10, TimeUnit.SECONDS);
-        scenario = ActivityScenario.launch(new Intent(app, DepartmentsActivity.class));
-        awaitDepartmentTree(25);
-        onMain(() -> {
-            ((EditText) resumed(DepartmentsActivity.class).findViewById(R.id.department_search)).setText("测试部门25");
-            return null;
-        });
-        awaitDepartmentTree(1);
-        DepartmentsActivity host = onMain(() -> resumed(DepartmentsActivity.class));
-        Rect hostBounds = onMain(() -> pageBounds(host.findViewById(R.id.main_root)));
-        onMain(() -> {
-            RecyclerView list = resumed(DepartmentsActivity.class).findViewById(R.id.department_list);
-            assertTrue(RecyclerListTestHelper.click(list, 0));
-            return null;
-        });
-        awaitDepartmentEditor();
-        onMain(() -> {
-            assertSame("部门详情不能跳转 Activity", host, resumed(DepartmentsActivity.class));
-            assertEquals("弹窗不能挤压部门管理页", hostBounds, pageBounds(host.findViewById(R.id.main_root)));
-            assertDepartmentDialogVisible(departmentDialog());
-            return null;
-        });
-        awaitDepartmentEditorWindowVisible();
-        instrumentation.waitForIdleSync();
-        // 只为截图等待合成器提交弹窗画面，业务就绪仍由布局与活动窗口断言确认。
-        SystemClock.sleep(150);
-        captureUi("department-edit");
-        onMain(() -> {
-            Dialog edit = departmentDialog();
-            ((EditText) edit.findViewById(R.id.department_edit_name)).setText("弹窗编辑后的部门");
-            return null;
-        });
-        clickDepartmentDialog(R.id.department_edit_save);
-        awaitDepartmentEditorClosed();
-        awaitPage(DepartmentsActivity.class, R.id.department_add);
-        app.io.submit(() -> {
-            assertEquals("弹窗编辑后的部门", isolatedStore.staff(8).optString("department"));
-            assertEquals("历史采集部门不改写", "测试部门25", isolatedStore.record("historic-department").optString("department"));
-        }).get(10, TimeUnit.SECONDS);
-    }
-
-    private static void assertDepartmentControlVisible(Dialog dialog, int id) {
-        View control = dialog.findViewById(id);
-        assertNotNull("缺少部门输入或底部动作：" + id, control);
-        Rect visible = new Rect(), bounds = pageBounds(control);
-        Point globalOrigin = new Point();
-        View decor = dialog.getWindow().getDecorView();
-        Rect decorVisible = new Rect(), decorBounds = pageBounds(decor);
-        assertTrue("部门控件必须可见：" + id, control.isShown() && control.getGlobalVisibleRect(visible));
-        assertTrue("部门弹窗根节点必须可见", decor.getGlobalVisibleRect(decorVisible, globalOrigin));
-        // 可见区域相对 Dialog 根节点；用根节点屏幕偏移统一坐标，不受输入框自身滚动影响。
-        visible.offset(decorBounds.left - globalOrigin.x, decorBounds.top - globalOrigin.y);
-        assertTrue("部门控件必须有完整尺寸：" + id, bounds.width() > 0 && bounds.height() > 0);
-        assertEquals("部门输入与底部动作不能被裁切：" + id, bounds, visible);
-        assertTrue("部门控件必须完整位于弹窗内：" + id, pageBounds(dialog.getWindow().getDecorView()).contains(bounds));
-        if (id != R.id.department_edit_panel)
-            assertTrue("部门控件必须完整位于白卡内：" + id, pageBounds(dialog.findViewById(R.id.department_edit_panel)).contains(bounds));
-        if (control instanceof TextView) {
-            TextView text = (TextView) control;
-            assertNotNull("部门控件文字必须完成排版：" + id, text.getLayout());
-            assertTrue("部门输入和按钮文字不能上下裁切：" + id, text.getLayout().getHeight()
-                    <= text.getHeight() - text.getCompoundPaddingTop() - text.getCompoundPaddingBottom());
-        }
-    }
-
-    @Test
-    public void departmentEditorSavesEditedTextAndUpdatesStaffDepartment() throws Exception {
-        app.io.submit(() -> {
-            long id = isolatedStore.saveDepartment(0, "输入测试部门");
-            isolatedStore.saveStaff(Jsons.obj("id", 90504, "name", "部门输入测试员工", "staff_no", "S90504", "department", "输入测试部门"));
-            return id;
-        }).get(10, TimeUnit.SECONDS);
-        launchDepartments();
-        openDepartmentNamed("输入测试部门");
-        DepartmentsActivity host = onMain(() -> resumed(DepartmentsActivity.class));
-        onMain(() -> {
-            Dialog dialog = departmentDialog();
-            assertDepartmentDialogVisible(dialog);
-            EditText input = dialog.findViewById(R.id.department_edit_name);
-            assertTrue("部门名称应使用系统输入法", input.getShowSoftInputOnFocus());
-            input.setText("实时输入后的部门");
-            assertEquals("编辑应即时写入原字段", "实时输入后的部门", input.getText().toString());
-            assertDepartmentDialogVisible(dialog);
-            return null;
-        });
-        clickDepartmentDialog(R.id.department_edit_save);
-        awaitDepartmentEditorClosed();
-        assertSame("保存只关闭弹窗，不替换管理页", host, onMain(() -> resumed(DepartmentsActivity.class)));
-        JSONObject result = app.io.submit(() -> isolatedStore.staff(90504)).get(10, TimeUnit.SECONDS);
-        assertEquals("实时输入后的部门", result.optString("department"));
-    }
-
-    @Test
-    public void departmentDialogCancellationAndDuplicateNameNeverCreateRows() throws Exception {
-        app.io.submit(() -> isolatedStore.saveDepartment(0, "已经存在的部门")).get(10, TimeUnit.SECONDS);
-        launchDepartments();
-        DepartmentsActivity host = onMain(() -> resumed(DepartmentsActivity.class));
-        click(DepartmentsActivity.class, R.id.department_add);
-        awaitDepartmentEditor();
-        onMain(() -> {
-            Dialog dialog = departmentDialog();
-            ((EditText) dialog.findViewById(R.id.department_edit_name)).setText("仅取消的草稿");
-            assertTrue(dialog.findViewById(R.id.department_edit_cancel).performClick());
-            return null;
-        });
-        clickDepartmentConfirmation("放弃修改", "继续编辑", false);
-        onMain(() -> {
-            assertEquals("继续编辑应保留草稿", "仅取消的草稿",
-                    ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).getText().toString());
-            assertTrue(departmentDialog().findViewById(R.id.department_edit_cancel).performClick());
-            return null;
-        });
-        clickDepartmentConfirmation("放弃修改", "放弃并关闭", true);
-        awaitDepartmentEditorClosed();
-        assertSame(host, onMain(() -> resumed(DepartmentsActivity.class)));
-        assertEquals(1L, app.io.submit(() -> isolatedStore.departmentsPage("", 1, 20).totalRows)
-                .get(10, TimeUnit.SECONDS).longValue());
-        click(DepartmentsActivity.class, R.id.department_add);
-        awaitDepartmentEditor();
-        onMain(() -> {
-            ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).setText("已经存在的部门");
-            return null;
-        });
-        clickDepartmentDialog(R.id.department_edit_save);
-        await(() -> onMain(() -> departmentDialog() != null
-                        && departmentDialog().findViewById(R.id.department_edit_save).isEnabled()
-                ),
-                "重复名称必须显示错误并保留弹窗");
-        assertEquals(1L, app.io.submit(() -> isolatedStore.departmentsPage("", 1, 20).totalRows)
-                .get(10, TimeUnit.SECONDS).longValue());
-    }
-
-    @Test
-    public void departmentDialogBackAndOutsideTapConfirmDiscardWithoutSaving() throws Exception {
-        launchDepartments();
-        DepartmentsActivity host = onMain(() -> resumed(DepartmentsActivity.class));
-        click(DepartmentsActivity.class, R.id.department_add);
-        awaitDepartmentEditor();
-        onMain(() -> {
-            EditText input = departmentDialog().findViewById(R.id.department_edit_name);
-            assertTrue("部门名称应使用系统输入法", input.getShowSoftInputOnFocus());
-            input.setText("返回和外部点击待确认草稿");
-            return null;
-        });
-        await(() -> onMain(() -> departmentDialog() != null
-                && "返回和外部点击待确认草稿".contentEquals(((EditText) departmentDialog()
-                .findViewById(R.id.department_edit_name)).getText())
-                && departmentDialog().getWindow().getDecorView().hasWindowFocus()), "草稿应保留在原字段，弹窗继续保持焦点");
-        Dialog originalDialog = onMain(this::departmentDialog);
-        boolean imeVisible = onMain(() -> {
-            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(originalDialog.getWindow().getDecorView());
-            assertNotNull("部门弹窗应提供系统输入法状态", insets);
-            return insets.isVisible(WindowInsetsCompat.Type.ime());
-        });
-        if (imeVisible) {
-            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            await(() -> onMain(() -> {
-                assertSame("收起输入法不能替换部门弹窗", originalDialog, departmentDialog());
-                assertTrue("首次返回应保留部门表单", originalDialog.isShowing());
-                assertEquals("收起输入法不能丢失部门草稿", "返回和外部点击待确认草稿",
-                        originalDialog.<EditText>findViewById(R.id.department_edit_name).getText().toString());
-                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(originalDialog.getWindow().getDecorView());
-                return insets != null && !insets.isVisible(WindowInsetsCompat.Type.ime())
-                        && insets.getInsets(WindowInsetsCompat.Type.ime()).bottom == 0;
-            }), "首次返回应先收起系统输入法并保留未保存表单");
-        }
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-        clickDepartmentConfirmation("放弃修改", "继续编辑", false);
-        awaitDepartmentEditor();
-        await(() -> onMain(() -> departmentDialog().getWindow().getDecorView().hasWindowFocus()), "继续编辑后应恢复部门弹窗焦点");
-        float[] outsidePoint = onMain(() -> {
-            assertSame("返回取消不能替换管理页", host, resumed(DepartmentsActivity.class));
-            assertSame("继续编辑不能另建弹窗", originalDialog, departmentDialog());
-            assertEquals("继续编辑必须保留已回填草稿", "返回和外部点击待确认草稿",
-                    ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).getText().toString());
-            Rect hostBounds = pageBounds(host.findViewById(R.id.main_root));
-            Rect dialogBounds = pageBounds(departmentDialog().getWindow().getDecorView());
-            // 按真实窗口边界选择宿主内的外部区域，不依赖截图或固定设备坐标。
-            float x, y;
-            if (dialogBounds.left - hostBounds.left >= 2) {
-                x = (hostBounds.left + dialogBounds.left) / 2f;
-                y = (Math.max(hostBounds.top, dialogBounds.top) + Math.min(hostBounds.bottom, dialogBounds.bottom)) / 2f;
-            } else if (hostBounds.right - dialogBounds.right >= 2) {
-                x = (dialogBounds.right + hostBounds.right) / 2f;
-                y = (Math.max(hostBounds.top, dialogBounds.top) + Math.min(hostBounds.bottom, dialogBounds.bottom)) / 2f;
-            } else if (dialogBounds.top - hostBounds.top >= 2) {
-                x = (Math.max(hostBounds.left, dialogBounds.left) + Math.min(hostBounds.right, dialogBounds.right)) / 2f;
-                y = (hostBounds.top + dialogBounds.top) / 2f;
-            } else {
-                assertTrue("部门弹窗应留下可点击的外部区域", hostBounds.bottom - dialogBounds.bottom >= 2);
-                x = (Math.max(hostBounds.left, dialogBounds.left) + Math.min(hostBounds.right, dialogBounds.right)) / 2f;
-                y = (dialogBounds.bottom + hostBounds.bottom) / 2f;
-            }
-            assertTrue("外部点击必须仍在宿主屏幕内", hostBounds.contains((int) x, (int) y));
-            assertFalse("外部点击不能落在弹窗窗口内", dialogBounds.contains((int) x, (int) y));
-            return new float[]{x, y};
-        });
-        long downTime = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, outsidePoint[0], outsidePoint[1], 0);
-        try {
-            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            assertTrue("真实外部按下事件应注入成功", instrumentation.getUiAutomation().injectInputEvent(down, true));
-        } finally {
-            down.recycle();
-        }
-        SystemClock.sleep(60);
-        MotionEvent up = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, outsidePoint[0], outsidePoint[1], 0);
-        try {
-            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            assertTrue("真实外部抬起事件应注入成功", instrumentation.getUiAutomation().injectInputEvent(up, true));
-        } finally {
-            up.recycle();
-        }
-        clickDepartmentConfirmation("放弃修改", "放弃并关闭", true);
-        awaitDepartmentEditorClosed();
-        assertSame("放弃草稿只关闭弹窗，不退出宿主", host, onMain(() -> resumed(DepartmentsActivity.class)));
-        assertEquals("返回与外部关闭不能保存未确认草稿", 0L,
-                app.io.submit(() -> isolatedStore.departmentsPage("", 1, 20).totalRows).get(10, TimeUnit.SECONDS).longValue());
-    }
-
-    @Test
-    public void departmentDialogRecreationAndConfigurationKeepUnsavedDraft() throws Exception {
-        long id = app.io.submit(() -> isolatedStore.saveDepartment(0, "重建前部门")).get(10, TimeUnit.SECONDS);
-        launchDepartments();
-        openDepartmentNamed("重建前部门");
-        onMain(() -> {
-            ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).setText("重建后保留的草稿");
-            return null;
-        });
-        scenario.recreate();
-        awaitDepartmentEditor();
-        onMain(() -> {
-            assertEquals("重建后保留的草稿", ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).getText().toString());
-            DepartmentsActivity host = resumed(DepartmentsActivity.class);
-            host.onConfigurationChanged(new Configuration(host.getResources().getConfiguration()));
-            return null;
-        });
-        instrumentation.waitForIdleSync();
-        awaitDepartmentEditor();
-        onMain(() -> {
-            assertEquals("布局重排不能丢弃草稿", "重建后保留的草稿",
-                    ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).getText().toString());
-            assertDepartmentDialogVisible(departmentDialog());
-            int editors = 0;
-            for (Fragment fragment : resumed(DepartmentsActivity.class).getSupportFragmentManager().getFragments())
-                if ("department_editor".equals(fragment.getTag()) && fragment.isAdded()) editors++;
-            assertEquals("重建和重排只保留一个部门弹窗", 1, editors);
-            return null;
-        });
-        assertEquals("草稿尚未保存不能写数据库", "重建前部门",
-                app.io.submit(() -> isolatedStore.department(id).optString("name")).get(10, TimeUnit.SECONDS));
-        clickDepartmentDialog(R.id.department_edit_save);
-        awaitDepartmentEditorClosed();
-        assertEquals("重建后保留的草稿", app.io.submit(() -> isolatedStore.department(id).optString("name")).get(10, TimeUnit.SECONDS));
-    }
-
-    @Test
-    public void departmentDialogPendingSaveSurvivesRecreationWithoutDuplicateWrite() throws Exception {
-        app.io.submit(() -> {
-            SQLiteDatabase db = isolatedStore.getWritableDatabase();
-            // 审计仅存在于 UUID 测试库，用事务实际写入次数识别重建后的重复提交。
-            db.execSQL("CREATE TABLE codex_department_writes (id INTEGER PRIMARY KEY)");
-            db.execSQL("CREATE TRIGGER codex_department_insert AFTER INSERT ON departments BEGIN INSERT INTO codex_department_writes(id) VALUES(NULL); END");
-            return null;
-        }).get(10, TimeUnit.SECONDS);
-        launchDepartments();
-        click(DepartmentsActivity.class, R.id.department_add);
-        awaitDepartmentEditor();
-        onMain(() -> {
-            ((EditText) departmentDialog().findViewById(R.id.department_edit_name)).setText("在途保存只写一次");
-            return null;
-        });
-        CountDownLatch blocked = new CountDownLatch(1), release = new CountDownLatch(1);
-        AtomicReference<Throwable> queueFailure = new AtomicReference<>();
-        app.io.execute(() -> {
-            blocked.countDown();
-            try {
-                if (!release.await(15, TimeUnit.SECONDS))
-                    queueFailure.set(new AssertionError("保存队列隔离等待超时"));
-            } catch (InterruptedException error) {
-                Thread.currentThread().interrupt();
-                queueFailure.set(error);
-            }
-        });
-        try {
-            assertTrue(blocked.await(5, TimeUnit.SECONDS));
-            clickDepartmentDialog(R.id.department_edit_save);
-            await(() -> onMain(() -> departmentDialog() != null
-                    && !departmentDialog().findViewById(R.id.department_edit_save).isEnabled()), "保存提交后应禁用重复提交");
-            scenario.recreate();
-            await(() -> onMain(() -> departmentDialog() != null && departmentDialog().isShowing()
-                    && departmentDialog().findViewById(R.id.department_edit_save) != null), "重建后应恢复在途保存弹窗");
-            onMain(() -> {
-                Dialog dialog = departmentDialog();
-                assertFalse("重建不能开放第二次保存", dialog.findViewById(R.id.department_edit_save).isEnabled());
-                assertEquals("在途保存只写一次", ((EditText) dialog.findViewById(R.id.department_edit_name)).getText().toString());
-                dialog.findViewById(R.id.department_edit_save).performClick();
-                return null;
-            });
-        } finally {
-            release.countDown();
-        }
-        awaitDepartmentEditorClosed();
-        app.io.submit(() -> {
-            assertEquals(1L, isolatedStore.departmentsPage("", 1, 20).totalRows);
-            try (android.database.Cursor count = isolatedStore.getReadableDatabase().rawQuery("SELECT COUNT(*) FROM codex_department_writes", null)) {
-                assertTrue(count.moveToFirst());
-                assertEquals("Activity 重建不能重放已提交的新增事务", 1L, count.getLong(0));
-            }
-            return null;
-        }).get(10, TimeUnit.SECONDS);
-        assertNull(queueFailure.get());
-    }
-
-    private void launchDepartments() {
-        scenario = ActivityScenario.launch(new Intent(app, DepartmentsActivity.class));
-        awaitPage(DepartmentsActivity.class, R.id.department_add);
-        await(() -> onMain(() -> resumed(DepartmentsActivity.class).findViewById(R.id.department_list).isEnabled()), "部门列表应读取完成");
-    }
-
-    private void openDepartmentNamed(String name) {
-        onMain(() -> {
-            ((EditText) resumed(DepartmentsActivity.class).findViewById(R.id.department_search)).setText(name);
-            return null;
-        });
-        await(() -> onMain(() -> {
-            DepartmentsActivity host = resumed(DepartmentsActivity.class);
-            RecyclerView list = host == null ? null : host.findViewById(R.id.department_list);
-            return list != null && list.isEnabled() && RecyclerListTestHelper.count(list) == 1 && list.getChildCount() > 0
-                    && name.equals(((JSONObject) RecyclerListTestHelper.item(list, 0)).optString("name"));
-        }), "查询应只显示指定部门：" + name);
-        long departmentId = onMain(() -> ((JSONObject) RecyclerListTestHelper.item(((RecyclerView) resumed(DepartmentsActivity.class)
-                .findViewById(R.id.department_list)), 0)).optLong("id"));
-        clickDepartmentRowAction(departmentId, R.id.business_row_state);
-        awaitDepartmentEditor();
-    }
-
-    private Dialog departmentDialog() {
-        DepartmentsActivity host = resumed(DepartmentsActivity.class);
-        if (host == null) return null;
-        Fragment fragment = host.getSupportFragmentManager().findFragmentByTag("department_editor");
-        return fragment instanceof DialogFragment ? ((DialogFragment) fragment).getDialog() : null;
-    }
-
-    private void awaitDepartmentEditor() {
-        await(() -> onMain(() -> {
-            Dialog dialog = departmentDialog();
-            View save = dialog == null ? null : dialog.findViewById(R.id.department_edit_save);
-            return dialog != null && dialog.isShowing() && save != null && save.isEnabled() && save.getHeight() > 0;
-        }), "部门编辑应显示为可操作的自定义弹窗");
-        instrumentation.waitForIdleSync();
-    }
-
-    private void awaitDepartmentEditorClosed() {
-        await(() -> onMain(() -> departmentDialog() == null || !departmentDialog().isShowing()), "保存或取消应只关闭部门编辑弹窗");
-        instrumentation.waitForIdleSync();
-    }
-
-    private void awaitDepartmentEditorWindowVisible() {
-        AccessibilityServiceInfo info = instrumentation.getUiAutomation().getServiceInfo();
-        int originalFlags = info.flags;
-        info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-        instrumentation.getUiAutomation().setServiceInfo(info);
-        try {
-            await(() -> {
-                AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
-                if (root == null) return false;
-                java.util.List<AccessibilityNodeInfo> titles = root.findAccessibilityNodeInfosByText("部门详情");
-                java.util.List<AccessibilityNodeInfo> buttons = root.findAccessibilityNodeInfosByViewId(
-                        app.getPackageName() + ":id/department_edit_save");
-                try {
-                    boolean titleVisible = false;
-                    for (AccessibilityNodeInfo title : titles)
-                        titleVisible |= title.isVisibleToUser() && "部门详情".contentEquals(title.getText());
-                    return titleVisible && buttons.size() == 1 && buttons.get(0).isVisibleToUser()
-                            && buttons.get(0).isEnabled();
-                } finally {
-                    for (AccessibilityNodeInfo node : titles) node.recycle();
-                    for (AccessibilityNodeInfo node : buttons) node.recycle();
-                    root.recycle();
-                }
-            }, "截图前活动窗口必须实际出现部门详情标题及可操作的保存按钮");
-        } finally {
-            info.flags = originalFlags;
-            instrumentation.getUiAutomation().setServiceInfo(info);
-        }
-    }
-
-    private void clickDepartmentDialog(int id) {
-        onMain(() -> {
-            Dialog dialog = departmentDialog();
-            assertNotNull(dialog);
-            assertTrue(dialog.findViewById(id).performClick());
-            return null;
-        });
-    }
-
-    private static void assertDepartmentDialogVisible(Dialog dialog) {
-        for (int id : new int[]{R.id.department_edit_panel, R.id.department_edit_name, R.id.department_edit_actions,
-                R.id.department_edit_cancel, R.id.department_edit_save})
-            assertDepartmentControlVisible(dialog, id);
-    }
-
-    private void clickDepartmentConfirmation(String title, String label, boolean positive) {
-        AccessibilityServiceInfo info = instrumentation.getUiAutomation().getServiceInfo();
-        int originalFlags = info.flags;
-        info.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
-        instrumentation.getUiAutomation().setServiceInfo(info);
-        try {
-            await(() -> {
-                AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
-                if (root == null) return false;
-                java.util.List<AccessibilityNodeInfo> titles = root.findAccessibilityNodeInfosByText(title);
-                java.util.List<AccessibilityNodeInfo> buttons = root.findAccessibilityNodeInfosByViewId(positive ? "android:id/button1" : "android:id/button2");
-                try {
-                    return !titles.isEmpty() && buttons.size() == 1 && label.contentEquals(buttons.get(0).getText())
-                            && buttons.get(0).isEnabled() && buttons.get(0).performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                } finally {
-                    for (AccessibilityNodeInfo node : titles) node.recycle();
-                    for (AccessibilityNodeInfo node : buttons) node.recycle();
-                    root.recycle();
-                }
-            }, "部门确认窗应明确提示范围且按钮可点击：" + title + " / " + label);
-        } finally {
-            info.flags = originalFlags;
-            instrumentation.getUiAutomation().setServiceInfo(info);
-        }
-    }
-
-    @Test
     public void recordDetailPhotosNavigateAllFramesAndReturnWithoutChangingEvidence() throws Exception {
         String recordId = "photo-navigation-" + UUID.randomUUID();
         app.io.submit(() -> {
@@ -963,7 +418,7 @@ public final class DataPaginationUiTest {
             return null;
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class));
-        awaitRecordPage("第 1 / 1 页 · 共 1 条", 1);
+        awaitRecordPage(1, 1, 1);
         awaitListTestOrientation(RecordsActivity.class);
         onMain(() -> {
             RecyclerView list = resumed(RecordsActivity.class).findViewById(R.id.records_list);
@@ -1102,7 +557,7 @@ public final class DataPaginationUiTest {
                 }),
                 "详情重建应同时展示字段与完整照片列表");
         click(RecordDetailActivity.class, R.id.header_home);
-        awaitRecordPage("第 1 / 1 页 · 共 1 条", 1);
+        awaitRecordPage(1, 1, 1);
         JSONObject result = app.io.submit(() -> isolatedStore.record(recordId)).get(10, TimeUnit.SECONDS);
         assertEquals(0, result.optInt("status"));
         assertEquals(1, result.optInt("abnormal_temperature"));
@@ -1268,7 +723,7 @@ public final class DataPaginationUiTest {
     }
 
     @Test
-    public void recordsFirstLastAndJumpKeepPageAfterRecreationAndResetForResultFilter() throws Exception {
+    public void recordsAppendKeepsPageAfterRecreationAndResetsForResultFilter() throws Exception {
         app.io.submit(() -> {
             for (int i = 1; i <= 55; i++)
                 isolatedStore.saveRecord(Jsons.obj("id", "jump-record-" + i,
@@ -1277,33 +732,22 @@ public final class DataPaginationUiTest {
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class));
         awaitListTestOrientation(RecordsActivity.class);
-        awaitRecordPage("第 1 / 3 页 · 共 55 条", 24);
+        awaitRecordPage(1, 55, 24);
         captureUi("records-list-refined");
-        assertPagerEdges(RecordsActivity.class, R.id.records_first, R.id.records_previous,
-                R.id.records_next, R.id.records_last, true, false);
-        click(RecordsActivity.class, R.id.records_last);
-        awaitRecordPage("第 3 / 3 页 · 共 55 条", 55);
-        assertPagerEdges(RecordsActivity.class, R.id.records_first, R.id.records_previous,
-                R.id.records_next, R.id.records_last, false, true);
-        click(RecordsActivity.class, R.id.records_first);
-        awaitRecordPage("第 1 / 3 页 · 共 55 条", 24);
-        jumpToPage(RecordsActivity.class, R.id.records_page_input, R.id.records_page_jump, "2");
-        awaitRecordPage("第 2 / 3 页 · 共 55 条", 48);
-        assertInlinePageInput(RecordsActivity.class, R.id.records_page_input, R.id.records_page_jump, "2");
+        click(RecordsActivity.class, R.id.records_load_more);
+        awaitRecordPage(2, 55, 48);
+        click(RecordsActivity.class, R.id.records_load_more);
+        awaitRecordPage(3, 55, 55);
         assertEquals("jump-record-55", onMain(() -> ((JSONObject) RecyclerListTestHelper.item(((RecyclerView) resumed(RecordsActivity.class)
                 .findViewById(R.id.records_list)), 0)).optString("id")));
         scenario.recreate();
-        awaitRecordPage("第 2 / 3 页 · 共 55 条", 48);
-        assertInlinePageInput(RecordsActivity.class, R.id.records_page_input, R.id.records_page_jump, "2");
+        awaitRecordPage(3, 55, 55);
         selectRecordFilter(1);
-        awaitRecordPage("第 1 / 1 页 · 共 10 条", 10);
-        assertInlinePageInput(RecordsActivity.class, R.id.records_page_input, R.id.records_page_jump, "1");
-        assertPagerEdges(RecordsActivity.class, R.id.records_first, R.id.records_previous,
-                R.id.records_next, R.id.records_last, true, true);
+        awaitRecordPage(1, 10, 10);
         scenario.recreate();
-        awaitRecordPage("第 1 / 1 页 · 共 10 条", 10);
+        awaitRecordPage(1, 10, 10);
         onMain(() -> {
-            assertEquals("重建后保留异常结果筛选", 1,
+            assertEquals("重建后保留正常结果筛选", 1,
                     ((Spinner) resumed(RecordsActivity.class).findViewById(R.id.records_filter)).getSelectedItemPosition());
             return null;
         });
@@ -1319,15 +763,15 @@ public final class DataPaginationUiTest {
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class));
         awaitListTestOrientation(RecordsActivity.class);
-        awaitRecordPage("第 1 / 3 页 · 共 55 条", 24);
+        awaitRecordPage(1, 55, 24);
         selectRecordFilter(2);
-        awaitRecordPage("第 1 / 2 页 · 共 45 条", 24);
-        click(RecordsActivity.class, R.id.records_next);
-        awaitRecordPage("第 2 / 2 页 · 共 45 条", 45);
+        awaitRecordPage(1, 45, 24);
+        click(RecordsActivity.class, R.id.records_load_more);
+        awaitRecordPage(2, 45, 45);
         selectRecordFilter(1);
-        awaitRecordPage("第 1 / 1 页 · 共 10 条", 10);
+        awaitRecordPage(1, 10, 10);
         scenario.recreate();
-        awaitRecordPage("第 1 / 1 页 · 共 10 条", 10);
+        awaitRecordPage(1, 10, 10);
         onMain(() -> {
             Spinner result = resumed(RecordsActivity.class).findViewById(R.id.records_filter);
             assertEquals(3, result.getCount());
@@ -1342,7 +786,7 @@ public final class DataPaginationUiTest {
             resumed(RecordsActivity.class).reload(false, null);
             return null;
         });
-        awaitRecordPage("第 1 / 1 页 · 共 0 条", 0);
+        awaitRecordPage(1, 0, 0);
         onMain(() -> {
             RecordsActivity page = resumed(RecordsActivity.class);
             assertTrue(page.findViewById(R.id.records_empty).isShown());
@@ -1352,30 +796,29 @@ public final class DataPaginationUiTest {
     }
 
     @Test
-    public void combinedStaffFiltersIncludeDescendantsAndSurviveRecreation() throws Exception {
-        long parent = seedHierarchyFilters();
-        scenario = ActivityScenario.launch(new Intent(app, StaffActivity.class)
-                .putExtra(StaffActivity.EXTRA_DEPARTMENT_ID, parent));
+    public void combinedStaffFiltersSearchNameOrNumberAndSurviveRecreation() throws Exception {
+        seedFilterRows();
+        scenario = ActivityScenario.launch(new Intent(app, StaffActivity.class));
         awaitListTestOrientation(StaffActivity.class);
-        awaitStaffPage("第 1 / 2 页 · 共 45 条", 24);
+        awaitStaffPage(1, 45, 24);
         onMain(() -> {
             ((Spinner) resumed(StaffActivity.class).findViewById(R.id.staff_enabled_filter)).setSelection(1);
             return null;
         });
-        awaitStaffPage("第 1 / 2 页 · 共 30 条", 24);
+        awaitStaffPage(1, 30, 24);
         captureUi("staff-combined-filters");
-        click(StaffActivity.class, R.id.staff_next);
-        awaitStaffPage("第 2 / 2 页 · 共 30 条", 30);
+        click(StaffActivity.class, R.id.staff_load_more);
+        awaitStaffPage(2, 30, 30);
         scenario.recreate();
-        awaitStaffPage("第 2 / 2 页 · 共 30 条", 30);
+        awaitStaffPage(2, 30, 30);
         onMain(() -> {
             StaffActivity page = resumed(StaffActivity.class);
             assertEquals(1, ((Spinner) page.findViewById(R.id.staff_enabled_filter)).getSelectedItemPosition());
-            assertEquals("测试总部门", ((Spinner) page.findViewById(R.id.staff_department_filter)).getSelectedItem().toString());
+            assertEquals(3, page.<ChoiceSpinner>findViewById(R.id.staff_enabled_filter).getCount());
             ((EditText) page.findViewById(R.id.staff_search)).setText("JOB-00");
             return null;
         });
-        awaitStaffPage("第 1 / 1 页 · 共 6 条", 6);
+        awaitStaffPage(1, 6, 6);
         onMain(() -> {
             StaffActivity page = resumed(StaffActivity.class);
             RecyclerView list = page.findViewById(R.id.staff_list);
@@ -1383,18 +826,18 @@ public final class DataPaginationUiTest {
                 JSONObject person = (JSONObject) RecyclerListTestHelper.item(list, i);
                 assertTrue(person.optBoolean("enabled", true));
                 assertTrue(person.optString("staff_no").startsWith("JOB-00"));
-                assertTrue(person.optString("department").startsWith("测试总部门"));
             }
             ((EditText) page.findViewById(R.id.staff_search)).setText("名单%_");
             return null;
         });
-        awaitStaffPage("第 1 / 1 页 · 共 0 条", 0);
+        awaitStaffPage(1, 0, 0);
         onMain(() -> {
             StaffActivity page = resumed(StaffActivity.class);
             assertTrue(page.findViewById(R.id.staff_empty).isShown());
             assertInsidePage(page, R.id.staff_empty);
             assertInsidePage(page, R.id.staff_enabled_filter);
-            assertInsidePage(page, R.id.staff_department_filter);
+            assertInsidePage(page, R.id.staff_search);
+            assertInsidePage(page, R.id.staff_add);
             return null;
         });
         assertEquals(0, businessRequests.get());
@@ -1402,36 +845,36 @@ public final class DataPaginationUiTest {
 
     @Test
     public void combinedRecordFiltersSearchSnapshotsAndKeepOnlyThreeResultChoices() throws Exception {
-        long parent = seedHierarchyFilters();
-        scenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class)
-                .putExtra(RecordsActivity.EXTRA_DEPARTMENT_ID, parent));
+        seedFilterRows();
+        scenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class));
         awaitListTestOrientation(RecordsActivity.class);
-        awaitRecordPage("第 1 / 2 页 · 共 45 条", 24);
+        awaitRecordPage(1, 45, 24);
         onMain(() -> {
             Spinner result = resumed(RecordsActivity.class).findViewById(R.id.records_filter);
+            String[] labels = result.getResources().getStringArray(R.array.list_filter_record_results);
             assertEquals(3, result.getCount());
-            assertEquals("全部", result.getItemAtPosition(0));
-            assertEquals("正常", result.getItemAtPosition(1));
-            assertEquals("异常", result.getItemAtPosition(2));
+            assertEquals(labels.length, result.getCount());
+            for (int i = 0; i < labels.length; i++) {
+                assertEquals(labels[i], result.getItemAtPosition(i));
+            }
             result.setSelection(2);
             return null;
         });
-        awaitRecordPage("第 1 / 1 页 · 共 23 条", 23);
+        awaitRecordPage(1, 23, 23);
         captureUi("records-combined-filters");
         onMain(() -> {
-            assertFalse(resumed(RecordsActivity.class).findViewById(R.id.records_next).isEnabled());
+            assertFalse(resumed(RecordsActivity.class).findViewById(R.id.records_load_more).isShown());
             return null;
         });
-        awaitRecordPage("第 1 / 1 页 · 共 23 条", 23);
         scenario.recreate();
-        awaitRecordPage("第 1 / 1 页 · 共 23 条", 23);
+        awaitRecordPage(1, 23, 23);
         onMain(() -> {
             RecordsActivity page = resumed(RecordsActivity.class);
             assertEquals(2, ((Spinner) page.findViewById(R.id.records_filter)).getSelectedItemPosition());
             ((EditText) page.findViewById(R.id.records_search)).setText("JOB-00");
             return null;
         });
-        awaitRecordPage("第 1 / 1 页 · 共 5 条", 5);
+        awaitRecordPage(1, 5, 5);
         onMain(() -> {
             RecordsActivity page = resumed(RecordsActivity.class);
             RecyclerView list = page.findViewById(R.id.records_list);
@@ -1441,363 +884,24 @@ public final class DataPaginationUiTest {
                 assertEquals(0, record.optInt("status"));
             }
             assertInsidePage(page, R.id.records_filter);
-            assertInsidePage(page, R.id.records_department_filter);
+            assertInsidePage(page, R.id.records_search);
+            assertInsidePage(page, R.id.records_add);
             return null;
         });
         assertEquals(0, businessRequests.get());
     }
 
-    private long seedHierarchyFilters() throws Exception {
-        return app.io.submit(() -> {
-            long parent = isolatedStore.saveDepartment(0, "测试总部门", 0, null, 0);
-            long child = isolatedStore.saveDepartment(0, "后厨", parent, null, 0);
-            long grandchild = isolatedStore.saveDepartment(0, "备餐", child, null, 0);
-            long other = isolatedStore.saveDepartment(0, "其他门店", 0, null, 0);
-            for (int i = 0; i < 60; ++i) {
-                long department = i < 45 ? (i % 2 == 0 ? child : grandchild) : other;
-                String path = isolatedStore.department(department).optString("path");
+    private void seedFilterRows() throws Exception {
+        app.io.submit(() -> {
+            for (int i = 0; i < 45; ++i) {
                 String number = String.format(java.util.Locale.ROOT, "JOB-%03d", i);
                 isolatedStore.saveStaff(Jsons.obj("id", 200 + i, "name", "名单员工" + i,
-                        "staff_no", number, "department", path, "department_id", department,
-                        "enabled", i % 3 != 0, "created_at", i));
-                isolatedStore.saveRecord(Jsons.obj("id", "hierarchy-record-" + i, "staff_id", 200 + i,
-                        "staff_name", "历史员工" + i, "staff_no", number, "department", path,
-                        "department_id", department, "status", i % 2, "created_at", i,
-                        "temperature", "36.5", "upload", "未上传"));
+                        "staff_no", number, "enabled", i % 3 != 0, "created_at", i));
+                isolatedStore.saveRecord(Jsons.obj("id", "filter-record-" + i, "staff_id", 200 + i,
+                        "staff_name", "历史员工" + i, "staff_no", number, "status", i % 2,
+                        "created_at", i, "temperature", "36.5", "upload", "未上传"));
             }
-            return parent;
         }).get(10, TimeUnit.SECONDS);
-    }
-
-    @Test
-    public void departmentTreeOpensScopedListsAndReturnsToSameDirectory() throws Exception {
-        long parent = seedHierarchyFilters();
-        scenario = ActivityScenario.launch(new Intent(app, DepartmentsActivity.class));
-        awaitListTestOrientation(DepartmentsActivity.class);
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            RecyclerView list = page == null ? null : page.findViewById(R.id.department_list);
-            return list != null && list.isEnabled() && RecyclerListTestHelper.count(list) == 4 && list.getChildCount() > 0;
-        }), "部门目录应一次显示全部父子节点");
-        showDepartmentRow(parent);
-        onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            RecyclerView list = page.findViewById(R.id.department_list);
-            View row = RecyclerListTestHelper.row(list, RecyclerListTestHelper.first(list));
-            assertTrue("部门管理应显示固定表头", page.findViewById(R.id.department_table_header).isShown());
-            ViewGroup header = page.findViewById(R.id.department_table_header);
-            View[] columns = {row.findViewById(R.id.business_row_name), row.findViewById(R.id.department_row_staff)};
-            for (int i = 0; i < columns.length; ++i) {
-                Rect title = pageBounds(header.getChildAt(i)), cell = pageBounds(columns[i]);
-                assertEquals("部门表头左边界应与数据列对齐", title.left, cell.left, 1);
-                assertEquals("部门表头右边界应与数据列对齐", title.right, cell.right, 1);
-            }
-            Rect actions = pageBounds(header.getChildAt(2));
-            assertEquals(actions.left, pageBounds(row.findViewById(R.id.business_row_state)).left, 1);
-            assertEquals(actions.right, pageBounds(row.findViewById(R.id.department_row_delete)).right, 1);
-            return null;
-        });
-        captureUi("department-hierarchy");
-        clickDepartmentRowAction(parent, R.id.department_row_staff);
-        awaitStaffPage("第 1 / 2 页 · 共 45 条", 24);
-        onMain(() -> {
-            assertEquals(parent, resumed(StaffActivity.class).getIntent().getLongExtra(StaffActivity.EXTRA_DEPARTMENT_ID, 0));
-            resumed(StaffActivity.class).onBackPressed();
-            return null;
-        });
-        awaitPage(DepartmentsActivity.class, R.id.department_list);
-        showDepartmentRow(parent);
-        onMain(() -> {
-            RecyclerView list = resumed(DepartmentsActivity.class).findViewById(R.id.department_list);
-            for (int index = 0; index < RecyclerListTestHelper.count(list); index++) {
-                if (RecyclerListTestHelper.id(list, index) == parent) {
-                    assertTrue(RecyclerListTestHelper.row(list, index).performLongClick());
-                    return null;
-                }
-            }
-            fail("完整树应包含当前父部门");
-            return null;
-        });
-        await(() -> {
-            AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
-            if (root == null) return false;
-            java.util.List<AccessibilityNodeInfo> choices = root.findAccessibilityNodeInfosByText("查看晨检记录");
-            try {
-                for (AccessibilityNodeInfo choice : choices) {
-                    AccessibilityNodeInfo action = choice;
-                    while (action != null && !action.isClickable()) action = action.getParent();
-                    if (action != null && action.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-                        return true;
-                }
-                return false;
-            } finally {
-                for (AccessibilityNodeInfo choice : choices) choice.recycle();
-                root.recycle();
-            }
-        }, "部门长按菜单应能查看本部门及下级的晨检记录");
-        awaitRecordPage("第 1 / 2 页 · 共 45 条", 24);
-        onMain(() -> {
-            resumed(RecordsActivity.class).onBackPressed();
-            return null;
-        });
-        awaitPage(DepartmentsActivity.class, R.id.department_list);
-        awaitDepartmentTree(4);
-        onMain(() -> {
-            RecyclerView list = resumed(DepartmentsActivity.class).findViewById(R.id.department_list);
-            int parentIndex = -1, childIndex = -1;
-            for (int index = 0; index < RecyclerListTestHelper.count(list); index++) {
-                JSONObject item = RecyclerListTestHelper.item(list, index);
-                if (item.optLong("id") == parent) parentIndex = index;
-                if ("后厨".equals(item.optString("name"))) childIndex = index;
-            }
-            assertTrue("完整树中直属子部门应紧随父节点", parentIndex >= 0 && childIndex == parentIndex + 1);
-            assertEquals(1, RecyclerListTestHelper.item(list, childIndex).optInt("_tree_depth"));
-            return null;
-        });
-        scenario.recreate();
-        awaitDepartmentTree(4);
-        assertEquals(0, businessRequests.get());
-    }
-
-    private void clickDepartmentRowAction(long departmentId, int actionId) {
-        showDepartmentRow(departmentId);
-        // 将实际数据行滚入列表视口，再验证操作入口完整触达并注入真实手势。
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            if (page == null) return false;
-            RecyclerView list = page.findViewById(R.id.department_list);
-            if (!list.isEnabled()) return false;
-            for (int i = 0; i < list.getChildCount(); ++i) {
-                int position = list.getChildAdapterPosition(list.getChildAt(i));
-                if (position == RecyclerView.NO_POSITION) continue;
-                if (((JSONObject) RecyclerListTestHelper.item(list, position)).optLong("id") != departmentId)
-                    continue;
-                View action = list.getChildAt(i).findViewById(actionId);
-                assertTrue("部门入口应存在且可操作：" + actionId, action != null && action.isShown() && action.isEnabled());
-                action.requestRectangleOnScreen(new Rect(0, 0, action.getWidth(), action.getHeight()), true);
-                return true;
-            }
-            return false;
-        }), "部门快捷入口应进入列表视口：" + departmentId);
-        AtomicReference<float[]> touchPoint = new AtomicReference<>();
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            if (page == null) return false;
-            RecyclerView list = page.findViewById(R.id.department_list);
-            if (!list.isEnabled()) return false;
-            for (int i = 0; i < list.getChildCount(); ++i) {
-                int position = list.getChildAdapterPosition(list.getChildAt(i));
-                if (position == RecyclerView.NO_POSITION) continue;
-                if (((JSONObject) RecyclerListTestHelper.item(list, position)).optLong("id") == departmentId) {
-                    View action = list.getChildAt(i).findViewById(actionId);
-                    assertTrue(action.isShown());
-                    if (!departmentRowFullyVisible(action, list)) return false;
-                    assertTrue("部门入口应可点击：" + actionId, action.isEnabled() && action.isClickable());
-                    Rect bounds = pageBounds(action);
-                    touchPoint.set(new float[]{bounds.exactCenterX(), bounds.exactCenterY()});
-                    return true;
-                }
-            }
-            return false;
-        }), "部门行快捷入口应可以操作：" + departmentId);
-        float[] point = touchPoint.get();
-        long downTime = SystemClock.uptimeMillis();
-        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, point[0], point[1], 0);
-        try {
-            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            assertTrue("部门入口真实按下应注入成功", instrumentation.getUiAutomation().injectInputEvent(down, true));
-        } finally {
-            down.recycle();
-        }
-        SystemClock.sleep(60);
-        MotionEvent up = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, point[0], point[1], 0);
-        try {
-            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            assertTrue("部门入口真实抬起应注入成功", instrumentation.getUiAutomation().injectInputEvent(up, true));
-        } finally {
-            up.recycle();
-        }
-    }
-
-    private void showDepartmentRow(long departmentId) {
-        Rect[] footerBefore = onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            return new Rect[]{pageBounds(page.findViewById(R.id.department_table_header)),
-                    pageBounds(page.findViewById(R.id.department_end))};
-        });
-        // 数据页与屏幕上的行数不同；短横屏可只有一行，先按部门 ID 定位再滚入视口。
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            if (page == null) return false;
-            RecyclerView list = page.findViewById(R.id.department_list);
-            if (!list.isEnabled()) return false;
-            for (int position = 0; position < RecyclerListTestHelper.count(list); ++position) {
-                if (((JSONObject) RecyclerListTestHelper.item(list, position)).optLong("id") != departmentId)
-                    continue;
-                RecyclerListTestHelper.scroll(list, position, list.getPaddingTop());
-                return true;
-            }
-            return false;
-        }), "完整树应包含目标部门：" + departmentId);
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            RecyclerView list = page == null ? null : page.findViewById(R.id.department_list);
-            if (list == null || !list.isEnabled()) return false;
-            for (int i = 0; i < list.getChildCount(); ++i) {
-                int position = list.getChildAdapterPosition(list.getChildAt(i));
-                if (position == RecyclerView.NO_POSITION) continue;
-                if (((JSONObject) RecyclerListTestHelper.item(list, position)).optLong("id") != departmentId)
-                    continue;
-                View row = list.getChildAt(i);
-                if (!departmentRowVerticallyVisible(row, list)) return false;
-                for (int action : new int[]{R.id.business_row_state, R.id.department_row_staff, R.id.department_row_delete}) {
-                    View control = row.findViewById(action);
-                    if (control.isShown()) assertTrue("滚动后部门入口必须纵向完整可见：" + action,
-                            departmentRowVerticallyVisible(control, list));
-                }
-                int[] footer = {R.id.department_table_header, R.id.department_end};
-                for (int item = 0; item < footer.length; ++item) {
-                    assertInsidePage(page, footer[item]);
-                    assertEquals("滚动列表不能移动固定表头和尾行", footerBefore[item], pageBounds(page.findViewById(footer[item])));
-                }
-                return true;
-            }
-            return false;
-        }), "目标部门行及入口应滚入可操作视口：" + departmentId);
-    }
-
-    private static boolean departmentRowFullyVisible(View view, RecyclerView list) {
-        Rect visible = new Rect(), viewport = new Rect();
-        return view.isShown() && view.getGlobalVisibleRect(visible) && list.getGlobalVisibleRect(viewport)
-                && visible.width() == view.getWidth() && visible.height() == view.getHeight()
-                && viewport.contains(visible);
-    }
-
-    private static boolean departmentRowVerticallyVisible(View view, RecyclerView list) {
-        Rect bounds = pageBounds(view), viewport = new Rect();
-        return view.isShown() && list.getGlobalVisibleRect(viewport) && bounds.height() > 0
-                && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom;
-    }
-
-    @Test
-    public void departmentEditorMovesBranchAndExcludesItsOwnDescendants() throws Exception {
-        long parent = seedHierarchyFilters();
-        scenario = ActivityScenario.launch(new Intent(app, DepartmentsActivity.class));
-        awaitListTestOrientation(DepartmentsActivity.class);
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            RecyclerView list = page == null ? null : page.findViewById(R.id.department_list);
-            return list != null && list.isEnabled() && RecyclerListTestHelper.count(list) == 4 && list.getChildCount() > 0;
-        }), "编辑前部门目录应已读取");
-        clickDepartmentRowAction(parent, R.id.business_row_state);
-        awaitDepartmentEditor();
-        onMain(() -> {
-            Spinner parents = departmentDialog().findViewById(R.id.department_edit_parent);
-            assertEquals("顶级部门以及其他门店可选，自身及两个后代不可选", 2, parents.getCount());
-            for (int i = 0; i < parents.getCount(); ++i)
-                assertFalse(parents.getItemAtPosition(i).toString().contains("测试总部门"));
-            return null;
-        });
-        captureUi("department-parent-editor");
-        clickDepartmentDialog(R.id.department_edit_cancel);
-        awaitDepartmentEditorClosed();
-        openDepartmentNamed("其他门店");
-        onMain(() -> {
-            Spinner parents = departmentDialog().findViewById(R.id.department_edit_parent);
-            int target = -1;
-            for (int i = 0; i < parents.getCount(); ++i)
-                if ("测试总部门".equals(parents.getItemAtPosition(i).toString())) target = i;
-            assertTrue("可以把顶级门店移动到另一个上级下", target > 0);
-            parents.setSelection(target);
-            return null;
-        });
-        instrumentation.waitForIdleSync();
-        scenario.recreate();
-        awaitDepartmentEditor();
-        onMain(() -> {
-            Spinner parents = departmentDialog().findViewById(R.id.department_edit_parent);
-            assertEquals("仅修改上级部门的草稿也应在重建后保留", "测试总部门", parents.getSelectedItem().toString());
-            assertTrue(departmentDialog().findViewById(R.id.department_edit_save).isEnabled());
-            return null;
-        });
-        clickDepartmentDialog(R.id.department_edit_save);
-        awaitDepartmentEditorClosed();
-        app.io.submit(() -> {
-            JSONObject moved = isolatedStore.departmentsPage("其他门店", 1, 20).rows.get(0);
-            assertEquals(parent, moved.optLong("parent_id"));
-            assertEquals("测试总部门 / 其他门店", moved.optString("path"));
-            assertEquals(60L, isolatedStore.staffPage("", 0, parent, 1, 20).total);
-            assertEquals(60L, isolatedStore.recordsPage("", 0, parent, 1, 20).total);
-            assertEquals("测试总部门 / 其他门店", isolatedStore.staff(259).optString("department"));
-            assertEquals("其他门店", isolatedStore.record("hierarchy-record-59").optString("department"));
-            return null;
-        }).get(10, TimeUnit.SECONDS);
-        assertEquals(0, businessRequests.get());
-    }
-
-    private <T extends BaseMorningActivity> void assertPagerEdges(Class<T> type, int firstId,
-                                                                  int previousId, int nextId, int lastId, boolean atFirst, boolean atLast) {
-        onMain(() -> {
-            T page = resumed(type);
-            for (int id : new int[]{firstId, previousId, nextId, lastId}) {
-                View control = page.findViewById(id);
-                assertNotNull("分页动作必须存在", control);
-                assertFalse("兼容分页动作在累计列表中保持隐藏", control.isShown());
-            }
-            assertEquals("首页边界应禁用首页动作", !atFirst, page.findViewById(firstId).isEnabled());
-            assertEquals("首页边界应禁用上一页", !atFirst, page.findViewById(previousId).isEnabled());
-            assertEquals("末页边界应禁用下一页", !atLast, page.findViewById(nextId).isEnabled());
-            assertEquals("末页边界应禁用末页动作", !atLast, page.findViewById(lastId).isEnabled());
-            return null;
-        });
-    }
-
-    private <T extends BaseMorningActivity> void assertInlinePageInput(Class<T> type, int inputId,
-                                                                       int confirmId, String expected) {
-        onMain(() -> {
-            T page = resumed(type);
-            EditText input = page.findViewById(inputId);
-            View confirm = page.findViewById(confirmId);
-            assertNotNull("分页栏应直接提供页码输入框", input);
-            assertTrue("兼容页码输入应可输入", input.isEnabled());
-            assertTrue("兼容页码跳转应可操作", confirm.isEnabled());
-            assertEquals("读取结束后内联框应显示实际页码", expected, input.getText().toString());
-            return null;
-        });
-    }
-
-    private <T extends BaseMorningActivity> void rejectPageJump(Class<T> type, int inputId,
-                                                                int confirmId, int infoId, String value) {
-        onMain(() -> {
-            T page = resumed(type);
-            EditText input = page.findViewById(inputId);
-            String before = page.<TextView>findViewById(infoId).getText().toString();
-            input.setText(value);
-            String accepted = input.getText().toString();
-            // 数字输入框可先过滤字母；过滤后的空输入同样不能触发翻页。
-            if ("abc".equals(value))
-                assertTrue("非数字不能成为有效页码", accepted.isEmpty() || !accepted.matches("[0-9]+"));
-            assertTrue(page.findViewById(confirmId).performClick());
-            assertEquals("无效输入不能改变当前分页数据", before, page.<TextView>findViewById(infoId).getText().toString());
-            assertTrue("无效输入不能进入读取状态", input.isEnabled());
-            assertEquals("无效页码应保留供操作员修改", accepted, input.getText().toString());
-            return null;
-        });
-    }
-
-    private <T extends BaseMorningActivity> void jumpToPage(Class<T> type, int inputId,
-                                                            int confirmId, String pageNumber) {
-        onMain(() -> {
-            T page = resumed(type);
-            EditText input = page.findViewById(inputId);
-            assertTrue("手输页码前输入框应可用", input.isEnabled());
-            input.setText(pageNumber);
-            assertEquals(pageNumber, input.getText().toString());
-            assertTrue(page.findViewById(confirmId).performClick());
-            assertFalse("读取目标页时应禁用重复跳转", input.isEnabled());
-            assertFalse("读取目标页时应禁用确认按钮", page.findViewById(confirmId).isEnabled());
-            return null;
-        });
     }
 
     @Test
@@ -1814,13 +918,13 @@ public final class DataPaginationUiTest {
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, StaffActivity.class));
         awaitListTestOrientation(StaffActivity.class);
-        awaitStaffPage("第 1 / 4 页 · 共 80 条", 24);
+        awaitStaffPage(1, 80, 24);
         RecyclerView.Adapter<?> adapter = onMain(() -> resumed(StaffActivity.class)
                 .<RecyclerView>findViewById(R.id.staff_list).getAdapter());
         click(StaffActivity.class, R.id.staff_load_more);
-        awaitStaffPage("第 2 / 4 页 · 共 80 条", 48);
+        awaitStaffPage(2, 80, 48);
         click(StaffActivity.class, R.id.staff_load_more);
-        awaitStaffPage("第 3 / 4 页 · 共 80 条", 72);
+        awaitStaffPage(3, 80, 72);
         positionRecycler(StaffActivity.class, R.id.staff_list, 38, -7);
         String anchor = onMain(() -> RecyclerListTestHelper.item(resumed(StaffActivity.class)
                 .findViewById(R.id.staff_list), 38).optString("id"));
@@ -1839,7 +943,7 @@ public final class DataPaginationUiTest {
             resumed(StaffEditActivity.class).finish();
             return null;
         });
-        awaitStaffPage("第 3 / 4 页 · 共 80 条", 72);
+        awaitStaffPage(3, 80, 72);
         awaitRecyclerAnchor(StaffActivity.class, R.id.staff_list, anchor, offset);
         app.io.submit(() -> isolatedStore.saveStaff(Jsons.obj("id", 81, "name", "最新员工",
                 "staff_no", "SCROLL-81", "created_at", 81))).get(10, TimeUnit.SECONDS);
@@ -1847,7 +951,7 @@ public final class DataPaginationUiTest {
             app.notifyStaffChanged();
             return null;
         });
-        awaitStaffPage("第 3 / 4 页 · 共 81 条", 72);
+        awaitStaffPage(3, 81, 72);
         awaitRecyclerAnchor(StaffActivity.class, R.id.staff_list, anchor, offset);
         onMain(() -> {
             assertSame("资料刷新和返回均复用员工 Adapter", adapter,
@@ -1855,7 +959,7 @@ public final class DataPaginationUiTest {
             return null;
         });
         scenario.recreate();
-        awaitStaffPage("第 3 / 4 页 · 共 81 条", 72);
+        awaitStaffPage(3, 81, 72);
         awaitRecyclerAnchor(StaffActivity.class, R.id.staff_list, anchor, offset);
         int oldPosition = onMain(() -> RecyclerListTestHelper.first(resumed(StaffActivity.class)
                 .findViewById(R.id.staff_list)));
@@ -1867,7 +971,7 @@ public final class DataPaginationUiTest {
             app.notifyStaffChanged();
             return null;
         });
-        awaitStaffPage("第 3 / 4 页 · 共 80 条", 72);
+        awaitStaffPage(3, 80, 72);
         await(() -> onMain(() -> {
             RecyclerView list = resumed(StaffActivity.class).findViewById(R.id.staff_list);
             View first = RecyclerListTestHelper.row(list, RecyclerListTestHelper.first(list));
@@ -1894,13 +998,13 @@ public final class DataPaginationUiTest {
         }).get(10, TimeUnit.SECONDS);
         scenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class));
         awaitListTestOrientation(RecordsActivity.class);
-        awaitRecordPage("第 1 / 4 页 · 共 80 条", 24);
+        awaitRecordPage(1, 80, 24);
         RecyclerView.Adapter<?> adapter = onMain(() -> resumed(RecordsActivity.class)
                 .<RecyclerView>findViewById(R.id.records_list).getAdapter());
         click(RecordsActivity.class, R.id.records_load_more);
-        awaitRecordPage("第 2 / 4 页 · 共 80 条", 48);
+        awaitRecordPage(2, 80, 48);
         click(RecordsActivity.class, R.id.records_load_more);
-        awaitRecordPage("第 3 / 4 页 · 共 80 条", 72);
+        awaitRecordPage(3, 80, 72);
         positionRecycler(RecordsActivity.class, R.id.records_list, 38, -7);
         String anchor = onMain(() -> RecyclerListTestHelper.item(resumed(RecordsActivity.class)
                 .findViewById(R.id.records_list), 38).optString("id"));
@@ -1919,7 +1023,7 @@ public final class DataPaginationUiTest {
             resumed(RecordDetailActivity.class).finish();
             return null;
         });
-        awaitRecordPage("第 3 / 4 页 · 共 80 条", 72);
+        awaitRecordPage(3, 80, 72);
         awaitRecyclerAnchor(RecordsActivity.class, R.id.records_list, anchor, offset);
         app.io.submit(() -> {
             isolatedStore.saveRecord(Jsons.obj("id", "scroll-record-81", "staff_id", 81,
@@ -1930,7 +1034,7 @@ public final class DataPaginationUiTest {
             app.notifyRecordsChanged();
             return null;
         });
-        awaitRecordPage("第 3 / 4 页 · 共 81 条", 72);
+        awaitRecordPage(3, 81, 72);
         awaitRecyclerAnchor(RecordsActivity.class, R.id.records_list, anchor, offset);
         onMain(() -> {
             assertSame("返回和资料刷新均复用记录 Adapter", adapter,
@@ -1938,7 +1042,7 @@ public final class DataPaginationUiTest {
             return null;
         });
         scenario.recreate();
-        awaitRecordPage("第 3 / 4 页 · 共 81 条", 72);
+        awaitRecordPage(3, 81, 72);
         awaitRecyclerAnchor(RecordsActivity.class, R.id.records_list, anchor, offset);
         app.io.submit(() -> isolatedStore.getWritableDatabase().delete("records", "id<>?",
                 new String[]{"scroll-record-1"})).get(10, TimeUnit.SECONDS);
@@ -1946,16 +1050,16 @@ public final class DataPaginationUiTest {
             app.notifyRecordsChanged();
             return null;
         });
-        awaitRecordPage("第 1 / 1 页 · 共 1 条", 1);
+        awaitRecordPage(1, 1, 1);
         app.io.submit(() -> isolatedStore.getWritableDatabase().delete("records", null, null)).get(10, TimeUnit.SECONDS);
         onMain(() -> {
             app.notifyRecordsChanged();
             return null;
         });
-        awaitRecordPage("第 1 / 1 页 · 共 0 条", 0);
+        awaitRecordPage(1, 0, 0);
         onMain(() -> {
             assertTrue(resumed(RecordsActivity.class).findViewById(R.id.records_empty).isShown());
-            assertEquals("没有更多了", resumed(RecordsActivity.class).<TextView>findViewById(R.id.records_load_more).getText().toString());
+            assertFalse(resumed(RecordsActivity.class).findViewById(R.id.records_load_more).isShown());
             return null;
         });
     }
@@ -2010,49 +1114,43 @@ public final class DataPaginationUiTest {
         }), "刷新、返回或重建后应恢复业务锚点及偏移：" + id);
     }
 
-    private void awaitDepartmentTree(int count) {
-        await(() -> onMain(() -> {
-            DepartmentsActivity page = resumed(DepartmentsActivity.class);
-            if (page == null) return false;
-            RecyclerView list = page.findViewById(R.id.department_list);
-            return list != null && list.isEnabled() && RecyclerListTestHelper.count(list) == count
-                    && recyclerIdle(page) && !list.isLayoutRequested()
-                    && (count == 0 || ("已显示全部 " + count + " 个部门").contentEquals(
-                    page.<TextView>findViewById(R.id.department_end).getText()));
-        }), "部门完整树未收敛到：" + count);
+    private void awaitStaffPage(int page, int total, int count) {
+        awaitListPage(StaffActivity.class, R.id.staff_list, R.id.staff_load_more, "staffData", page, total, count);
     }
 
-    private void awaitStaffPage(String expected, int count) {
-        await(() -> onMain(() -> {
-            StaffActivity page = resumed(StaffActivity.class);
-            if (page == null) return false;
-            RecyclerView list = page.findViewById(R.id.staff_list);
-            if (!expected.contentEquals(((TextView) page.findViewById(R.id.staff_page_info)).getText())
-                    || RecyclerListTestHelper.count(list) != count || !list.isEnabled())
-                return false;
-            if (expected.contains("共 45 条") && ((EditText) page.findViewById(R.id.staff_search)).getText().toString().equals("后厨"))
-                for (int i = 0; i < count; i++)
-                    assertEquals("后厨", personAt(page, i).optString("department"));
-            return true;
-        }), "员工页未收敛到：" + expected);
+    private void awaitRecordPage(int page, int total, int count) {
+        awaitListPage(RecordsActivity.class, R.id.records_list, R.id.records_load_more, "recordData", page, total, count);
     }
 
-    private void awaitRecordPage(String expected, int count) {
+    private <T extends BaseMorningActivity> void awaitListPage(Class<T> type, int listId, int footerId,
+                                                              String dataField, int page, int total, int count) {
         await(() -> onMain(() -> {
-            RecordsActivity page = resumed(RecordsActivity.class);
-            if (page == null) return false;
-            RecyclerView list = page.findViewById(R.id.records_list);
-            if (!expected.contentEquals(((TextView) page.findViewById(R.id.records_page_info)).getText())
-                    || RecyclerListTestHelper.count(list) != count || !list.isEnabled())
+            T activity = resumed(type);
+            if (activity == null || !recyclerIdle(activity)) return false;
+            RecyclerView list = activity.findViewById(listId);
+            if (list == null || !list.isEnabled() || list.isLayoutRequested()
+                    || RecyclerListTestHelper.count(list) != count || count > 0 && list.getChildCount() == 0)
                 return false;
-            int filter = ((Spinner) page.findViewById(R.id.records_filter)).getSelectedItemPosition();
-            for (int i = 0; i < count; i++) {
-                JSONObject record = (JSONObject) RecyclerListTestHelper.item(list, i);
-                if (filter == 1) assertEquals(1, record.optInt("status"));
-                if (filter == 2) assertEquals(0, record.optInt("status"));
+            // 页码输入栏已移除，检查页面已发布的真实查询结果和累计列表。
+            java.lang.reflect.Field field = type.getDeclaredField(dataField);
+            field.setAccessible(true);
+            AppStore.DataPage data = (AppStore.DataPage) field.get(activity);
+            if (data == null || data.page != page || data.total != total) return false;
+            assertEquals(24, data.pageSize);
+            assertEquals(Math.max(1, (total + 23) / 24), data.totalPages);
+            View footer = activity.findViewById(footerId);
+            assertEquals(page < data.totalPages, footer.isShown());
+            if (page < data.totalPages) assertTrue(footer.isEnabled());
+            boolean staff = activity instanceof StaffActivity;
+            int filter = activity.<Spinner>findViewById(staff ? R.id.staff_enabled_filter : R.id.records_filter)
+                    .getSelectedItemPosition();
+            for (int i = 0; filter > 0 && i < count; i++) {
+                JSONObject row = RecyclerListTestHelper.item(list, i);
+                if (staff) assertEquals(filter == 1, row.optBoolean("enabled", true));
+                else assertEquals(filter == 1 ? 1 : 0, row.optInt("status", -1));
             }
             return true;
-        }), "记录页未收敛到：" + expected);
+        }), type.getSimpleName() + " 未收敛至第 " + page + " 页，已加载 " + count + "，总数 " + total);
     }
 
     private static JSONObject personAt(StaffActivity page, int position) {
@@ -2068,6 +1166,7 @@ public final class DataPaginationUiTest {
 
     private <T extends BaseMorningActivity> void click(Class<T> type, int id) {
         onMain(() -> {
+            assertTrue(resumed(type).findViewById(id).isShown());
             assertTrue(resumed(type).findViewById(id).isEnabled());
             assertTrue(resumed(type).findViewById(id).performClick());
             return null;

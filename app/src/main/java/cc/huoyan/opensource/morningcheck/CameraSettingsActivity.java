@@ -114,13 +114,15 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
         mirrorSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (activeOptions().mirror == checked) return;
             CameraImageOptions old = activeOptions();
-            updateImageOptions(new CameraImageOptions(old.resolution, checked, 1 - old.right, old.top, 1 - old.left, old.bottom), true);
+            updateImageOptions(new CameraImageOptions(old.resolution, checked, old.rotation,
+                    1 - old.right, old.top, 1 - old.left, old.bottom), true);
         });
-        settingsAction(form, R.id.settings_camera_resolution, this::chooseResolution);
+        settingsAction(form, R.id.settings_camera_resolution_row, this::chooseResolution);
+        settingsAction(form, R.id.settings_camera_rotation_row, this::chooseRotation);
         updateImageControls();
         refreshCameraChoices();
         ((TextView) findViewById(R.id.header_page_title)).setText(getString(R.string.i18n_a_camera_settings));
-        settingsAction(form, R.id.settings_choose_active_camera, () -> chooseCamera(previewHand));
+        settingsAction(form, R.id.settings_choose_active_camera_row, () -> chooseCamera(previewHand));
         settingsAction(form, R.id.settings_camera_lighting,
                 () -> startActivity(new Intent(this, LightingSettingsActivity.class)));
         updateCameraChoiceButtons();
@@ -134,7 +136,8 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
                         int generation = cameraPreviewGeneration;
                         main.post(() -> {
                             if (expectedView != viewGeneration || generation != cameraPreviewGeneration
-                                    || !cameraPreviewRunning || !uiReady() || cameraPreviewSource == null)
+                                    || !cameraPreviewRunning || !uiReady() || cameraPreviewSource == null
+                                    || !cameraPreviewSource.isCurrentFrame(frame))
                                 return;
                             cameraPreviewMessage.setVisibility(View.GONE);
                             cropView.imageSize(frame.width, frame.height);
@@ -184,10 +187,13 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
         if (cropView == null || mirrorSwitch == null) return;
         CameraImageOptions options = activeOptions();
         mirrorSwitch.setChecked(options.mirror);
+        ((TextView) formView.findViewById(R.id.settings_camera_rotation)).setText(
+                getResources().getStringArray(R.array.camera_rotation_angles)[options.rotation / 90]);
         cropView.configure(options, (left, top, right, bottom) -> {
             CameraImageOptions old = activeOptions();
             // 拖动只更新采集范围与遮罩，不必为每一帧拖动重新打开相机。
-            updateImageOptions(new CameraImageOptions(old.resolution, old.mirror, left, top, right, bottom), false);
+            updateImageOptions(new CameraImageOptions(old.resolution, old.mirror, old.rotation,
+                    left, top, right, bottom), false);
         });
         updateResolutionControl();
     }
@@ -199,6 +205,18 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
             resolution = cameraPreviewSource.activeResolution();
         ((TextView) formView.findViewById(R.id.settings_camera_resolution)).setText(
                 resolution.isEmpty() ? getString(R.string.i18n_a_auto) : resolution.replace("x", " × "));
+    }
+
+    private void chooseRotation() {
+        dismissFormDialog();
+        boolean hand = previewHand;
+        formDialog = ImmersiveUi.show(DesignChoiceDialog.create(this, getString(R.string.settings_camera_rotation),
+                getString(R.string.i18n_a_changes_are_applied_and_saved_immediately),
+                java.util.Arrays.asList(getResources().getStringArray(R.array.camera_rotation_angles)),
+                activeOptions().rotation / 90, which -> {
+                    if (!uiReady() || previewHand != hand) return;
+                    updateImageOptions(activeOptions().withRotation(which * 90), true);
+                }));
     }
 
     private void chooseResolution() {
@@ -216,8 +234,8 @@ public final class CameraSettingsActivity extends BaseDeviceSettingsActivity {
                     CameraImageOptions old = activeOptions();
                     String resolution = sizes.get(which);
                     if (resolution.equals(old.resolution)) return;
-                    updateImageOptions(new CameraImageOptions(resolution, old.mirror, old.left, old.top, old.right, old.bottom),
-                            !resolution.equals(current));
+                    updateImageOptions(new CameraImageOptions(resolution, old.mirror, old.rotation,
+                            old.left, old.top, old.right, old.bottom), !resolution.equals(current));
                 }));
     }
 

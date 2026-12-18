@@ -291,10 +291,8 @@ public final class ResultActivity extends RecordSupportActivity {
                 ok ? R.drawable.mc_result_ok : R.drawable.mc_result_warning);
         ((TextView) view.findViewById(R.id.result_summary_hint)).setText(
                 ok ? getString(R.string.i18n_b_check_clear) : getString(R.string.i18n_b_review_findings));
-        String department = record.optString("department");
         ((TextView) view.findViewById(R.id.result_person)).setText(record.optString("staff_name")
-                + (record.optString("staff_no").isEmpty() ? "" : " · " + record.optString("staff_no"))
-                + (department.isEmpty() ? "" : " · " + department));
+                + (record.optString("staff_no").isEmpty() ? "" : " · " + record.optString("staff_no")));
         ((TextView) view.findViewById(R.id.result_date)).setText(date(record.optLong("created_at")));
         view.findViewById(R.id.result_test_identity).setVisibility(
                 record.optBoolean("identity_skipped") ? View.VISIBLE : View.GONE);

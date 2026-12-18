@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 竖屏并列三个操作时，给左侧姓名和明细留出换行空间。 -->
+    <dimen name="mc_manage_action_width">@dimen/dp_56</dimen>
+</resources>

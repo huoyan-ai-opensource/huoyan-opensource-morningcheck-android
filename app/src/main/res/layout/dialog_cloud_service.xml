@@ -19,6 +19,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/dp_8"
+        android:background="@null"
         android:contentDescription="@string/i18n_a_cloud_service"
         android:showText="false"
         android:splitTrack="false"

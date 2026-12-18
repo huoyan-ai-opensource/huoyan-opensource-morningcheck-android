@@ -27,6 +27,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import cc.huoyan.morningcheck.sdk.client.HuoyanClient;
+import cc.huoyan.opensource.morningcheck.camera.CameraImageOptions;
 import cc.huoyan.opensource.morningcheck.camera.CameraSource;
 import cc.huoyan.opensource.morningcheck.camera.CheckPhotoAnnotator;
 import cc.huoyan.opensource.morningcheck.camera.HandEvidenceCapture;
@@ -986,8 +987,14 @@ public final class CheckActivity extends CameraMorningActivity {
                 cancelFrame();
                 thermometer.stop();
             }
-            if (now == CheckPipeline.Stage.HAND_BACK && camera != null && !setting("face_camera", "").equals(setting("hand_camera", ""))) {
+            // 同一支镜头也可能为头部和手部设置不同的方向、镜像或采集范围。
+            if (now == CheckPipeline.Stage.HAND_BACK && camera != null
+                    && (!setting("face_camera", "").equals(setting("hand_camera", ""))
+                    || !CameraImageOptions.read(prefs, "face").sameSettings(CameraImageOptions.read(prefs, "hand")))) {
                 session++;
+                latestFrame = null;
+                faceOverlayGeneration++;
+                if (overlay != null) overlay.show(null, 640, 480, false);
                 camera.stop();
                 ensureCamera(cameraForStage());
             }
@@ -1107,12 +1114,9 @@ public final class CheckActivity extends CameraMorningActivity {
         checkPerson.setText(activeStaff == null ? getString(R.string.i18n_a_waiting_to_identify_staff) : activeStaff.optString("name"));
         checkPerson.setTextColor(ContextCompat.getColor(this, activeStaff == null ? R.color.mc_muted : R.color.mc_blue));
         if (checkPersonDetail != null) {
-            String department = activeStaff == null ? "" : activeStaff.optString("department").trim();
             String jobNumber = activeStaff == null ? "" : activeStaff.optString("staff_no").trim();
-            checkPersonDetail.setText(department + (!department.isEmpty() && !jobNumber.isEmpty() ? " · " : "")
-                    + (jobNumber.isEmpty() ? "" : getString(R.string.i18n_a_staff_number, jobNumber)));
-            checkPersonDetail.setVisibility(activeStaff == null || department.isEmpty() && jobNumber.isEmpty()
-                    ? View.GONE : View.VISIBLE);
+            checkPersonDetail.setText(jobNumber.isEmpty() ? "" : getString(R.string.i18n_a_staff_number, jobNumber));
+            checkPersonDetail.setVisibility(jobNumber.isEmpty() ? View.GONE : View.VISIBLE);
         }
         checkProgress.setText(getString(R.string.i18n_a_check_progress, names[stage.ordinal()], (stage.ordinal() + 1), pipeline.getProgress(), pipeline.getRequiredSamples()));
         double temperature = stage == CheckPipeline.Stage.IDENTITY

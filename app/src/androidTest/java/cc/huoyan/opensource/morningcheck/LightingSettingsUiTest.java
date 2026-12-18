@@ -534,7 +534,7 @@ public final class LightingSettingsUiTest {
 
     private void chooseCommandFormat(int position) {
         onMain(() -> {
-            assertTrue(resumed(LightingSettingsActivity.class).findViewById(R.id.lighting_command_format).performClick());
+            assertTrue(resumed(LightingSettingsActivity.class).findViewById(R.id.lighting_command_format_row).performClick());
             return null;
         });
         instrumentation.waitForIdleSync();

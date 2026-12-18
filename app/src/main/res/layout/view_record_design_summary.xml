@@ -80,29 +80,6 @@
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/ui_view_record_design_summary_label_text_2" />
-
-        <TextView
-            android:id="@+id/record_detail_department"
-            style="@style/PenText"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1.6"
-            android:gravity="end"
-            android:maxLines="2" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_26">
-
-        <TextView
-            style="@style/PenCaption"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="@string/ui_view_record_design_summary_label_text_3" />
 
         <TextView

@@ -46,7 +46,6 @@
     <string name="i18n_b_captured_photos">"采集照片"</string>
     <string name="i18n_b_result_filter">"结果"</string>
     <string name="i18n_b_records_failed">"记录读取失败："</string>
-    <string name="i18n_b_department_filter_failed">"部门筛选读取失败："</string>
     <string name="i18n_b_reading_list">"正在读取列表"</string>
     <string name="i18n_b_end_list">"没有更多了"</string>
     <string name="i18n_b_load_more">"上拉加载更多"</string>
@@ -125,7 +124,6 @@
     <string name="i18n_b_staff_status_prefix">"启用状态："</string>
     <string name="i18n_b_active">"启用中"</string>
     <string name="i18n_b_inactive">"已停用"</string>
-    <string name="i18n_b_department_prefix">"部门："</string>
     <string name="i18n_b_staff_saved">"员工资料已保存"</string>
     <string name="i18n_b_saving_staff">"正在保存员工资料"</string>
     <string name="i18n_b_discard_title">"放弃本次修改？"</string>
@@ -135,10 +133,7 @@
     <string name="i18n_b_edit_staff">"编辑员工"</string>
     <string name="i18n_b_add_staff">"新增员工"</string>
     <string name="i18n_b_back_staff">"返回员工"</string>
-    <string name="i18n_b_reading_departments">"正在读取部门"</string>
-    <string name="i18n_b_no_department">"不分配部门"</string>
     <string name="i18n_b_choose_expiry_optional">"选择有效期（可留空）"</string>
-    <string name="i18n_b_choose_department_optional">"选择部门（可不分配）"</string>
     <string name="i18n_b_save_incomplete">"上次保存未完成，草稿已保留，请检查后重试。"</string>
     <string name="i18n_b_staff_removed">"员工档案已删除，请返回员工管理。"</string>
     <string name="i18n_b_save_failed">"保存失败，请重试"</string>
@@ -161,6 +156,5 @@
     <string name="i18n_b_staff_imported">"已导入 %1$d 位员工。新员工尚未登记人脸，请在员工列表点击录入。"</string>
     <string name="i18n_b_staff_name">姓名</string>
     <string name="i18n_b_staff_number">工号</string>
-    <string name="i18n_b_department">部门</string>
     <string name="i18n_b_health_certificate">健康证</string>
 </resources>

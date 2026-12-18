@@ -25,14 +25,20 @@ public final class CenteredDialogLayout extends FrameLayout {
         if (header != null) header.setVisibility(shortWindow ? GONE : VISIBLE);
         LayoutParams layout = (LayoutParams) panel.getLayoutParams();
         boolean employeeSelection = panel.findViewById(R.id.enrollment_search) != null;
-        boolean portraitSelection = employeeSelection && getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_PORTRAIT;
         layout.width = Math.max(0, Math.min(availableWidth - margin * 2,
                 getResources().getDimensionPixelSize(employeeSelection ? R.dimen.dp_400 : R.dimen.dp_260)
                         + getResources().getDimensionPixelSize(employeeSelection ? R.dimen.dp_50 : R.dimen.dp_40)));
-        layout.height = Math.max(0, Math.min(availableHeight - margin * 2,
-                getResources().getDimensionPixelSize(portraitSelection ? R.dimen.dp_400 : employeeSelection ? R.dimen.dp_260 : R.dimen.dp_239)
-                        + getResources().getDimensionPixelSize(portraitSelection ? R.dimen.dp_60 : employeeSelection ? R.dimen.dp_50 : R.dimen.dp_14)));
+        if (employeeSelection) {
+            boolean portrait = getResources().getConfiguration().orientation
+                    == android.content.res.Configuration.ORIENTATION_PORTRAIT;
+            layout.height = Math.max(0, Math.min(availableHeight - margin * 2,
+                    getResources().getDimensionPixelSize(portrait ? R.dimen.dp_400 : R.dimen.dp_260)
+                            + getResources().getDimensionPixelSize(portrait ? R.dimen.dp_60 : R.dimen.dp_50)));
+        } else {
+            // 员工表单按内容收高，上下边距限定键盘弹出后可用的最大高度。
+            layout.topMargin = margin;
+            layout.bottomMargin = margin;
+        }
         super.onMeasure(widthSpec, heightSpec);
     }
 }

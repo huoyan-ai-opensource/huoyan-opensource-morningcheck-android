@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mc_manage_action_width">@dimen/dp_70</dimen>
+
+    <style name="McManagePage">
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@color/mc_bg</item>
+        <item name="android:paddingStart">@dimen/dp_16</item>
+        <item name="android:paddingEnd">@dimen/dp_16</item>
+        <item name="android:paddingTop">@dimen/dp_8</item>
+        <item name="android:paddingBottom">@dimen/dp_8</item>
+    </style>
+
+    <style name="McManageBar">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
+    </style>
+
+    <style name="McManageSearch" parent="McInput">
+        <item name="android:layout_width">@dimen/dp_0</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">@dimen/dp_0</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:paddingStart">@dimen/dp_5</item>
+        <item name="android:paddingEnd">@dimen/dp_5</item>
+        <item name="android:background">@drawable/mc_manage_field</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:imeOptions">actionSearch</item>
+        <item name="android:textSize">@dimen/sp_8</item>
+    </style>
+
+    <style name="McManageStatus">
+        <item name="android:layout_width">@dimen/dp_72</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginStart">@dimen/dp_4</item>
+        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:padding">@dimen/dp_0</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/mc_manage_field</item>
+    </style>
+
+    <style name="McManageAdd" parent="McButton">
+        <item name="android:layout_width">@dimen/dp_70</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_marginStart">@dimen/dp_4</item>
+        <item name="android:background">@drawable/mc_button_primary</item>
+        <item name="android:text">@string/mc_manage_add</item>
+        <item name="android:textSize">@dimen/sp_8</item>
+        <item name="android:textColor">@color/mc_white</item>
+    </style>
+
+    <style name="McManageCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/dp_0</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">@dimen/dp_8</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/mc_panel</item>
+        <item name="android:paddingStart">@dimen/dp_10</item>
+        <item name="android:paddingEnd">@dimen/dp_10</item>
+        <item name="android:paddingBottom">@dimen/dp_6</item>
+    </style>
+
+    <style name="McManageCaption" parent="McLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/dp_26</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+    </style>
+
+    <style name="McManageRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/dp_6</item>
+        <item name="android:paddingEnd">@dimen/dp_6</item>
+        <item name="android:paddingTop">@dimen/dp_10</item>
+        <item name="android:paddingBottom">@dimen/dp_10</item>
+        <item name="android:background">@drawable/mc_list_feedback</item>
+    </style>
+
+    <style name="McManageInfo">
+        <item name="android:layout_width">@dimen/dp_0</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">@dimen/dp_6</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+
+    <style name="McManageTitle" parent="McText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">@dimen/dp_4</item>
+        <item name="android:textSize">@dimen/sp_9</item>
+    </style>
+
+    <style name="McManageDetail" parent="McLabel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">@dimen/sp_7</item>
+    </style>
+
+    <style name="McManageAction" parent="McButton">
+        <item name="android:layout_width">@dimen/mc_manage_action_width</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/dp_2</item>
+        <item name="android:minHeight">@dimen/dp_28</item>
+        <item name="android:paddingStart">@dimen/dp_3</item>
+        <item name="android:paddingEnd">@dimen/dp_3</item>
+        <item name="android:maxLines">4</item>
+        <item name="android:textSize">@dimen/sp_9</item>
+    </style>
+
+    <style name="McManageDelete" parent="McManageAction">
+        <item name="android:background">@drawable/mc_action_danger</item>
+        <item name="android:textColor">#D92D20</item>
+    </style>
+</resources>

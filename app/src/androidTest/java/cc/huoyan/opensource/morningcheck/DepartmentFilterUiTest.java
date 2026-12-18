@@ -13,20 +13,14 @@ import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
-import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.os.SystemClock;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
-import android.widget.EditText;
 import android.widget.ListAdapter;
 import android.widget.ListView;
-import android.widget.TextView;
 
-import androidx.appcompat.widget.AppCompatSpinner;
-import androidx.appcompat.widget.ListPopupWindow;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -40,8 +34,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -68,7 +60,7 @@ import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
 
 /**
- * 以独立业务库和本机 SDK 验收部门门槛、真实入口、稳定 ID 和窗口收尾。
+ * 以独立业务库和本机 SDK 验收通用选择弹窗的按需布局和滚动选择。
  */
 @RunWith(AndroidJUnit4.class)
 public final class DepartmentFilterUiTest {
@@ -99,7 +91,7 @@ public final class DepartmentFilterUiTest {
         app.io.submit(() -> {
         }).get(10, TimeUnit.SECONDS);
         originalStore = app.store;
-        databaseName = "department-filter-ui-" + UUID.randomUUID() + ".db";
+        databaseName = "choice-dialog-ui-" + UUID.randomUUID() + ".db";
         isolatedStore = new AppStore(new ContextWrapper(app) {
             @Override
             public File getDatabasePath(String name) {
@@ -145,7 +137,7 @@ public final class DepartmentFilterUiTest {
                                     ? Jsons.obj("sdk_state", "READY", "model_ready", true, "certificate_valid", true)
                                     : new JSONObject();
                             socket.send(Jsons.obj("requestId", request.getString("requestId"), "code", 0,
-                                    "reason", "部门筛选隔离夹具", "data", data).toString());
+                                    "reason", "通用选择隔离夹具", "data", data).toString());
                         } catch (Throwable error) {
                             serverFailure.set(error);
                         }
@@ -185,7 +177,7 @@ public final class DepartmentFilterUiTest {
                 if (databaseName != null) assertTrue(app.deleteDatabase(databaseName));
                 if (originalPreferences != null) restore(preferences, originalPreferences);
             } finally {
-                for (WebSocket socket : sockets) socket.close(1001, "部门筛选测试结束");
+                for (WebSocket socket : sockets) socket.close(1001, "选项筛选测试结束");
                 if (endpoint != null) endpoint.shutdown();
             }
         }
@@ -195,7 +187,9 @@ public final class DepartmentFilterUiTest {
 
     @Test
     public void largeChoiceListMeasuresOnlyVisibleRangeAndCanSelectLastAtSystemFont() throws Exception {
-        launch(StaffActivity.class, 2, 0);
+        scenario = ActivityScenario.launch(new Intent(app, StaffActivity.class));
+        await(() -> onMain(() -> resumed(StaffActivity.class) != null
+                && resumed(StaffActivity.class).loaded), "员工管理页面应加载完成");
         for (int orientation : new int[]{ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
                 ActivityInfo.SCREEN_ORIENTATION_PORTRAIT}) {
             onMain(() -> {
@@ -210,9 +204,9 @@ public final class DepartmentFilterUiTest {
             AtomicInteger highestBound = new AtomicInteger(-1), created = new AtomicInteger(), selected = new AtomicInteger(-1);
             Dialog choices = onMain(() -> {
                 List<String> labels = new ArrayList<>();
-                for (int index = 0; index < 1500; index++) labels.add("测试部门" + index);
+                for (int index = 0; index < 1500; index++) labels.add("测试选项" + index);
                 androidx.appcompat.app.AlertDialog dialog = DesignChoiceDialog.create(resumed(StaffActivity.class),
-                        "选择部门", "选择员工所属部门", labels, 0, selected::set);
+                        "选择选项", "请选择一项", labels, 0, selected::set);
                 dialog.create();
                 ListView rows = list(dialog);
                 ListAdapter source = rows.getAdapter();
@@ -238,7 +232,7 @@ public final class DepartmentFilterUiTest {
                 return ImmersiveUi.show(dialog);
             });
             try {
-                await(() -> onMain(() -> list(choices).getChildCount() > 0), "部门列表应可见");
+                await(() -> onMain(() -> list(choices).getChildCount() > 0), "选项列表应可见");
                 onMain(() -> {
                     assertTrue("打开弹窗不能测量全部1500项", highestBound.get() < 100);
                     assertTrue("测量应复用行，创建量只与视口有关", created.get() < 60);
@@ -247,7 +241,7 @@ public final class DepartmentFilterUiTest {
                     list(choices).setSelection(1499);
                     return null;
                 });
-                await(() -> onMain(() -> list(choices).getLastVisiblePosition() == 1499), "最后一个部门应可滚入视口");
+                await(() -> onMain(() -> list(choices).getLastVisiblePosition() == 1499), "最后一个选项应可滚入视口");
                 onMain(() -> {
                     ListView rows = list(choices);
                     View last = rows.getChildAt(1499 - rows.getFirstVisiblePosition());
@@ -265,217 +259,8 @@ public final class DepartmentFilterUiTest {
         }
     }
 
-    @Test
-    public void departmentChoicesUseSharedDialogAndDirectoryUpdatesCloseOldWindow() throws Exception {
-        app.io.submit(() -> {
-            for (int i = 0; i < 10; i++) isolatedStore.saveDepartment(0, "门槛部门" + i);
-        }).get(10, TimeUnit.SECONDS);
-        launch(StaffActivity.class, 12, 0);
-        List<JSONObject> tenOptions = app.io.submit(() -> isolatedStore.departmentOptions(0)).get(10, TimeUnit.SECONDS);
-        onMain(() -> {
-            StaffActivity page = resumed(StaffActivity.class);
-            // 重复和无效部门不能污染统一选择弹窗的候选项。
-            List<JSONObject> options = new ArrayList<>(tenOptions);
-            options.add(options.get(0));
-            options.add(Jsons.obj("id", 0, "name", "无效零编号"));
-            options.add(Jsons.obj("id", -1, "name", "无效负编号"));
-            filter(page).replace(options);
-            assertEquals(12, spinner(page).getCount());
-            assertTrue(spinner(page).performClick());
-            assertTrue("部门选择使用统一列表弹窗", dialog(page).isShowing());
-            assertEquals(12, list(dialog(page)).getCount());
-            assertFalse("不能同时打开原生下拉窗口", dropdown(page).isShowing());
-            dialog(page).dismiss();
-            return null;
-        });
-        long extraId = app.io.submit(() -> isolatedStore.saveDepartment(0, "新增第十一部门")).get(10, TimeUnit.SECONDS);
-        onMain(() -> {
-            app.notifyDepartmentsChanged();
-            return null;
-        });
-        awaitOptions(StaffActivity.class, 13);
-        Dialog oldDialog = open(StaffActivity.class, true);
-        onMain(() -> {
-            assertFalse("触摸模式不能同时打开旧下拉", dropdown(resumed(StaffActivity.class)).isShowing());
-            return null;
-        });
-        app.io.submit(() -> isolatedStore.removeDepartment(extraId)).get(10, TimeUnit.SECONDS);
-        onMain(() -> {
-            app.notifyDepartmentsChanged();
-            return null;
-        });
-        awaitOptions(StaffActivity.class, 12);
-        onMain(() -> {
-            assertFalse("目录变化先撤销旧选择窗口", oldDialog.isShowing());
-            StaffActivity page = resumed(StaffActivity.class);
-            assertTrue(spinner(page).performClick());
-            assertTrue("目录更新后仍使用统一弹窗", dialog(page).isShowing());
-            assertEquals("应移除已删除部门", 12, list(dialog(page)).getCount());
-            assertFalse(dropdown(page).isShowing());
-            dialog(page).dismiss();
-            return null;
-        });
-    }
-
-
-    private long[] seedHierarchy() throws Exception {
-        return app.io.submit(() -> {
-            long parent = isolatedStore.saveDepartment(0, "中央厨房", 0, null, 0);
-            long child = isolatedStore.saveDepartment(0, "后厨", parent, null, 0);
-            for (int i = 0; i < 9; i++) isolatedStore.saveDepartment(0, "其他部门" + i);
-            long[] departments = {parent, child, 0};
-            for (int i = 0; i < departments.length; i++) {
-                long id = departments[i];
-                String path = id == 0 ? "" : isolatedStore.department(id).optString("path");
-                isolatedStore.saveStaff(Jsons.obj("id", i + 1, "name", id == 0 ? "未分配员工" : "筛选员工" + i,
-                        "staff_no", "FILTER-" + i, "department", path, "department_id", id, "enabled", true, "created_at", i));
-                isolatedStore.saveRecord(Jsons.obj("id", "filter-record-" + i, "staff_id", i + 1,
-                        "staff_name", "筛选员工" + i, "staff_no", "FILTER-" + i, "department", path,
-                        "department_id", id, "status", 1, "created_at", i, "temperature", "36.5", "upload", "未上传"));
-            }
-            return new long[]{parent, child};
-        }).get(10, TimeUnit.SECONDS);
-    }
-
-    private <T extends BaseMorningActivity> void launch(Class<T> type, int options, int rows) {
-        scenario = ActivityScenario.launch(new Intent(app, type));
-        awaitOptions(type, options);
-        awaitPage(type, rows);
-    }
-
-    private <T extends BaseMorningActivity> void awaitOptions(Class<T> type, int count) {
-        await(() -> onMain(() -> {
-            T page = resumed(type);
-            return page != null && spinner(page).getCount() == count && spinner(page).isShown()
-                    && spinner(page).getWidth() > 0 && page.loaded;
-        }), "部门选项应收敛到 " + count + " 项");
-    }
-
-    private <T extends BaseMorningActivity> void awaitPage(Class<T> type, int count) {
-        await(() -> onMain(() -> {
-            T page = resumed(type);
-            androidx.recyclerview.widget.RecyclerView rows = page == null ? null
-                    : page.findViewById(type == StaffActivity.class ? R.id.staff_list : R.id.records_list);
-            return rows != null && rows.isEnabled() && RecyclerListTestHelper.count(rows) == count && page.loaded;
-        }), "筛选后数据应收敛到 " + count + " 条");
-    }
-
-    private <T extends BaseMorningActivity> Dialog open(Class<T> type, boolean touch) {
-        if (touch) {
-            int[] center = onMain(() -> {
-                View target = spinner(resumed(type));
-                int[] location = new int[2];
-                target.getLocationOnScreen(location);
-                return new int[]{location[0] + target.getWidth() / 2, location[1] + target.getHeight() / 2};
-            });
-            long down = SystemClock.uptimeMillis();
-            MotionEvent press = MotionEvent.obtain(down, down, MotionEvent.ACTION_DOWN, center[0], center[1], 0);
-            MotionEvent release = MotionEvent.obtain(down, down + 30, MotionEvent.ACTION_UP, center[0], center[1], 0);
-            try {
-                instrumentation.sendPointerSync(press);
-                instrumentation.sendPointerSync(release);
-            } finally {
-                press.recycle();
-                release.recycle();
-            }
-        } else onMain(() -> {
-            assertTrue("部门筛选应响应点击", spinner(resumed(type)).performClick());
-            return null;
-        });
-        await(() -> onMain(() -> {
-            T page = resumed(type);
-            Dialog result = page == null ? null : dialog(page);
-            return result != null && result.isShowing() && list(result).getWidth() > 0 && list(result).getChildCount() > 0;
-        }), "部门筛选应显示统一选择弹窗");
-        return onMain(() -> dialog(resumed(type)));
-    }
-
-
-    private void choose(Dialog dialog, long id) {
-        int position = onMain(() -> {
-            ListView options = list(dialog);
-            for (int i = 0; i < options.getCount(); i++)
-                if (options.getItemIdAtPosition(i) == id) {
-                    options.setSelection(i);
-                    return i;
-                }
-            throw new AssertionError("弹窗缺少部门 ID：" + id);
-        });
-        await(() -> onMain(() -> {
-            ListView options = list(dialog);
-            int child = position - options.getFirstVisiblePosition();
-            return child >= 0 && child < options.getChildCount() && options.getChildAt(child).getHeight() > 0;
-        }), "选中部门应滚动到实际可见行");
-        onMain(() -> {
-            ListView options = list(dialog);
-            View row = options.getChildAt(position - options.getFirstVisiblePosition());
-            assertTrue("点击可见行应返回部门 ID", options.performItemClick(row, position, options.getItemIdAtPosition(position)));
-            return null;
-        });
-        await(() -> !dialog.isShowing(), "选中后弹窗应关闭");
-    }
-
-
-    private void captureScreen(String name) throws Exception {
-        instrumentation.waitForIdleSync();
-        Bitmap bitmap = instrumentation.getUiAutomation().takeScreenshot();
-        assertNotNull("应获取真实筛选界面的截图", bitmap);
-        Configuration configuration = app.getResources().getConfiguration();
-        File directory = new File(app.getFilesDir(), "codex-department-filter-evidence");
-        assertTrue(directory.isDirectory() || directory.mkdirs());
-        String size = configuration.screenWidthDp + "x" + configuration.screenHeightDp;
-        try (FileOutputStream output = new FileOutputStream(new File(directory, name + "-" + size + ".png"))) {
-            assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, output));
-        } finally {
-            bitmap.recycle();
-        }
-    }
-
-    private <T extends BaseMorningActivity> void assertSelection(Class<T> type, long id) {
-        onMain(() -> {
-            T page = resumed(type);
-            assertEquals("控制器应按稳定 ID 选中", id, selectedId(page));
-            assertEquals("Activity 应收到真实部门 ID", id, ((Number) field(page, "departmentId")).longValue());
-            return null;
-        });
-    }
-
-    private static DepartmentFilterSpinner spinner(BaseMorningActivity page) {
-        return page.findViewById(page instanceof StaffActivity ? R.id.staff_department_filter : R.id.records_department_filter);
-    }
-
     private static ListView list(Dialog dialog) {
         return dialog.findViewById(R.id.department_filter_options);
-    }
-
-    private static ListFilterUi.DepartmentFilter filter(BaseMorningActivity page) {
-        return field(page, "departmentFilter");
-    }
-
-    private static Dialog dialog(BaseMorningActivity page) {
-        DepartmentFilterDialog controller = field(filter(page), "dialog");
-        return controller == null ? null : field(controller, "dialog");
-    }
-
-    private static long selectedId(BaseMorningActivity page) {
-        return field(filter(page), "selectedId");
-    }
-
-    private static ListPopupWindow dropdown(BaseMorningActivity page) throws Exception {
-        Field popup = AppCompatSpinner.class.getDeclaredField("mPopup");
-        popup.setAccessible(true);
-        return (ListPopupWindow) popup.get(spinner(page));
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T> T field(Object object, String name) {
-        try {
-            Field field = object.getClass().getDeclaredField(name);
-            field.setAccessible(true);
-            return (T) field.get(object);
-        } catch (ReflectiveOperationException error) {
-            throw new AssertionError(error);
-        }
     }
 
     private static Rect bounds(View view) {

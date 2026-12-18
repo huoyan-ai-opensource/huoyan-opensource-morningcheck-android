@@ -1,88 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/mc_list_table_row"
-    android:gravity="center_vertical"
-    android:minHeight="@dimen/dp_36"
-    android:orientation="horizontal"
-    android:paddingStart="@dimen/dp_16"
-    android:paddingEnd="@dimen/dp_16"
-    android:paddingTop="@dimen/dp_8"
-    android:paddingBottom="@dimen/dp_8">
-
-    <TextView
-        android:id="@+id/staff_row_name"
-        style="@style/McStaffListCell"
-        android:layout_weight="1"
-        android:gravity="start|center_vertical"
-        android:maxLines="1"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/staff_row_number"
-        style="@style/McStaffListNumberCell"
-        android:layout_weight="1.5" />
-
-    <TextView
-        android:id="@+id/staff_row_department"
-        style="@style/McStaffListCell" />
-
-    <TextView
-        android:id="@+id/staff_row_face"
-        style="@style/McStaffListCell"
-        android:layout_weight="1.2"
-        android:textSize="@dimen/sp_8" />
-
-    <TextView
-        android:id="@+id/staff_row_enabled"
-        style="@style/McStaffListCell"
-        android:layout_weight="0.9" />
-
-    <TextView
-        android:id="@+id/staff_row_health"
-        style="@style/McStaffListCell"
-        android:visibility="gone" />
+    style="@style/McManageRow"
+    android:orientation="horizontal">
 
     <LinearLayout
-        android:layout_width="@dimen/dp_100"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        style="@style/McManageInfo"
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/staff_row_enroll"
-            style="@style/PenButton"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_0"
-            android:layout_weight="1"
-            android:minHeight="@dimen/dp_24"
-            android:paddingStart="@dimen/dp_0"
-            android:paddingEnd="@dimen/dp_0"
-            android:text="@string/ui_item_staff_row_staff_row_enroll_text" />
+            android:id="@+id/staff_row_name"
+            style="@style/McManageTitle" />
 
         <TextView
-            android:id="@+id/staff_row_edit"
-            style="@style/PenButton"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_2"
-            android:layout_weight="1"
-            android:minHeight="@dimen/dp_24"
-            android:paddingStart="@dimen/dp_0"
-            android:paddingEnd="@dimen/dp_0"
-            android:text="@string/design_edit" />
-
-        <TextView
-            android:id="@+id/staff_row_delete"
-            style="@style/PenDanger"
-            android:layout_width="@dimen/dp_0"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dp_2"
-            android:layout_weight="1"
-            android:minHeight="@dimen/dp_24"
-            android:paddingStart="@dimen/dp_0"
-            android:paddingEnd="@dimen/dp_0"
-            android:text="@string/face_samples_delete" />
+            android:id="@+id/staff_row_detail"
+            style="@style/McManageDetail" />
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/staff_row_enroll"
+        style="@style/McManageAction"
+        android:text="@string/mc_staff_enroll_face" />
+
+    <TextView
+        android:id="@+id/staff_row_edit"
+        style="@style/McManageAction"
+        android:text="@string/design_edit" />
+
+    <TextView
+        android:id="@+id/staff_row_delete"
+        style="@style/McManageDelete"
+        android:text="@string/face_samples_delete" />
 </LinearLayout>

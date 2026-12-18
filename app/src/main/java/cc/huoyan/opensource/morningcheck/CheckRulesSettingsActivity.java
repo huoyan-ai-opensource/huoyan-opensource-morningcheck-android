@@ -53,7 +53,9 @@ public final class CheckRulesSettingsActivity extends BaseDeviceSettingsActivity
         temperatureInput = settingsInput(form, R.id.settings_temperature_limit, "temperature_limit", "37.3");
         EditText input = temperatureInput;
         input.setFocusable(false);
-        input.setOnClickListener(view -> showTemperatureEditor());
+        input.setClickable(false);
+        input.setLongClickable(false);
+        settingsAction(form, R.id.settings_temperature_limit_row, this::showTemperatureEditor);
         temperatureWatcher = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence text, int start, int count, int after) {

@@ -295,30 +295,23 @@ public final class AppStore extends SQLiteOpenHelper {
     }
 
     public DataPage staffPage(String query, int page, int size) {
-        return staffSlice(query, page, size, false);
+        return staffSlice(query, 0, page, size, false);
     }
 
     public DataPage staffWindow(String query, int loadedPages, int size) {
-        return staffSlice(query, loadedPages, size, true);
+        return staffSlice(query, 0, loadedPages, size, true);
     }
 
-    private DataPage staffSlice(String query, int page, int size, boolean window) {
-        String keyword = query == null ? "" : query.trim();
-        // instr 使用字面值匹配，员工姓名中的 % 和 _ 不能被当作 SQL 通配符。
-        String selection = keyword.isEmpty() ? null : "instr(name, ?) > 0 OR instr(department, ?) > 0 OR instr(staff_no, ?) > 0";
-        String[] args = keyword.isEmpty() ? null : new String[]{keyword, keyword, keyword};
-        return readPage("staff", selection, args, page, size, window);
-    }
-
+    // 保留旧分页入口签名，不再将历史部门参数带入查询或统计。
     public DataPage staffPage(String query, int enabledFilter, long departmentId, int page, int size) {
-        return staffSlice(query, enabledFilter, departmentId, page, size, false);
+        return staffSlice(query, enabledFilter, page, size, false);
     }
 
     public DataPage staffWindow(String query, int enabledFilter, long departmentId, int loadedPages, int size) {
-        return staffSlice(query, enabledFilter, departmentId, loadedPages, size, true);
+        return staffSlice(query, enabledFilter, loadedPages, size, true);
     }
 
-    private DataPage staffSlice(String query, int enabledFilter, long departmentId, int page, int size, boolean window) {
+    private DataPage staffSlice(String query, int enabledFilter, int page, int size, boolean window) {
         if (enabledFilter < 0 || enabledFilter > 2)
             throw new IllegalArgumentException("员工启用状态筛选条件无效");
         List<String> clauses = new ArrayList<>(), args = new ArrayList<>();
@@ -329,7 +322,6 @@ public final class AppStore extends SQLiteOpenHelper {
             args.add(keyword);
         }
         if (enabledFilter > 0) clauses.add("enabled=" + (enabledFilter == 1 ? 1 : 0));
-        addDepartmentSelection(getReadableDatabase(), clauses, departmentId);
         return readPage("staff", selection(clauses), args.toArray(new String[0]), page, size, window);
     }
 
@@ -518,18 +510,6 @@ public final class AppStore extends SQLiteOpenHelper {
         db.insertOrThrow("departments", null, fields);
     }
 
-    private static void requireExistingDepartment(SQLiteDatabase db, JSONObject person) {
-        long id = person.optLong("department_id");
-        if (person.has("department_id")) {
-            if (id < 0 || (id > 0 && !departmentTree(db).contains(id)))
-                throw new IllegalStateException("选择的部门已删除，请重新选择部门");
-            return;
-        }
-        String name = person.optString("department").trim();
-        if (!name.isEmpty() && departmentTree(db).resolve(name) == 0)
-            throw new IllegalStateException("选择的部门已删除、改名或存在同名部门，请重新选择部门");
-    }
-
     private static String selection(List<String> clauses) {
         return clauses.isEmpty() ? null : android.text.TextUtils.join(" AND ", clauses);
     }
@@ -537,15 +517,6 @@ public final class AppStore extends SQLiteOpenHelper {
     private static String departmentIdsSql(Set<Long> ids) {
         // ID 来自本地整数主键，直接写数字可避免大部门超过 SQLite 999 个绑定参数上限。
         return ids.isEmpty() ? "0" : android.text.TextUtils.join(",", ids);
-    }
-
-    private static void addDepartmentSelection(SQLiteDatabase db, List<String> clauses, long departmentId) {
-        if (departmentId < -1) throw new IllegalArgumentException("部门筛选条件无效");
-        if (departmentId == -1) clauses.add("department_id=0");
-        else if (departmentId > 0) {
-            Set<Long> ids = departmentTree(db).subtree(departmentId);
-            clauses.add(ids.isEmpty() ? "1=0" : "department_id IN (" + departmentIdsSql(ids) + ")");
-        }
     }
 
     public DataPage recordsPage(int filter, int page, int size) {
@@ -578,15 +549,15 @@ public final class AppStore extends SQLiteOpenHelper {
 
     public DataPage recordsPage(String query, int resultFilter, long departmentId,
                                 RecordDateRange.Bounds dates, int page, int size) {
-        return recordsSlice(query, resultFilter, departmentId, dates, page, size, false);
+        return recordsSlice(query, resultFilter, dates, page, size, false);
     }
 
     public DataPage recordsWindow(String query, int resultFilter, long departmentId,
                                   RecordDateRange.Bounds dates, int loadedPages, int size) {
-        return recordsSlice(query, resultFilter, departmentId, dates, loadedPages, size, true);
+        return recordsSlice(query, resultFilter, dates, loadedPages, size, true);
     }
 
-    private DataPage recordsSlice(String query, int resultFilter, long departmentId,
+    private DataPage recordsSlice(String query, int resultFilter,
                                   RecordDateRange.Bounds dates, int page, int size, boolean window) {
         if (resultFilter < 0 || resultFilter > 2)
             throw new IllegalArgumentException("晨检结果筛选条件无效");
@@ -599,7 +570,6 @@ public final class AppStore extends SQLiteOpenHelper {
             args.add(keyword);
         }
         if (resultFilter > 0) clauses.add("status=" + (resultFilter == 1 ? 1 : 0));
-        addDepartmentSelection(getReadableDatabase(), clauses, departmentId);
         if (dates.bounded) {
             // 使用已有 time 索引；计数和分页复用此范围，不读取全库 JSON 做日期筛选。
             clauses.add("time>=? AND time<?");
@@ -789,7 +759,7 @@ public final class AppStore extends SQLiteOpenHelper {
                 StaffPolicy.requireStaffNumber(staffNumber);
                 requireUniqueStaffNumber(db, staffNumber, normalized.optLong("id"));
             }
-            normalizeStaffDepartment(db, normalized);
+            // 旧档案和云端原字段按快照保留，日常编辑、导入、人脸回写不再查建部门目录。
             save("staff", normalized);
             db.execSQL("UPDATE staff_id_sequence SET value=MAX(value,?) WHERE singleton=1", new Object[]{normalized.optLong("id")});
             db.setTransactionSuccessful();
@@ -819,30 +789,6 @@ public final class AppStore extends SQLiteOpenHelper {
         save("records", data);
     }
 
-    private static void normalizeStaffDepartment(SQLiteDatabase db, JSONObject person) {
-        DepartmentTree tree = departmentTree(db);
-        String text = person.optString("department").trim();
-        long id;
-        if (person.has("department_id")) {
-            id = person.optLong("department_id");
-            if (id < 0 || (id > 0 && !tree.contains(id)))
-                throw new IllegalStateException("选择的部门已删除，请重新选择部门");
-        } else {
-            ensureDepartment(db, text);
-            tree = departmentTree(db);
-            id = tree.resolve(text);
-        }
-        Jsons.put(person, "department_id", id);
-        Jsons.put(person, "department", id > 0 ? tree.path(id) : text);
-    }
-
-    public void createStaff(JSONObject data) {
-        createStaffChecked(data, false);
-    }
-
-    /**
-     * 页面只能选择已有部门；云名册导入仍由 saveStaff 收录自由文本部门。
-     */
     public long createStaffProfile(JSONObject data) {
         if (data == null) throw new IllegalArgumentException("本地员工数据无效");
         JSONObject value = Jsons.copy(data);
@@ -850,7 +796,6 @@ public final class AppStore extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            requireExistingDepartment(db, value);
             long previous;
             try (Cursor counter = db.rawQuery("SELECT value FROM staff_id_sequence WHERE singleton=1", null)) {
                 if (!counter.moveToFirst()) throw new IllegalStateException("员工编号生成失败");
@@ -877,7 +822,7 @@ public final class AppStore extends SQLiteOpenHelper {
         }
     }
 
-    private void createStaffChecked(JSONObject data, boolean requireDepartment) {
+    public void createStaff(JSONObject data) {
         if (data == null) throw new IllegalArgumentException("本地员工数据无效");
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
@@ -885,7 +830,6 @@ public final class AppStore extends SQLiteOpenHelper {
             if (staff(data.optLong("id")) != null)
                 throw new IllegalArgumentException("该员工编号已存在");
             StaffPolicy.requireStaffNumber(data.optString("staff_no"));
-            if (requireDepartment) requireExistingDepartment(db, data);
             saveStaff(data);
             db.setTransactionSuccessful();
         } finally {
@@ -930,8 +874,6 @@ public final class AppStore extends SQLiteOpenHelper {
             JSONObject updated = Jsons.patch(current, changes);
             if (changes.has("department") && !changes.has("department_id"))
                 updated.remove("department_id");
-            if (changes.has("department") || changes.has("department_id"))
-                requireExistingDepartment(db, updated);
             Jsons.put(updated, "staff_no", StaffPolicy.requireStaffNumber(updated.optString("staff_no")));
             requireUniqueStaffNumber(db, updated.optString("staff_no"), id);
             saveStaff(updated);
@@ -984,7 +926,7 @@ public final class AppStore extends SQLiteOpenHelper {
             fields.put("person_id", data.optLong("person_id"));
             fields.put("deleted", data.optBoolean("deleted") ? 1 : 0);
         } else {
-            return recordQueryFields(getWritableDatabase(), data, departmentTree(getWritableDatabase()), true);
+            return recordQueryFields(getWritableDatabase(), data, null, true);
         }
         return fields;
     }
@@ -995,13 +937,15 @@ public final class AppStore extends SQLiteOpenHelper {
         fields.put("upload", data.optString("upload"));
         fields.put("staff_id", data.optString("staff_id"));
         String name = "", number = "";
+        // 仅旧库升级时需要根据旧目录解析历史快照。新写入直接保留已有 ID。
         long currentStaffDepartment = 0;
-        try (Cursor staff = db.query("staff", new String[]{"name", "staff_no", "department_id"}, "id=? AND deleted=0",
+        String[] columns = tree == null ? new String[]{"name", "staff_no"} : new String[]{"name", "staff_no", "department_id"};
+        try (Cursor staff = db.query("staff", columns, "id=? AND deleted=0",
                 new String[]{data.optString("staff_id")}, null, null, null)) {
             if (staff.moveToFirst()) {
                 name = staff.getString(0);
                 number = staff.getString(1);
-                currentStaffDepartment = staff.getLong(2);
+                if (tree != null) currentStaffDepartment = staff.getLong(2);
             }
         }
         fields.put("staff_name", data.has("staff_name") ? data.optString("staff_name") : name);
@@ -1024,7 +968,7 @@ public final class AppStore extends SQLiteOpenHelper {
                     }
                 }
             }
-            if (!retained) {
+            if (!retained && tree != null) {
                 String department = data.optString("department").trim();
                 departmentId = tree.resolve(department);
                 // 非空旧快照可能属于员工已经离开的部门，名称不再存在也不能改归当前部门。
@@ -1033,7 +977,7 @@ public final class AppStore extends SQLiteOpenHelper {
                 if (departmentId == 0 && missingSnapshot) departmentId = currentStaffDepartment;
             }
         }
-        fields.put("department_id", departmentId > 0 && tree.contains(departmentId) ? departmentId : 0);
+        fields.put("department_id", departmentId > 0 && (tree == null || tree.contains(departmentId)) ? departmentId : 0);
         return fields;
     }
 

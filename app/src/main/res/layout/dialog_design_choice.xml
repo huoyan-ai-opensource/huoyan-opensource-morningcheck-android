@@ -37,6 +37,8 @@
         android:layout_height="wrap_content"
         android:choiceMode="singleChoice"
         android:divider="@android:color/transparent"
+        android:drawSelectorOnTop="true"
+        android:listSelector="@drawable/mc_action_feedback"
         android:scrollbars="vertical" />
 
     <TextView

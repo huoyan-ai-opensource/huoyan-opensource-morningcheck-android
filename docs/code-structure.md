@@ -19,14 +19,13 @@ App Activity / 本地业务
 | 位置 | 职责 |
 | --- | --- |
 | `HomeActivity` | 首页入口、连接/安装引导、当天本地统计、入口滚动位置 |
-| `StaffActivity` / `StaffEditActivity` | 员工分页列表与独立 Activity 承载的资料编辑器 |
-| `DepartmentsActivity` | 部门树、搜索、分页、编辑及员工/记录筛选入口 |
+| `StaffActivity` / `StaffEditActivity` | 姓名或工号模糊搜索、启用状态筛选、滚动分页、新增和编辑员工 |
 | `FaceEnrollmentActivity` | 同页选人、预览、拍照学习、样本展示和删除 |
 | `CheckActivity` / `ResultActivity` | 采集编排、异常提示、保存、连续下一位与密码退出 |
-| `RecordsActivity` / `RecordDetailActivity` / `RecordPhotoActivity` | 日期及业务筛选、分页、快照和照片查看 |
+| `RecordsActivity` / `RecordDetailActivity` / `RecordPhotoActivity` | 姓名或工号模糊搜索、结果筛选、滚动分页、快照和照片查看。“新增”经权限检查进入晨检流程 |
 | 各 `*SettingsActivity` | SDK、授权、相机、规则、温度、补光和系统配置 |
 | `domain/` | 纯业务流水线、规则、语音、日期、人脸与采集会话判定 |
-| `data/` | SQLite、部门树、员工策略、记录及照片文件 |
+| `data/` | SQLite、员工策略、记录及照片文件 |
 | `camera/` / `hardware/` | Camera2/UVC、图像转换、测温协议、串口和 GPIO |
 | `sdk/` | App 连接配置、进程共享会话、状态到业务提示的映射 |
 | `cloud/` / `login/` | 业务云员工查询与导入、登录/绑定协调 |
@@ -46,13 +45,13 @@ XML 布局统一位于 `app/src/main/res/layout*`，多尺寸资源按 Android �
 
 ## 数据与照片
 
-`AppStore` 持有员工、部门和记录数据库，当前版本 6。员工本机主键、工号与 SDK `person_id` 分别管理；工号面向操作人员，`person_id` 是不可变 SDK 身份。员工软删除保留历史占用，查询和当前名册排除已删除档案。
+`AppStore` 持有员工和记录数据库，当前版本 6。员工本机主键、工号与 SDK `person_id` 分别管理。工号面向操作人员，`person_id` 是不可变 SDK 身份。员工软删除保留历史占用，查询和当前名册排除已删除档案。
 
 晨检记录及证据照片存放 App 私有空间，照片目录为 `files/check-photos`。记录展示采集时的快照，不因员工改名/调岗重写历史；当前不调度记录上传或补充照片。
 
 录入样本原图由 SDK 保存。App 通过 `register.image_url` 与 `userDetail.items[]` 读取展示，不在 App 再建样本原图库。样本 UID 保留 64 位精度，删除和清空必须走 SDK 回执，不能只改缩略图列表。
 
-首页统计按当前名册与当天最新有效记录计人数，记录列表保留每次采集。日期筛选使用本机时区，按 `[起点, 终点)` 处理，不把次日零点包含进当天。
+首页统计按当前名册与当天最新有效记录计人数。记录列表使用 `RecordDateRange.Bounds.all()` 查询所有日期的采集记录，按姓名或工号和晨检结果筛选。
 
 ## 会话与模块边界
 

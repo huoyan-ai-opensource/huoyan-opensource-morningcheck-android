@@ -18,10 +18,10 @@ The complete App uses package `cc.huoyan.opensource.morningcheck`; the JAR's pub
 
 ## Features and interface
 
-- Staff and department management, unique required staff numbers, health certificate dates, search, filters, and pagination.
+- Add staff, search by partial name or staff number, filter by active status, and scroll to load more. Staff numbers must be unique. Staff profiles include health certificate expiry dates.
 - Face enrollment with staff selection and capture on one page, sample previews, single-image deletion, and clearing one staff member's samples.
 - Automatic identity, configured head, back-of-hand, and palm checks; temperature capture follows the rules. Continuous checks show a next-person countdown with an option to stay.
-- Local records and captured photos, date-range and result filters, pagination, and record details.
+- Search local records by partial name or staff number, filter by result, and scroll to load more. Open a record for details and photos, or tap **Add** to start a morning check.
 - Camera2 and USB UVC cameras, serial thermometers with indoor/outdoor/trigger modes, and serial, GPIO or XHX lighting. For XHX hardware, select **XHX LED** in lighting settings and save. The app needs write access to `/dev/xhx/cashbox_en` to turn the light on (`1`) or off (`0`).
 - Speech, security password, automatic entry after boot, and local/LAN SDK connection and activation settings.
 

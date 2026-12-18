@@ -13,7 +13,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.Spinner;
-import android.widget.TextView;
 
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -210,11 +209,11 @@ public final class LocalRecordFlowUiTest {
         assertTrue("离开结果页后应销毁原页面", source.get().isDestroyed());
 
         recordsScenario = ActivityScenario.launch(new Intent(app, RecordsActivity.class));
-        awaitRecords("第 1 / 1 页 · 共 1 条", 1, 0);
+        awaitRecords(1, 0);
         android.util.Log.i("本机记录回归", "记录列表已加载，开始验证结果筛选");
         // 本机记录的正常、异常筛选不依赖业务云。
         recordsScenario.onActivity(activity -> ((Spinner) activity.findViewById(R.id.records_filter)).setSelection(1));
-        awaitRecords("第 1 / 1 页 · 共 1 条", 1, 1);
+        awaitRecords(1, 1);
         app.io.submit(() -> null).get(10, TimeUnit.SECONDS);
         instrumentation.waitForIdleSync();
         recordsScenario.onActivity(activity -> {
@@ -226,9 +225,9 @@ public final class LocalRecordFlowUiTest {
             assertNotNull("列表应已完成实际布局", list.getChildAt(0));
         });
         recordsScenario.onActivity(activity -> ((Spinner) activity.findViewById(R.id.records_filter)).setSelection(2));
-        awaitRecords("第 1 / 1 页 · 共 0 条", 0, 2);
+        awaitRecords(0, 2);
         recordsScenario.onActivity(activity -> ((Spinner) activity.findViewById(R.id.records_filter)).setSelection(1));
-        awaitRecords("第 1 / 1 页 · 共 1 条", 1, 1);
+        awaitRecords(1, 1);
 
         JSONArray captures = new JSONArray();
         for (String label : new String[]{"人脸与头部", "手背", "手心", "头部异常 1", "头部异常 2", "手背异常 1", "手背异常 2", "手心异常"})
@@ -291,7 +290,7 @@ public final class LocalRecordFlowUiTest {
         }
         instrumentation.waitForIdleSync();
         android.util.Log.i("本机记录回归", "详情已关闭，返回原记录列表验收筛选");
-        awaitRecords("第 1 / 1 页 · 共 1 条", 1, 1);
+        awaitRecords(1, 1);
         recordsScenario.onActivity(activity -> assertEquals("从详情返回仍保留正常结果筛选", 1,
                 activity.<Spinner>findViewById(R.id.records_filter).getSelectedItemPosition()));
         app.io.submit(() -> null).get(10, TimeUnit.SECONDS);
@@ -302,24 +301,27 @@ public final class LocalRecordFlowUiTest {
         assertEquals("浏览结果与记录不应请求业务云", 0, unexpectedRequests.get());
     }
 
-    private void awaitRecords(String expected, int count, int filter) {
+    private void awaitRecords(int count, int filter) {
         await(() -> {
             AtomicReference<Boolean> shown = new AtomicReference<>(false);
             recordsScenario.onActivity(activity -> {
                 RecyclerView list = activity.findViewById(R.id.records_list);
-                shown.set(list.isEnabled() && RecyclerListTestHelper.count(list) == count
-                        && loadedFilter(activity) == filter
-                        && expected.contentEquals(((TextView) activity.findViewById(R.id.records_page_info)).getText()));
+                AppStore.DataPage page = (AppStore.DataPage) recordField(activity, "recordData");
+                shown.set(page != null && page.page == 1 && page.totalPages == 1 && page.total == count
+                        && !(boolean) recordField(activity, "pageLoading") && !(boolean) recordField(activity, "submittingRows")
+                        && (int) recordField(activity, "loadedFilter") == filter
+                        && list.isEnabled() && RecyclerListTestHelper.count(list) == count
+                        && activity.findViewById(R.id.records_load_more).getVisibility() == View.GONE);
             });
             return shown.get();
-        }, "记录筛选未自动收敛到：" + expected);
+        }, "记录筛选未完成，筛选项 " + filter + "，预期第 1 页共 " + count + " 条");
     }
 
-    private static int loadedFilter(RecordsActivity activity) {
+    private static Object recordField(RecordsActivity activity, String name) {
         try {
-            Field value = RecordsActivity.class.getDeclaredField("loadedFilter");
+            Field value = RecordsActivity.class.getDeclaredField(name);
             value.setAccessible(true);
-            return value.getInt(activity);
+            return value.get(activity);
         } catch (ReflectiveOperationException error) {
             throw new AssertionError(error);
         }

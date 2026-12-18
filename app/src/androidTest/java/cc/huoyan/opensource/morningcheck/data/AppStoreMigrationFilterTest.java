@@ -72,7 +72,7 @@ public final class AppStoreMigrationFilterTest {
         assertEquals(20L, store.staff(42).optLong("department_id"));
         assertEquals(1L, store.staffPage("N42", 2, 20, 1, 20).total);
         assertEquals(1L, store.recordsPage("旧姓名", 2, 10, 1, 20).total);
-        assertEquals(0L, store.recordsPage("旧姓名", 2, 20, 1, 20).total);
+        assertEquals(1L, store.recordsPage("旧姓名", 2, 20, 1, 20).total);
         assertEquals(1L, store.recordsPage("新姓名", 1, 20, 1, 20).total);
         assertTrue(store.saveDepartment(0, "新部门") > 90L);
         assertEquals(100L, store.createStaffProfile(Jsons.obj("name", "新员工", "staff_no", "NEW100", "department_id", 0)));
@@ -137,9 +137,9 @@ public final class AppStoreMigrationFilterTest {
         assertEquals(0L, queryLong("records", "department_id", "blank"));
         assertEquals(20L, queryLong("records", "department_id", "missing"));
         assertEquals(20L, queryLong("records", "department_id", "nullable"));
-        assertEquals(2L, store.recordsPage("", 0, 20, 1, 20).total);
-        assertEquals(2L, store.recordsPage("", 0, -1, 1, 20).total);
-        assertEquals(0L, store.recordsPage("历史姓名", 2, 20, 1, 20).total);
+        assertEquals(4L, store.recordsPage("", 0, 20, 1, 20).total);
+        assertEquals(4L, store.recordsPage("", 0, -1, 1, 20).total);
+        assertEquals(1L, store.recordsPage("历史姓名", 2, 20, 1, 20).total);
         assertEquals(former.toString(), rawData("records", "former"));
         assertEquals(blank.toString(), rawData("records", "blank"));
         store.patchRecord("former", Jsons.obj("upload", "已上传"));
@@ -148,7 +148,7 @@ public final class AppStoreMigrationFilterTest {
     }
 
     @Test
-    public void combinedFiltersCountAndPageSubtreesWithoutDuplicateRows() {
+    public void combinedFiltersIgnoreLegacyDepartmentsAndPageWithoutDuplicateRows() {
         long root = store.saveDepartment(0, "门店");
         long child = saveDepartment("后厨", root);
         long grandchild = saveDepartment("热厨", child);
@@ -158,29 +158,29 @@ public final class AppStoreMigrationFilterTest {
             store.saveStaff(person(i, department, i % 2 == 0));
             store.saveRecord(record("R" + i, store.staff(i), i % 2 == 0 ? 1 : 0, i));
         }
-        assertEquals(31L, store.staffPage("筛选", 1, root, 1, 20).total);
-        assertEquals(32L, store.recordsPage("筛选", 2, root, 1, 20).total);
+        assertEquals(33L, store.staffPage("筛选", 1, root, 1, 20).total);
+        assertEquals(34L, store.recordsPage("筛选", 2, root, 1, 20).total);
         assertEquals(67L, store.recordsPage("筛选", 0, 0, 1, 20).totalRows);
         Set<String> ids = new HashSet<>();
         for (int page = 1; page <= 2; page++) {
             AppStore.DataPage result = store.recordsPage("筛选", 2, root, page, 20);
             for (JSONObject row : result.rows) assertTrue(ids.add(row.optString("id")));
         }
-        assertEquals(32, ids.size());
+        assertEquals(34, ids.size());
         assertEquals(2, store.recordsPage("筛选", 2, root, 99, 20).page);
         assertEquals(1L, store.staffPage("S005", 0, root, 1, 20).total);
         assertEquals(0L, store.staffPage("门店", 0, 0, 1, 20).total);
         store.saveStaff(Jsons.obj("id", 100, "name", "%_字面", "staff_no", "P100", "department_id", 0));
         assertEquals(1L, store.staffPage("%_", 0, -1, 1, 20).total);
-        assertEquals(0L, store.staffPage("%_", 0, root, 1, 20).total);
+        assertEquals(1L, store.staffPage("%_", 0, root, 1, 20).total);
     }
 
     @Test
-    public void renameAndMoveUpdateStaffPathsButKeepRecordSnapshotsAndStableDepartmentFilter() {
+    public void renameAndMoveUpdateStaffPathsButKeepRecordSnapshotsAndAllRecordsVisible() {
         long original = store.saveDepartment(0, "原门店");
         long destination = store.saveDepartment(0, "新门店");
         long kitchen = saveDepartment("后厨", original);
-        store.saveStaff(person(1, kitchen, true));
+        store.saveStaff(Jsons.patch(person(1, kitchen, true), Jsons.obj("department", "原门店 / 后厨")));
         JSONObject before = store.staff(1);
         JSONObject explicit = record("explicit", before, 1, 100);
         JSONObject legacy = record("legacy", before, 0, 101);
@@ -193,7 +193,7 @@ public final class AppStoreMigrationFilterTest {
         assertEquals(legacy.toString(), store.record("legacy").toString());
         store.patchRecord("legacy", Jsons.obj("upload", "已上传"));
         assertEquals(2L, store.recordsPage("", 0, kitchen, 1, 20).total);
-        assertEquals(0L, store.recordsPage("", 0, original, 1, 20).total);
+        assertEquals(2L, store.recordsPage("", 0, original, 1, 20).total);
         assertEquals(2L, store.recordsPage("", 0, destination, 1, 20).total);
         expectFailure("已被更新", () -> store.patchStaffProfile(1, before, Jsons.obj("department", "原门店 / 后厨", "department_id", kitchen)));
     }
@@ -205,8 +205,8 @@ public final class AppStoreMigrationFilterTest {
         store.saveStaff(Jsons.obj("id", 1, "name", "云员工", "staff_no", "C001", "department", "后厨"));
         assertEquals(0L, store.staff(1).optLong("department_id"));
         assertEquals("后厨", store.staff(1).optString("department"));
-        assertEquals(0L, store.staffPage("", 0, child1, 1, 20).total);
-        assertEquals(0L, store.staffPage("", 0, child2, 1, 20).total);
+        assertEquals(1L, store.staffPage("", 0, child1, 1, 20).total);
+        assertEquals(1L, store.staffPage("", 0, child2, 1, 20).total);
         store.patchStaff(1, Jsons.obj("face_registered", true));
         assertEquals("后厨", store.staff(1).optString("department"));
         JSONObject unassigned = record("unassigned", store.staff(1), 1, 100);
@@ -214,7 +214,8 @@ public final class AppStoreMigrationFilterTest {
         store.patchStaff(1, Jsons.obj("department_id", child1, "department", "一店 / 后厨"));
         store.patchRecord("unassigned", Jsons.obj("upload", "已上传"));
         assertEquals(1L, store.recordsPage("", 0, -1, 1, 20).total);
-        assertEquals(0L, store.recordsPage("", 0, child1, 1, 20).total);
+        assertEquals(1L, store.recordsPage("", 0, child1, 1, 20).total);
+        assertEquals(0L, queryLong("records", "department_id", "unassigned"));
         JSONObject legacyBlank = record("legacy-blank", store.staff(1), 1, 101);
         legacyBlank.remove("department_id");
         Jsons.put(legacyBlank, "department", "");
@@ -223,14 +224,16 @@ public final class AppStoreMigrationFilterTest {
         store.patchStaff(1, Jsons.obj("department_id", child2, "department", "二店 / 后厨"));
         store.patchRecord("legacy-blank", Jsons.obj("upload", "已上传"));
         assertEquals(2L, store.recordsPage("", 0, -1, 1, 20).total);
-        assertEquals(0L, store.recordsPage("", 0, child2, 1, 20).total);
+        assertEquals(2L, store.recordsPage("", 0, child2, 1, 20).total);
+        assertEquals(0L, queryLong("records", "department_id", "legacy-blank"));
         assertEquals("", store.record("legacy-blank").optString("department"));
         store.saveStaff(Jsons.obj("id", 2, "name", "完整路径", "staff_no", "C002", "department", "二店 / 后厨"));
-        assertEquals(child2, store.staff(2).optLong("department_id"));
+        assertEquals(0L, store.staff(2).optLong("department_id"));
+        assertEquals("二店 / 后厨", store.staff(2).optString("department"));
     }
 
     @Test
-    public void subtreeFilterSupportsMoreThanSqliteBindLimit() {
+    public void largeLegacyDirectoryDoesNotRestrictStaffOrRecordQueries() {
         long root = store.saveDepartment(0, "大部门");
         SQLiteDatabase db = store.getWritableDatabase();
         db.beginTransaction();

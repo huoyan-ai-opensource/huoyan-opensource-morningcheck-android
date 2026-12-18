@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- B02 的两支 ZXHY-Y53 是复合设备，按视频接口匹配，不绑定重启后可能变化的总线地址。 -->
+    <usb-device
+        vendor-id="3034"
+        product-id="54646"
+        class="14" />
+</resources>

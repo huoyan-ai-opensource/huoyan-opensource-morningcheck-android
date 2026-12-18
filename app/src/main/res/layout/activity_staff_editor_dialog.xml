@@ -8,7 +8,7 @@
         xmlns:tools="http://schemas.android.com/tools"
         android:id="@+id/staff_editor_dialog_panel"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:background="@drawable/mc_dialog_surface"
         android:clickable="true"
@@ -35,8 +35,7 @@
             android:id="@+id/page_content"
             style="@style/McStaffFormPage"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/dp_0"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="@dimen/dp_0">
 
@@ -44,22 +43,20 @@
                 android:id="@+id/staff_edit_panel"
                 style="@style/PenPanel"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:paddingTop="@dimen/dp_6">
 
                 <LinearLayout
                     android:id="@+id/staff_edit_editor"
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/dp_0"
+                    android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
                     <ScrollView
                         android:layout_width="match_parent"
-                        android:layout_height="@dimen/dp_0"
-                        android:layout_weight="1"
-                        android:fillViewport="true">
+                        android:layout_height="wrap_content">
 
                         <include
                             layout="@layout/view_staff_edit_design_form"
@@ -93,7 +90,7 @@
                     android:id="@+id/staff_edit_actions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/dp_0"
+                    android:layout_marginTop="@dimen/dp_5"
                     android:orientation="horizontal">
 
                     <TextView

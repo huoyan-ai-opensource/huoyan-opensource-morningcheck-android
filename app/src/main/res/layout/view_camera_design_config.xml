@@ -21,11 +21,8 @@
         android:layout_marginBottom="@dimen/dp_6" />
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_32"
-        android:paddingVertical="@dimen/dp_6">
+        android:id="@+id/settings_choose_active_camera_row"
+        style="@style/McSettingsPickerRow">
 
         <TextView
             style="@style/PenText"
@@ -41,9 +38,6 @@
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1.2"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="end|center_vertical"
             android:drawableEnd="@drawable/mc_settings_chevron"
             android:drawablePadding="@dimen/dp_6"
@@ -54,11 +48,8 @@
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:minHeight="@dimen/dp_32"
-        android:paddingVertical="@dimen/dp_6">
+        android:id="@+id/settings_camera_resolution_row"
+        style="@style/McSettingsPickerRow">
 
         <TextView
             style="@style/PenText"
@@ -74,14 +65,37 @@
             android:layout_width="@dimen/dp_0"
             android:layout_height="wrap_content"
             android:layout_weight="1.2"
-            android:background="?android:attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
             android:gravity="end|center_vertical"
             android:drawableEnd="@drawable/mc_settings_chevron"
             android:drawablePadding="@dimen/dp_6"
             android:paddingVertical="@dimen/dp_4"
             android:text="@string/ui_view_camera_design_config_settings_camera_resolution_text"
+            android:textColor="#637187"
+            android:textSize="?attr/mcTextBodySize" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/settings_camera_rotation_row"
+        style="@style/McSettingsPickerRow">
+
+        <TextView
+            style="@style/PenText"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/settings_camera_rotation"
+            android:textSize="?attr/mcTextBodySize" />
+
+        <TextView
+            android:id="@+id/settings_camera_rotation"
+            style="@style/PenCaption"
+            android:layout_width="@dimen/dp_0"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.2"
+            android:drawableEnd="@drawable/mc_settings_chevron"
+            android:drawablePadding="@dimen/dp_6"
+            android:gravity="end|center_vertical"
+            android:paddingVertical="@dimen/dp_4"
             android:textColor="#637187"
             android:textSize="?attr/mcTextBodySize" />
     </LinearLayout>
@@ -105,6 +119,7 @@
             android:id="@+id/settings_camera_mirror"
             android:layout_width="@dimen/dp_26"
             android:layout_height="@dimen/dp_24"
+            android:background="@null"
             android:contentDescription="@string/ui_view_camera_design_config_label_text_4"
             android:showText="false"
             android:splitTrack="false"

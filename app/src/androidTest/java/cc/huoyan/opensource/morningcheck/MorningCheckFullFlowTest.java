@@ -21,6 +21,7 @@ import android.view.View;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.widget.EditText;
 import android.widget.Spinner;
 
 import androidx.core.content.ContextCompat;
@@ -67,7 +68,6 @@ import cc.huoyan.opensource.morningcheck.data.AppStore;
 import cc.huoyan.opensource.morningcheck.data.RecordPhotos;
 import cc.huoyan.opensource.morningcheck.domain.CheckPipeline;
 import cc.huoyan.opensource.morningcheck.domain.DetectionClasses;
-import cc.huoyan.opensource.morningcheck.domain.RecordDateRange;
 import cc.huoyan.opensource.morningcheck.hardware.TemperatureSource;
 import cc.huoyan.opensource.morningcheck.sdk.MorningSdkSettings;
 import okhttp3.Response;
@@ -99,7 +99,6 @@ public final class MorningCheckFullFlowTest {
     private String databaseName;
     private File ownedFileRoot;
     private boolean isolationStarted;
-    private long departmentId;
     private MockWebServer endpoint;
     private ActivityScenario<HomeActivity> scenario;
     private HomeActivity home;
@@ -176,10 +175,9 @@ public final class MorningCheckFullFlowTest {
                 .putString("shop_name", "隔离全流程QA")
                 .putString("cloud_url", "").putString("cloud_token", "").commit());
         onIo(() -> {
-            departmentId = testStore.saveDepartment(0, "隔离全流程部门");
             for (long id = PERSON_ID; id < PERSON_ID + 3; id++)
                 testStore.saveStaff(new JSONObject().put("id", id).put("staff_no", "FULL-" + id)
-                        .put("name", "全流程员工" + id).put("department_id", departmentId)
+                        .put("name", "全流程员工" + id)
                         .put("health_expiry", LocalDate.now().plusYears(2).toString()).put("enabled", true));
             sdkPersonId = testStore.staff(PERSON_ID).getLong("person_id");
             assertTrue("SDK 夹具须使用独立人员标识，记录仍使用本地主键", sdkPersonId > 0 && sdkPersonId != PERSON_ID);
@@ -386,8 +384,6 @@ public final class MorningCheckFullFlowTest {
         assertEquals(PERSON_ID, saved.getLong("staff_id"));
         assertEquals("FULL-" + PERSON_ID, saved.getString("staff_no"));
         assertEquals("全流程员工" + PERSON_ID, saved.getString("staff_name"));
-        assertEquals(departmentId, saved.getLong("department_id"));
-        assertEquals("隔离全流程部门", saved.getString("department"));
         assertEquals("36.6", saved.getString("temperature"));
         assertEquals(abnormal ? 0 : 1, saved.getInt("status"));
         assertEquals(abnormal ? 1 : 0, saved.getInt("abnormal_hand"));
@@ -423,28 +419,20 @@ public final class MorningCheckFullFlowTest {
         records = (RecordsActivity) instrumentation.waitForMonitorWithTimeout(recordsMonitor, 10_000);
         assertNotNull("首页查询入口应打开独立记录 Activity", records);
         await(() -> onMain(() -> records.loaded && field(records, "recordData") != null
-                && records.findViewById(R.id.records_list) != null), "记录页应完成实际分页查询");
+                && !(Boolean) field(records, "pageLoading") && !(Boolean) field(records, "submittingRows")
+                && RecyclerListTestHelper.count(records.findViewById(R.id.records_list)) == 1),
+                "记录页应完成实际分页查询及列表提交");
         if (abnormal) {
             onMain(() -> {
+                ((EditText) records.findViewById(R.id.records_search)).setText("FULL-");
                 ((Spinner) records.findViewById(R.id.records_filter)).setSelection(2);
-                assertTrue("真实日期入口应可打开", records.findViewById(R.id.records_date_filter).performClick());
-                return null;
-            });
-            instrumentation.waitForIdleSync();
-            onMain(() -> {
-                RecordDateFilterDialog date = (RecordDateFilterDialog) field(field(records, "dateFilter"), "dialog");
-                assertNotNull("日期筛选应打开独立窗口", date);
-                assertTrue(date.isShowing());
-                View today = date.findViewById(R.id.record_date_today);
-                assertTrue("今天快捷范围必须可见", today.isShown());
-                assertTrue(today.performClick());
-                assertTrue(date.findViewById(R.id.record_date_confirm).performClick());
                 return null;
             });
             await(() -> onMain(() -> !(Boolean) field(records, "pageLoading")
+                            && !(Boolean) field(records, "submittingRows")
                             && ((Number) field(records, "loadedFilter")).intValue() == 2
-                            && RecordDateRange.today().equals(field(records, "dateRange"))),
-                    "实际异常和今天条件应完成分页查询");
+                            && "FULL-".equals(field(records, "loadedQuery"))),
+                    "工号模糊搜索和异常筛选应完成分页查询");
         }
         onMain(() -> {
             RecyclerView list = records.findViewById(R.id.records_list);
@@ -452,7 +440,7 @@ public final class MorningCheckFullFlowTest {
             assertEquals(saved.getString("id"), ((JSONObject) RecyclerListTestHelper.item(list, 0)).getString("id"));
             if (abnormal) {
                 assertEquals(2, field(records, "recordFilter"));
-                assertEquals(RecordDateRange.today(), field(records, "dateRange"));
+                assertEquals("FULL-", field(records, "recordQuery"));
             }
             return null;
         });

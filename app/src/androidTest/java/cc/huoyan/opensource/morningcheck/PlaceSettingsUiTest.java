@@ -220,7 +220,7 @@ public final class PlaceSettingsUiTest {
             assertTrue("场所行右箭头应具有可见宽度", placeName.getCompoundDrawablesRelative()[2].getBounds().width() > 0);
             assertTrue("场所行右箭头应具有可见高度", placeName.getCompoundDrawablesRelative()[2].getBounds().height() > 0);
             capturePage(settings, "system-settings.png");
-            assertTrue(settings.findViewById(R.id.settings_shop_name).performClick());
+            assertTrue(settings.findViewById(R.id.settings_place_entry).performClick());
             return null;
         });
         await(() -> onMain(() -> current(PlaceSettingsActivity.class) != null), "点击场所应打开独立页面");
@@ -245,7 +245,7 @@ public final class PlaceSettingsUiTest {
         assertEquals("仅修改场所名称不能建立 SDK 归属", 0, new ShopBindingStore(app).read().length());
         assertEquals(0, bindCount.get());
         onMain(() -> {
-            settings.findViewById(R.id.settings_shop_name).performClick();
+            settings.findViewById(R.id.settings_place_entry).performClick();
             return null;
         });
         await(() -> onMain(() -> current(PlaceSettingsActivity.class) != null), "应能再次打开场所页");

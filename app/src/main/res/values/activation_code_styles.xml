@@ -18,7 +18,7 @@
         <item name="android:gravity">center</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:background">@drawable/mc_action_feedback</item>
         <item name="android:minHeight">@dimen/dp_24</item>
         <item name="android:includeFontPadding">false</item>
     </style>

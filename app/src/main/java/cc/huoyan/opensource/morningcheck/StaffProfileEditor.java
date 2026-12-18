@@ -22,7 +22,6 @@ import cc.huoyan.opensource.morningcheck.domain.HealthDateSelection;
  */
 final class StaffProfileEditor {
     private final LoadingDialog loading;
-    private DepartmentFilterDialog departmentDialog;
     private final BaseMorningActivity host;
     private final Saved saved;
     private final Runnable cancelled;
@@ -71,7 +70,6 @@ final class StaffProfileEditor {
     void close() {
         active = false;
         loading.dismiss();
-        if (departmentDialog != null) departmentDialog.dismiss();
         readVersion++;
         if (dateDialog != null) {
             dateDialog.setOnDismissListener(null);
@@ -81,7 +79,6 @@ final class StaffProfileEditor {
         content = null;
         nameInput = null;
         numberInput = null;
-        departmentInput = null;
         healthInput = null;
     }
 
@@ -93,11 +90,9 @@ final class StaffProfileEditor {
         }
         captureDraft();
         boolean changed = expectedProfile == null
-                ? !nameDraft.isEmpty() || !numberDraft.isEmpty() || !departmentDraft.isEmpty() || !healthDraft.isEmpty()
+                ? !nameDraft.isEmpty() || !numberDraft.isEmpty() || !healthDraft.isEmpty()
                 : !nameDraft.equals(expectedProfile.optString("name"))
                 || !numberDraft.equals(expectedProfile.optString("staff_no"))
-                || !departmentDraft.equals(expectedProfile.optString("department"))
-                || departmentIdDraft != expectedProfile.optLong("department_id", 0)
                 || !healthDraft.equals(expectedProfile.optString("health_expiry"));
         if (!changed) {
             cancelled.run();
@@ -111,44 +106,38 @@ final class StaffProfileEditor {
 
     void setInitialProfile(JSONObject current) {
         if (current == null || draftReady) return;
-        expectedProfile = obj("name", current.optString("name"), "department", current.optString("department"),
-                "department_id", current.optLong("department_id", 0),
+        expectedProfile = obj("name", current.optString("name"),
                 "staff_no", current.optString("staff_no"), "health_expiry", current.optString("health_expiry"));
         nameDraft = current.optString("name");
         numberDraft = current.optString("staff_no");
-        departmentDraft = current.optString("department");
-        departmentIdDraft = current.optLong("department_id", 0);
         healthDraft = current.optString("health_expiry");
         draftReady = true;
     }
 
     private JSONObject expectedProfile;
-    private String nameDraft = "", numberDraft = "", departmentDraft = "", healthDraft = "", feedback = "";
-    private long departmentIdDraft;
+    private String nameDraft = "", numberDraft = "", healthDraft = "", feedback = "";
     private boolean draftReady, formLoading, saving, missingEmployee;
     private int readVersion;
     private EditText nameInput, numberInput;
-    private TextView departmentInput, healthInput;
+    private TextView healthInput;
     private HealthExpiryDialog dateDialog;
     private HealthDateSelection dateSelection;
     private boolean dateOpen;
     private int selectedField;
     private int restoredFocus = -1, restoredSelection;
     private static final int[] FIELD_NAMES = {R.string.i18n_b_staff_name, R.string.i18n_b_staff_number,
-            R.string.i18n_b_department, R.string.i18n_b_health_certificate};
+            R.string.i18n_b_health_certificate};
     private static final int[] FIELD_GROUPS = {R.id.staff_edit_group_name,
-            R.id.staff_edit_group_number, R.id.staff_edit_group_department, R.id.staff_edit_group_health};
+            R.id.staff_edit_group_number, R.id.staff_edit_group_health};
 
     private void restore(Bundle state) {
         if (state == null) return;
         draftReady = state.getBoolean("draft_ready");
         nameDraft = state.getString("draft_name", "");
         numberDraft = state.getString("draft_number", "");
-        departmentDraft = state.getString("draft_department", "");
-        departmentIdDraft = state.getLong("draft_department_id", 0);
         healthDraft = state.getString("draft_health", "");
         feedback = state.getString("feedback", "");
-        selectedField = Math.max(0, Math.min(3, state.getInt("selected_field", 0)));
+        selectedField = Math.max(0, Math.min(FIELD_GROUPS.length - 1, state.getInt("selected_field", 0)));
         dateOpen = state.getBoolean("date_open");
         if (dateOpen) dateSelection = new HealthDateSelection(state.getString("date_selected", ""),
                 state.getString("date_month", ""), LocalDate.now());
@@ -194,7 +183,7 @@ final class StaffProfileEditor {
     }
 
     private TextView[] fieldValues() {
-        return new TextView[]{nameInput, numberInput, departmentInput, healthInput};
+        return new TextView[]{nameInput, numberInput, healthInput};
     }
 
     private void captureDraft() {
@@ -209,8 +198,6 @@ final class StaffProfileEditor {
         state.putBoolean("draft_ready", draftReady);
         state.putString("draft_name", nameDraft);
         state.putString("draft_number", numberDraft);
-        state.putString("draft_department", departmentDraft);
-        state.putLong("draft_department_id", departmentIdDraft);
         state.putString("draft_health", healthDraft);
         state.putBoolean("date_open", dateOpen);
         if (dateSelection != null) {
@@ -241,47 +228,8 @@ final class StaffProfileEditor {
         nameInput = content.findViewById(R.id.staff_edit_name);
         numberInput = content.findViewById(R.id.staff_edit_number);
         healthInput = content.findViewById(R.id.staff_edit_health);
-        departmentInput = content.findViewById(R.id.staff_edit_department_value);
         showDraft();
         healthInput.setOnClickListener(view -> openDatePicker());
-        departmentInput.setOnClickListener(view -> {
-            if (!host.foreground || host.navigating || host.isFinishing() || saving || formLoading || missingEmployee)
-                return;
-            captureDraft();
-            loading.show(host.getString(R.string.i18n_b_reading_departments));
-            host.runIo(() -> {
-                try {
-                    java.util.List<JSONObject> options = host.store.departmentOptions(0);
-                    host.main.post(() -> {
-                        loading.dismiss();
-                        if (!active || !host.foreground || host.destroyed) return;
-                        java.util.List<Long> ids = new java.util.ArrayList<>();
-                        java.util.List<String> names = new java.util.ArrayList<>();
-                        ids.add(0L);
-                        names.add(host.getString(R.string.i18n_b_no_department));
-                        for (JSONObject option : options) {
-                            ids.add(option.optLong("id"));
-                            names.add(option.optString("path", option.optString("name")));
-                        }
-                        departmentDialog = DepartmentFilterDialog.show(host, ids, names, departmentIdDraft, id -> {
-                            departmentIdDraft = id;
-                            departmentDraft = id == 0 ? "" : names.get(ids.indexOf(id));
-                            showDepartment();
-                        });
-                    });
-                } catch (Exception error) {
-                    host.main.post(() -> {
-                        loading.dismiss();
-                        notice(host.failure(error));
-                    });
-                }
-            });
-        });
-        content.findViewById(R.id.staff_edit_clear_department).setOnClickListener(view -> {
-            departmentDraft = "";
-            departmentIdDraft = 0;
-            showDepartment();
-        });
         content.findViewById(R.id.staff_edit_save).setOnClickListener(view -> saveProfile());
         content.findViewById(R.id.staff_edit_cancel).setOnClickListener(view -> requestCancel());
         content.findViewById(R.id.staff_edit_reload).setOnClickListener(view -> {
@@ -324,7 +272,7 @@ final class StaffProfileEditor {
         for (int i = 0; i < FIELD_GROUPS.length; i++)
             content.findViewById(FIELD_GROUPS[i]).setVisibility(!phone || selectedField == i ? View.VISIBLE : View.GONE);
         ((TextView) content.findViewById(R.id.staff_edit_field_position)).setText((selectedField + 1)
-                + "/4 · " + host.getString(FIELD_NAMES[selectedField]));
+                + "/" + FIELD_GROUPS.length + " · " + host.getString(FIELD_NAMES[selectedField]));
     }
 
     private boolean steppedForm() {
@@ -347,7 +295,6 @@ final class StaffProfileEditor {
         nameInput.setText(nameDraft);
         numberInput.setText(numberDraft);
         showHealthDate();
-        showDepartment();
     }
 
     private void showHealthDate() {
@@ -372,14 +319,8 @@ final class StaffProfileEditor {
         ImmersiveUi.show(dateDialog);
     }
 
-    private void showDepartment() {
-        departmentInput.setText(departmentDraft.isEmpty() ? host.getString(R.string.i18n_b_choose_department_optional) : departmentDraft);
-    }
-
-
     void stop() {
         loading.dismiss();
-        if (departmentDialog != null) departmentDialog.dismiss();
         readVersion++;
         formLoading = false;
         if (dateDialog != null) {
@@ -427,15 +368,7 @@ final class StaffProfileEditor {
                     missingEmployee = current == null;
                     if (missingEmployee) notice(host.getString(R.string.i18n_b_staff_removed));
                     else if (!draftReady) {
-                        expectedProfile = obj("name", current.optString("name"), "department", current.optString("department"),
-                                "department_id", current.optLong("department_id", 0),
-                                "staff_no", current.optString("staff_no"), "health_expiry", current.optString("health_expiry"));
-                        nameDraft = current.optString("name");
-                        numberDraft = current.optString("staff_no");
-                        departmentDraft = current.optString("department");
-                        departmentIdDraft = current.optLong("department_id", 0);
-                        healthDraft = current.optString("health_expiry");
-                        draftReady = true;
+                        setInitialProfile(current);
                         showDraft();
                     }
                     formLoading = false;
@@ -475,10 +408,8 @@ final class StaffProfileEditor {
         boolean designDialog = host instanceof StaffEditActivity && ((StaffEditActivity) host).isDialogEditor();
         numberInput.setEnabled(enabled && (!designDialog || staffId <= 0));
         healthInput.setEnabled(enabled);
-        departmentInput.setEnabled(enabled);
-        content.findViewById(R.id.staff_edit_clear_department).setEnabled(enabled);
         content.findViewById(R.id.staff_edit_previous_field).setEnabled(enabled && selectedField > 0);
-        content.findViewById(R.id.staff_edit_next_field).setEnabled(enabled && selectedField < 3);
+        content.findViewById(R.id.staff_edit_next_field).setEnabled(enabled && selectedField + 1 < FIELD_GROUPS.length);
         View save = content.findViewById(R.id.staff_edit_save);
         save.setEnabled(enabled);
         save.setAlpha(enabled ? 1f : 0.45f);
@@ -492,13 +423,9 @@ final class StaffProfileEditor {
 
     private static boolean profileMatches(JSONObject current, JSONObject expected) {
         if (expected == null) return false;
-        if (current.optLong("department_id", 0) != expected.optLong("department_id", 0))
-            return false;
         for (String key : new String[]{"name", "staff_no", "health_expiry"})
             if (!current.optString(key).equals(expected.optString(key))) return false;
-        // 已选部门的路径由存储按 ID 更新；改名或调整上级不能把已落库的保存误判为失败。
-        return expected.optLong("department_id", 0) > 0
-                || current.optString("department").equals(expected.optString("department"));
+        return true;
     }
 
     private void saveProfile() {
@@ -525,8 +452,7 @@ final class StaffProfileEditor {
                 return;
             }
         }
-        final JSONObject changes = obj("name", nameDraft.trim(), "department", departmentDraft.trim(),
-                "department_id", departmentIdDraft,
+        final JSONObject changes = obj("name", nameDraft.trim(),
                 "staff_no", staffNumber, "health_expiry", expiry);
         final JSONObject expected = expectedProfile == null ? null : Jsons.copy(expectedProfile);
         saving = true;

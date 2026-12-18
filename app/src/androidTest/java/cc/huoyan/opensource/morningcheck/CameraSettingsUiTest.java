@@ -213,7 +213,7 @@ public final class CameraSettingsUiTest {
     private void selectCamera(boolean face, CameraSource.CameraInfo expected) {
         selectRole(face ? R.id.settings_preview_face : R.id.settings_preview_hand);
         scenario.onActivity(activity -> {
-            View button = activity.findViewById(R.id.settings_choose_active_camera);
+            View button = activity.findViewById(R.id.settings_choose_active_camera_row);
             assertNotNull("当前相机角色应提供镜头选择入口", button);
             assertTrue(button.isShown());
             assertTrue(button.performClick());

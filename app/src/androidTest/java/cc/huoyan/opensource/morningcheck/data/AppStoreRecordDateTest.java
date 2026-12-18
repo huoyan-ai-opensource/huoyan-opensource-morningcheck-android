@@ -22,7 +22,7 @@ import java.util.UUID;
 import cc.huoyan.opensource.morningcheck.domain.RecordDateRange;
 
 /**
- * 日期、结果、部门、搜索与分页使用隔离数据库，并验证结构化时间边界。
+ * 日期、结果、搜索与分页使用隔离数据库，并验证结构化时间边界。
  */
 @RunWith(AndroidJUnit4.class)
 public final class AppStoreRecordDateTest {
@@ -44,7 +44,7 @@ public final class AppStoreRecordDateTest {
     }
 
     @Test
-    public void dateResultDepartmentAndLiteralSearchFilterBeforeCountingAndPaging() {
+    public void dateResultAndLiteralSearchIgnoreLegacyDepartmentWhenPaging() {
         long root = store.saveDepartment(0, "门店");
         long child = store.saveDepartment(0, "后厨", root, "", 0);
         long outside = store.saveDepartment(0, "其他门店");
@@ -58,13 +58,14 @@ public final class AppStoreRecordDateTest {
         Set<String> visited = new HashSet<>();
         for (int page = 1; page <= 3; page++) {
             AppStore.DataPage result = store.recordsPage("%_", 2, root, dates, page, 20);
-            assertEquals(43L, result.total);
+            assertEquals(44L, result.total);
             assertEquals(48L, result.totalRows);
             assertEquals(3, result.totalPages);
-            assertEquals(page == 3 ? 3 : 20, result.rows.size());
+            assertEquals(page == 3 ? 4 : 20, result.rows.size());
             for (JSONObject value : result.rows) assertTrue(visited.add(value.optString("id")));
         }
-        assertEquals(43, visited.size());
+        assertEquals(44, visited.size());
+        assertTrue(visited.contains("other-department"));
         assertEquals(3, store.recordsPage("%_", 2, root, dates, 99, 20).page);
         assertEquals(0, store.recordsPage("不存在", 2, root, dates, 1, 20).rows.size());
         assertEquals(1L, store.recordsPage("%_", 1, root, dates, 1, 20).total);

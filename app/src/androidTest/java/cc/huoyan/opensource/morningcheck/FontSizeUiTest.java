@@ -26,7 +26,6 @@ import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
@@ -80,7 +79,6 @@ public final class FontSizeUiTest {
     private static final float[] SYSTEM_FONT_SCALES = {.85f, 1f, 1.15f, 1.3f};
     private static final int[][] WINDOWS = {{360, 640}, {640, 360}, {800, 1280}, {1280, 800}, {360, 480}, {640, 320}};
     private static final String LONG_NAME = "欧阳长名字员工测试";
-    private static final String LONG_DEPARTMENT = "中央厨房食品安全质量检查部门";
     private static final String LONG_NUMBER = "TEST-EMPLOYEE-20261012-001";
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final AtomicInteger initCount = new AtomicInteger(), unexpectedWrites = new AtomicInteger();
@@ -294,17 +292,14 @@ public final class FontSizeUiTest {
     @Test
     public void majorPageAndDataRowXmlFitsFourFontSizesAcrossPhoneAndTabletWindows() throws Exception {
         String pageScope = InstrumentationRegistry.getArguments().getString("fontPages", "");
-        boolean filtersOnly = "filters".equals(pageScope);
-        boolean listsOnly = "lists".equals(pageScope);
-        int[] pages = listsOnly ? new int[]{R.layout.activity_staff, R.layout.activity_records, R.layout.view_departments_design}
-                : filtersOnly ? new int[]{R.layout.activity_staff, R.layout.activity_records}
+        boolean listsOnly = "lists".equals(pageScope) || "filters".equals(pageScope);
+        int[] pages = listsOnly ? new int[]{R.layout.activity_staff, R.layout.activity_records}
                 : new int[]{R.layout.activity_staff, R.layout.activity_staff_edit,
-                R.layout.view_departments_design, R.layout.activity_records, R.layout.activity_record_design, R.layout.activity_record_photo,
+                R.layout.activity_records, R.layout.activity_record_design, R.layout.activity_record_photo,
                 R.layout.activity_lighting_settings, R.layout.activity_sdk_details,
                 R.layout.activity_login, R.layout.activity_sdk_activation_scan};
-        int[] rows = listsOnly ? new int[]{R.layout.item_staff_row, R.layout.item_record_row, R.layout.item_department_design}
-                : filtersOnly ? new int[]{R.layout.item_staff_row, R.layout.item_record_row}
-                : new int[]{R.layout.item_staff_row, R.layout.item_department_design, R.layout.item_record_row,
+        int[] rows = listsOnly ? new int[]{R.layout.item_staff_row, R.layout.item_record_row}
+                : new int[]{R.layout.item_staff_row, R.layout.item_record_row,
                 R.layout.item_face_employee, R.layout.item_record_design_field, R.layout.item_license_design};
         onMain(() -> {
             for (int[] size : WINDOWS)
@@ -335,14 +330,12 @@ public final class FontSizeUiTest {
                             checkTree(root, root, false);
                             if ((index == 1 || index == 3) && (resource == R.layout.activity_staff
                                     || resource == R.layout.activity_records
-                                    || resource == R.layout.view_departments_design
                                     || resource == R.layout.activity_record_design))
                                 captureXml(root);
                             if (resource == R.layout.activity_staff_edit) {
-                                for (String group : new String[]{"staff_edit_group_name", "staff_edit_group_number",
-                                        "staff_edit_group_department", "staff_edit_group_health"}) {
-                                    for (String other : new String[]{"staff_edit_group_name", "staff_edit_group_number",
-                                            "staff_edit_group_department", "staff_edit_group_health"})
+                                String[] groups = {"staff_edit_group_name", "staff_edit_group_number", "staff_edit_group_health"};
+                                for (String group : groups) {
+                                    for (String other : groups)
                                         required(root, other).setVisibility(group.equals(other) ? View.VISIBLE : View.GONE);
                                     measure(root, size[0], size[1]);
                                     checkTree(root, root, false);
@@ -358,27 +351,34 @@ public final class FontSizeUiTest {
                             ViewGroup row = (ViewGroup) LayoutInflater.from(context).inflate(resource, null);
                             prepareValues(row);
                             int width = Math.round((size[0] - 40) * context.getResources().getDisplayMetrics().density);
-                            // 窄屏数据表允许横向查看，独立行应使用真实表格的最小宽度，而不是页面视口宽度。
-                            int tableResource = resource == R.layout.item_staff_row ? R.layout.activity_staff
-                                    : resource == R.layout.item_record_row ? R.layout.activity_records
-                                    : resource == R.layout.item_department_design ? R.layout.view_departments_design : 0;
-                            if (tableResource != 0) {
-                                ViewGroup page = (ViewGroup) LayoutInflater.from(context).inflate(tableResource, null);
-                                String tableId = resource == R.layout.item_staff_row ? "staff_table_content"
-                                        : resource == R.layout.item_record_row ? "records_table_content" : "department_table_content";
-                                width = Math.max(width, required(page, tableId).getMinimumWidth());
+                            // 行宽取自卡片内列表的实际可用空间，包含横竖屏下页面和卡片的留白。
+                            if (resource == R.layout.item_staff_row || resource == R.layout.item_record_row) {
+                                boolean staff = resource == R.layout.item_staff_row;
+                                int pageLayout = staff ? R.layout.activity_staff : R.layout.activity_records;
+                                ViewGroup page = (ViewGroup) LayoutInflater.from(context).inflate(pageLayout, null);
+                                preparePage(page, pageLayout, context);
+                                measure(page, size[0], size[1]);
+                                RecyclerView list = page.findViewById(staff ? R.id.staff_list : R.id.records_list);
+                                width = list.getWidth() - list.getPaddingLeft() - list.getPaddingRight();
+                                if (width <= 0) throw new AssertionError("列表没有可用宽度");
                             }
                             row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
                                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
                             row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
                             checkTree(row, row, false);
                             if (resource == R.layout.item_record_row) {
-                                TextView date = row.findViewById(R.id.record_row_date);
-                                Layout dateLayout = date.getLayout();
-                                int dateWidth = date.getWidth() - date.getCompoundPaddingLeft() - date.getCompoundPaddingRight();
-                                if (dateLayout == null || dateLayout.getLineCount() != 1
-                                        || dateLayout.getEllipsisCount(0) != 0 || dateLayout.getLineWidth(0) > dateWidth + 1)
-                                    issue(date, "完整日期和时间必须在同一行显示，不省略或裁切");
+                                TextView info = row.findViewById(R.id.record_row_info);
+                                Layout layout = info.getLayout();
+                                int available = info.getWidth() - info.getCompoundPaddingLeft() - info.getCompoundPaddingRight();
+                                if (layout == null || layout.getLineCount() == 0 || info.length() == 0
+                                        || layout.getLineEnd(layout.getLineCount() - 1) != info.length()) {
+                                    issue(info, "工号和晨检时间应完整显示");
+                                } else {
+                                    for (int line = 0; line < layout.getLineCount(); line++) {
+                                        if (layout.getEllipsisCount(line) > 0 || layout.getLineMax(line) > available + 1)
+                                            issue(info, "工号和晨检时间允许换行，不能省略或裁切");
+                                    }
+                                }
                             }
                             if ((index == 1 || index == 3) && (resource == R.layout.item_staff_row
                                     || resource == R.layout.item_record_row)) captureXml(row);
@@ -531,8 +531,6 @@ public final class FontSizeUiTest {
     private void preparePage(ViewGroup root, int layout, Context context) {
         prepareHeader(root, layout, context);
         prepareValues(root);
-        if (layout == R.layout.activity_records)
-            ((TextView) required(root, "records_date_filter")).setText("日期范围");
         prepareSpinners(root, context);
     }
 
@@ -649,7 +647,6 @@ public final class FontSizeUiTest {
     private String pageTitle(int layout) {
         if (layout == R.layout.activity_staff) return "员工管理";
         if (layout == R.layout.activity_staff_edit) return "编辑员工";
-        if (layout == R.layout.view_departments_design) return "部门管理";
         if (layout == R.layout.activity_face_design) return "人脸录入";
         if (layout == R.layout.activity_check_design_active || layout == R.layout.activity_check_design_ready)
             return "晨检工作台";
@@ -664,35 +661,32 @@ public final class FontSizeUiTest {
     }
 
     private void prepareValues(View root) {
+        Context context = root.getContext();
         String[][] values = {{"home_status_badge", "就绪"}, {"home_status_message", "晨检 SDK 已连接，设备可用"},
-                {"staff_row_name", LONG_NAME}, {"staff_row_number", LONG_NUMBER}, {"staff_row_department", LONG_DEPARTMENT},
-                {"staff_row_health", "未过期 · 2032-02-29"}, {"staff_row_enabled", "启用中"}, {"staff_row_face", "已录人脸"},
-                {"business_row_avatar", "欧"}, {"business_row_name", LONG_DEPARTMENT}, {"business_row_meta", "部门 · 128 名员工"},
+                {"staff_row_name", LONG_NAME},
+                {"staff_row_detail", context.getString(R.string.mc_staff_row_detail, LONG_NUMBER,
+                        context.getString(R.string.i18n_b_enabled), context.getString(R.string.i18n_b_face_enrolled))},
+                {"business_row_avatar", "欧"}, {"business_row_name", LONG_NAME}, {"business_row_meta", LONG_NUMBER},
                 {"business_row_state", "编辑"}, {"staff_detail_name", LONG_NAME}, {"staff_detail_identity", LONG_NUMBER},
-                {"staff_detail_department", LONG_DEPARTMENT}, {"staff_detail_health", "未过期 · 2032-02-29"},
+                {"staff_detail_health", "未过期 · 2032-02-29"},
                 {"staff_detail_enabled", "启用中"}, {"staff_detail_face_state", "已登记 12 张人脸图片"},
-                {"staff_edit_name", LONG_NAME}, {"staff_edit_number", LONG_NUMBER}, {"staff_edit_department_value", LONG_DEPARTMENT},
+                {"staff_edit_name", LONG_NAME}, {"staff_edit_number", LONG_NUMBER},
                 {"staff_edit_health", "2032-02-29"}, {"check_person", LONG_NAME},
                 {"enrollment_staff_name", LONG_NUMBER + "-" + LONG_NAME},
-                {"check_person_detail", LONG_DEPARTMENT + " · 工号 " + LONG_NUMBER}, {"check_temperature", "体温 · 36.65°C"},
+                {"check_person_detail", "工号 " + LONG_NUMBER}, {"check_temperature", "体温 · 36.65°C"},
                 {"check_progress", "正在检查手心"}, {"check_hint", "请将双手放在镜头前，检测完成后自动进入下一步"},
                 {"result_title", "发现异常"},
-                {"result_summary_hint", "请查看标注照片与异常明细"}, {"result_person", LONG_NAME + " · " + LONG_DEPARTMENT},
+                {"result_summary_hint", "请查看标注照片与异常明细"}, {"result_person", LONG_NAME + " · " + LONG_NUMBER},
                 {"result_date", "2032-02-29 08:12:34"}, {"result_temperature", "36.65 °C"},
                 {"result_health", "2032-02-29"},
                 {"result_findings", "手背：检测到戒指\n手心：检测到伤口\n头部：未佩戴口罩"},
                 {"result_flow_state", "播报结束后下一位 · 可停留查看"},
-                {"record_row_name", LONG_NAME}, {"record_row_number", LONG_NUMBER},
-                {"record_row_department", LONG_DEPARTMENT}, {"record_row_result", "异常"},
-                {"record_row_date", "2032-02-29 08:12"}, {"record_detail_name", LONG_NAME},
-                {"record_detail_outcome", "异常"}, {"record_detail_staff_no", LONG_NUMBER},
-                {"record_detail_date", "2032-02-29 08:12:34"}, {"record_detail_department", LONG_DEPARTMENT},
+                {"record_row_name", LONG_NAME + "  " + context.getString(R.string.record_row_result_abnormal)},
+                {"record_row_info", context.getString(R.string.mc_records_detail, LONG_NUMBER, "2032-02-29 08:12")},
+                {"record_detail_name", LONG_NAME}, {"record_detail_outcome", "异常"}, {"record_detail_staff_no", LONG_NUMBER},
+                {"record_detail_date", "2032-02-29 08:12:34"},
                 {"record_detail_field_label", "员工工号"}, {"record_detail_field_value", LONG_NUMBER},
                 {"photo_position", "12 / 12"}, {"photo_caption", "手背 · 已标注戒指位置"},
-                {"staff_page_info", "第 12 / 345 页 · 共 6890 条"},
-                {"department_page_info", "第 12 / 345 页 · 共 6890 条"},
-                {"records_page_info", "第 12 / 345 页 · 共 6890 条"},
-                {"staff_page_input", "345"}, {"department_page_input", "345"}, {"records_page_input", "345"},
                 {"settings_version", "当前版本：0.1.0"}, {"settings_temperature_value", "36.65"},
                 {"settings_shop_name", "中央厨房食品安全质量检查场所"}, {"place_name", "中央厨房食品安全质量检查场所"},
                 {"place_phone", "+86 138 0013 8000"}, {"place_address", "测试市食品安全示范区中央厨房园区食品安全路 100 号一楼晨检场所"},
@@ -710,20 +704,20 @@ public final class FontSizeUiTest {
         if (view instanceof Spinner) {
             Spinner spinner = (Spinner) view;
             String name = resourceName(spinner);
-            if (name.equals("staff_enabled_filter")) spinner.setAdapter(Ui.filterAdapter(context,
-                    Arrays.asList(context.getResources().getStringArray(R.array.list_filter_staff_statuses)), "启用状态"));
-            else if (name.equals("records_filter")) spinner.setAdapter(Ui.filterAdapter(context,
-                    Arrays.asList(context.getResources().getStringArray(R.array.list_filter_record_results)), "结果"));
-            else if (name.equals("settings_temperature_mode")) {
+            if (name.equals("staff_enabled_filter") || name.equals("records_filter")) {
+                int statuses = name.equals("staff_enabled_filter")
+                        ? R.array.list_filter_staff_statuses : R.array.list_filter_record_results;
+                spinner.setAdapter(Ui.managementStatusAdapter(context,
+                        Arrays.asList(context.getResources().getStringArray(statuses))));
+                spinner.setSelection(2);
+            } else if (name.equals("settings_temperature_mode")) {
                 ArrayAdapter<String> adapter = new ArrayAdapter<>(context, R.layout.item_setting_value,
                         context.getResources().getStringArray(R.array.settings_temperature_modes));
                 adapter.setDropDownViewResource(R.layout.item_spinner_option);
                 spinner.setAdapter(adapter);
-            } else if (name.contains("department_filter"))
-                spinner.setAdapter(Ui.filterAdapter(context,
-                        Arrays.asList("全部部门", LONG_DEPARTMENT), "部门"));
-            else
+            } else {
                 spinner.setAdapter(Ui.spinnerAdapter(context, Arrays.asList("默认设备", "备用设备")));
+            }
         }
         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
             prepareSpinners(((ViewGroup) view).getChildAt(i), context);
@@ -751,10 +745,7 @@ public final class FontSizeUiTest {
             checkDataViewport((RecyclerView) view);
             checkResultPhotoViewport((RecyclerView) view);
         }
-        if (view instanceof HorizontalScrollView)
-            checkHorizontalDataViewport((HorizontalScrollView) view);
-        if (view instanceof AbsListView || view instanceof RecyclerView
-                || view instanceof ScrollView || view instanceof HorizontalScrollView)
+        if (view instanceof AbsListView || view instanceof RecyclerView || view instanceof ScrollView)
             checkBounds(root, view, horizontalData, verticalData);
         if (view instanceof TextView && ((TextView) view).length() > 0) {
             checkText((TextView) view);
@@ -766,36 +757,12 @@ public final class FontSizeUiTest {
         boolean listData = view instanceof AbsListView || view instanceof ScrollView;
         RecyclerView.LayoutManager recyclerLayout = view instanceof RecyclerView
                 ? ((RecyclerView) view).getLayoutManager() : null;
-        boolean childHorizontal = horizontalData || listData || view instanceof HorizontalScrollView
+        boolean childHorizontal = horizontalData || listData
                 || recyclerLayout != null && recyclerLayout.canScrollHorizontally();
         boolean childVertical = verticalData || listData
                 || recyclerLayout != null && recyclerLayout.canScrollVertically();
         if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++)
             checkTree(root, ((ViewGroup) view).getChildAt(i), childHorizontal, childVertical);
-    }
-
-    private void checkHorizontalDataViewport(HorizontalScrollView viewport) {
-        if (viewport.getChildCount() != 1) {
-            issue(viewport, "横向数据视口必须只有一个表格内容容器");
-            return;
-        }
-        View table = viewport.getChildAt(0);
-        int availableHeight = viewport.getHeight() - viewport.getPaddingTop() - viewport.getPaddingBottom();
-        if (table.getHeight() > availableHeight + 1)
-            issue(viewport, "横向表格不能在纵向溢出数据视口：" + table.getHeight() + " > " + availableHeight);
-        int availableWidth = viewport.getWidth() - viewport.getPaddingLeft() - viewport.getPaddingRight();
-        if (table.getWidth() > availableWidth) {
-            int oldX = viewport.getScrollX(), oldY = viewport.getScrollY();
-            try {
-                // 数据表允许内部横向移动；必须实际能移动到最后一列，不能只忽略越界。
-                int expected = table.getWidth() - availableWidth;
-                viewport.scrollTo(expected, 0);
-                if (viewport.getScrollX() != expected)
-                    issue(viewport, "横向表格最后一列无法滚入视口：" + viewport.getScrollX() + " != " + expected);
-            } finally {
-                viewport.scrollTo(oldX, oldY);
-            }
-        }
     }
 
     private void checkFindingViewport(TextView findings) {
@@ -866,10 +833,6 @@ public final class FontSizeUiTest {
             case "staff_list":
                 rowLayout = R.layout.item_staff_row;
                 label = "staff_row_name";
-                break;
-            case "department_list":
-                rowLayout = R.layout.item_department_design;
-                label = "business_row_name";
                 break;
             case "records_list":
                 rowLayout = R.layout.item_record_row;
@@ -952,7 +915,7 @@ public final class FontSizeUiTest {
         int availableHeight = view.getHeight() - view.getCompoundPaddingTop() - view.getCompoundPaddingBottom();
         if (!(view instanceof EditText) && layout.getHeight() > availableHeight + 1)
             issue(view, "文字纵向截断：" + layout.getHeight() + " > " + availableHeight);
-        // 长姓名、工号、部门和证书值允许按原控件规则省略；操作名称必须完整。
+        // 姓名、工号和证书值沿用控件的显示规则，操作名称必须完整。
         if (isOperationLabel(view)) {
             for (int line = 0; line < layout.getLineCount(); line++)
                 if (layout.getEllipsisCount(line) > 0)
@@ -967,16 +930,17 @@ public final class FontSizeUiTest {
     private boolean isOperationLabel(TextView view) {
         if (view.getLabelFor() != View.NO_ID) return true;
         String name = resourceName(view);
-        if (name.startsWith("staff_row_") || name.startsWith("record_row_")
+        if (name.equals("staff_row_name") || name.equals("staff_row_detail")
+                || name.equals("record_row_name") || name.equals("record_row_info")
                 || name.equals("business_row_name") || name.equals("business_row_meta")
                 || name.equals("business_row_avatar") || name.equals("enrollment_staff_name")
                 || name.equals("record_detail_field_value")) return false;
-        if (name.equals("header_shop") || name.equals("staff_edit_department_value")
-                || name.equals("staff_edit_health") || view instanceof EditText) return false;
+        if (name.equals("header_shop") || name.equals("staff_edit_health") || view instanceof EditText) return false;
         if (view.isClickable()) return true;
         for (ViewParent parent = view.getParent(); parent instanceof View; parent = parent.getParent()) {
-            // 部门名和设备名是选择器的动态数据；可省略，触摸目标和文字高度仍分别检查。
-            if (parent instanceof Spinner) return false;
+            // 两个列表的状态都是固定选项，需完整显示。设备名仍按原有规则处理。
+            if (parent instanceof Spinner)
+                return ((View) parent).getId() == R.id.staff_enabled_filter || ((View) parent).getId() == R.id.records_filter;
             if (((View) parent).isClickable() && !(parent instanceof AbsListView)) return true;
         }
         return false;

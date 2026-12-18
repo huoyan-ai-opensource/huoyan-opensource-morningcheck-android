@@ -21,12 +21,11 @@ final class SerialChoices {
     private SerialChoices() {
     }
 
-    static void bind(BaseMorningActivity host, TextView field, boolean path, Runnable changed) {
-        bind(host, field, path, host.getString(R.string.i18n_b_serial_select_saved), changed);
+    static void bind(BaseMorningActivity host, View row, TextView field, boolean path, Runnable changed) {
+        bind(host, row, field, path, host.getString(R.string.i18n_b_serial_select_saved), changed);
     }
 
-    static void bind(BaseMorningActivity host, TextView field, boolean path, String hint, Runnable changed) {
-        field.setFocusable(true);
+    static void bind(BaseMorningActivity host, View row, TextView field, boolean path, String hint, Runnable changed) {
         final boolean[] reading = {false};
         final boolean[] detached = {false};
         final int[] generation = {0};
@@ -71,7 +70,7 @@ final class SerialChoices {
                 view.removeOnAttachStateChangeListener(this);
             }
         });
-        field.setOnClickListener(v -> {
+        row.setOnClickListener(v -> {
             if (detached[0] || !field.isAttachedToWindow() || !host.foreground || host.destroyed
                     || host.isFinishing() || reading[0] || selector[0] != null && selector[0].isShowing())
                 return;

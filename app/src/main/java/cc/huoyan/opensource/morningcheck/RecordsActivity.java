@@ -3,6 +3,9 @@ package cc.huoyan.opensource.morningcheck;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -23,38 +26,25 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TimeZone;
 
 import cc.huoyan.opensource.morningcheck.data.AppStore;
 import cc.huoyan.opensource.morningcheck.domain.RecordDateRange;
+import cc.huoyan.opensource.morningcheck.sdk.MorningSdkState;
 
 /**
  * 晨检记录列表保留筛选与分页，单条详情由独立页面负责。
  */
 public final class RecordsActivity extends RecordSupportActivity {
-    public static final String EXTRA_DEPARTMENT_ID = "filter_department_id";
-    public static final String EXTRA_TODAY_ABNORMAL = "filter_today_abnormal";
+    private static final RecordDateRange.Bounds ALL_DATES = RecordDateRange.Bounds.all();
 
     private final Runnable recordsChanged = () -> reload(false, null);
     private final Runnable searchChanged = () -> reload(false, null);
-    private final Runnable departmentsChanged = () -> {
-        refreshDepartmentOptions();
-        reload(false, null);
-    };
-    private int recordPage = 1, recordFilter, readVersion, departmentReadVersion;
+    private int recordPage = 1, recordFilter, readVersion;
     private String recordQuery = "", loadedQuery = "";
-    private long departmentId, loadedDepartmentId;
     private boolean pageLoading;
     private boolean pageError;
     private int loadedFilter;
     private AppStore.DataPage recordData;
-    private List<JSONObject> departmentOptions;
-    private ListFilterUi.DepartmentFilter departmentFilter;
-    private RecordDateFilterUi dateFilter;
-    private RecordDateRange dateRange = RecordDateRange.all();
-    private RecordDateRange.Bounds loadedDates;
-    private Bundle dateFilterState;
-    private PaginationUi pagination;
     private final RecordRows rowsAdapter = new RecordRows();
     private RecyclerView recordList;
     private List<JSONObject> submittedRows;
@@ -65,19 +55,10 @@ public final class RecordsActivity extends RecordSupportActivity {
     @Override
     protected void setup(Bundle state) {
         records = new ArrayList<>();
-        departmentId = Math.max(-1, getIntent().getLongExtra(EXTRA_DEPARTMENT_ID, 0));
-        if (getIntent().getBooleanExtra(EXTRA_TODAY_ABNORMAL, false)) {
-            recordFilter = 2;
-            dateRange = RecordDateRange.today();
-        }
         if (state != null) {
             recordPage = Math.max(1, state.getInt("record_page", 1));
             recordFilter = Math.max(0, Math.min(2, state.getInt("record_filter", 0)));
             recordQuery = state.getString("record_query", "");
-            departmentId = Math.max(-1, state.getLong("record_department_id", departmentId));
-            // 首页入口只提供首次默认值；旋转和重建后保留用户已经修改的筛选。
-            dateRange = RecordDateRange.deserialize(state.getString("record_date_range", dateRange.serialize()));
-            dateFilterState = state.getBundle("record_date_filter_ui");
             scrollId = state.getString("record_scroll_id", "");
             scrollPosition = state.getInt("record_scroll_position", 0);
             scrollOffset = state.getInt("record_scroll_offset", 0);
@@ -89,22 +70,12 @@ public final class RecordsActivity extends RecordSupportActivity {
     protected void onStart() {
         super.onStart();
         application.addRecordChangeListener(recordsChanged);
-        application.addDepartmentChangeListener(departmentsChanged);
-        refreshDepartmentOptions();
     }
 
     @Override
     protected void onStop() {
         saveScroll();
-        if (departmentFilter != null) departmentFilter.dismiss();
-        if (dateFilter != null) {
-            // Android 9 起停止早于保存状态；只在系统重建时保留未确认草稿，普通离页关闭窗口。
-            dateFilterState = isChangingConfigurations() ? dateFilter.saveState() : null;
-            dateFilter.dismiss();
-        }
         application.removeRecordChangeListener(recordsChanged);
-        application.removeDepartmentChangeListener(departmentsChanged);
-        departmentReadVersion++;
         readVersion++;
         pageLoading = false;
         main.removeCallbacks(searchChanged);
@@ -118,13 +89,9 @@ public final class RecordsActivity extends RecordSupportActivity {
         state.putInt("record_page", recordPage);
         state.putInt("record_filter", recordFilter);
         state.putString("record_query", recordQuery);
-        state.putLong("record_department_id", departmentId);
-        state.putString("record_date_range", dateRange.serialize());
         state.putString("record_scroll_id", scrollId);
         state.putInt("record_scroll_position", scrollPosition);
         state.putInt("record_scroll_offset", scrollOffset);
-        state.putBundle("record_date_filter_ui", dateFilterState != null ? dateFilterState
-                : dateFilter == null ? null : dateFilter.saveState());
         super.onSaveInstanceState(state);
     }
 
@@ -149,13 +116,7 @@ public final class RecordsActivity extends RecordSupportActivity {
 
     @Override
     protected void bindPage() {
-        if (departmentFilter != null) departmentFilter.dismiss();
-        if (dateFilter != null) {
-            dateFilterState = dateFilter.saveState();
-            dateFilter.dismiss();
-        }
         View body = content;
-        ListFilterUi.bindTable(body, R.id.records_table_content, R.id.records_table_header, R.id.records_empty, 0);
         recordList = body.findViewById(R.id.records_list);
         BusinessListUi.bind(recordList);
         recordList.setAdapter(rowsAdapter);
@@ -176,7 +137,8 @@ public final class RecordsActivity extends RecordSupportActivity {
             main.postDelayed(searchChanged, 250);
         }));
         Spinner filter = body.findViewById(R.id.records_filter);
-        filter.setAdapter(Ui.filterAdapter(this, java.util.Arrays.asList(getResources().getStringArray(R.array.list_filter_record_results)), getString(R.string.i18n_b_result_filter)));
+        filter.setAdapter(Ui.managementStatusAdapter(this,
+                java.util.Arrays.asList(getResources().getStringArray(R.array.list_filter_record_results))));
         filter.setSelection(recordFilter, false);
         filter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             public void onNothingSelected(AdapterView<?> a) {
@@ -188,32 +150,7 @@ public final class RecordsActivity extends RecordSupportActivity {
                 resetFilters();
             }
         });
-        departmentFilter = new ListFilterUi.DepartmentFilter(body.findViewById(R.id.records_department_filter),
-                departmentId, id -> {
-            if (id == departmentId) return;
-            departmentId = id;
-            resetFilters();
-        });
-        if (departmentOptions != null) departmentFilter.replace(departmentOptions);
-        dateFilter = new RecordDateFilterUi(this, body.findViewById(R.id.records_date_filter), dateRange, range -> {
-            if (dateRange.equals(range)) return;
-            dateRange = range;
-            dateFilter.replace(range);
-            resetFilters();
-        });
-        dateFilter.restoreState(dateFilterState);
-        dateFilterState = null;
-        if (fromDepartment()) {
-            ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
-            findViewById(R.id.header_home).setContentDescription(getString(R.string.list_filter_back_department));
-            findViewById(R.id.header_home).setOnClickListener(v -> finish());
-        }
-        pagination = new PaginationUi(this, body, R.id.records_first, R.id.records_previous,
-                R.id.records_page_info, R.id.records_page_input, R.id.records_page_jump, R.id.records_next, R.id.records_last,
-                page -> {
-                    recordPage = page;
-                    reload(false, null);
-                }, this::retryPage);
+        body.findViewById(R.id.records_add).setOnClickListener(v -> startCheck());
         body.findViewById(R.id.records_load_more).setOnClickListener(v -> loadMore());
         recordList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -224,6 +161,17 @@ public final class RecordsActivity extends RecordSupportActivity {
             }
         });
         showRecordPage();
+    }
+
+    private void startCheck() {
+        if (!foreground || navigating || isFinishing()) return;
+        // 沿用主页的权限与激活检查，记录由真实晨检完成后生成。
+        afterSdkPermissionCheck(() -> {
+            MorningSdkState state = sdkSession.viewState();
+            if (state.needsActivation) ActivationFlowFragment.open(this);
+            else if (state.ready) navigate("check");
+            else notice(getString(R.string.mc_records_check_unavailable));
+        });
     }
 
     @Override
@@ -239,23 +187,7 @@ public final class RecordsActivity extends RecordSupportActivity {
     private void readRecordPage(boolean append, int requestedPage, Runnable done) {
         int version = ++readVersion, filter = recordFilter;
         String query = recordQuery;
-        long department = departmentId;
-        final RecordDateRange.Bounds dates;
-        try {
-            dates = dateRange.resolvedAt(System.currentTimeMillis(), TimeZone.getDefault());
-        } catch (IllegalArgumentException invalid) {
-            readVersion++;
-            recordData = null;
-            records = new ArrayList<>();
-            pageLoading = false;
-            pageError = true;
-            showRecordPage();
-            if (foreground) notice(invalid.getMessage());
-            return;
-        }
-        if (dateFilter != null) dateFilter.refreshLabel();
-        if (loadedFilter != filter || !loadedQuery.equals(query) || loadedDepartmentId != department
-                || !dates.equals(loadedDates)) {
+        if (loadedFilter != filter || !loadedQuery.equals(query)) {
             recordData = null;
             records = new ArrayList<>();
             append = false;
@@ -269,15 +201,13 @@ public final class RecordsActivity extends RecordSupportActivity {
         runIo(() -> {
             try {
                 AppStore.DataPage data = adding
-                        ? store.recordsPage(query, filter, department, dates, requestedPage, 24)
-                        : store.recordsWindow(query, filter, department, dates, requestedPage, 24);
+                        ? store.recordsPage(query, filter, 0L, ALL_DATES, requestedPage, 24)
+                        : store.recordsWindow(query, filter, 0L, ALL_DATES, requestedPage, 24);
                 main.post(() -> {
                     if (destroyed || version != readVersion) return;
                     recordData = data;
                     loadedFilter = filter;
                     loadedQuery = query;
-                    loadedDepartmentId = department;
-                    loadedDates = dates;
                     // 追加只读新页并按 ID 合并；页码随成功回执推进，失败重试仍读取同一边界。
                     Map<String, JSONObject> merged = new LinkedHashMap<>();
                     if (adding)
@@ -322,43 +252,6 @@ public final class RecordsActivity extends RecordSupportActivity {
         readRecordPage(true, recordData.page + 1, null);
     }
 
-    private void retryPage() {
-        if (appendError) loadMore();
-        else reload(false, null);
-    }
-
-    private void refreshDepartmentOptions() {
-        int version = ++departmentReadVersion;
-        runIo(() -> {
-            try {
-                List<JSONObject> options = store.departmentOptions(0);
-                main.post(() -> {
-                    if (destroyed || version != departmentReadVersion) return;
-                    departmentOptions = options;
-                    if (departmentFilter != null) departmentFilter.replace(options);
-                });
-            } catch (Exception error) {
-                main.post(() -> {
-                    if (!destroyed && foreground && version == departmentReadVersion)
-                        notice(getString(R.string.i18n_b_department_filter_failed) + failure(error));
-                });
-            }
-        });
-    }
-
-    private boolean fromDepartment() {
-        return getIntent().getLongExtra(EXTRA_DEPARTMENT_ID, 0) > 0;
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (!fromDepartment()) {
-            super.onBackPressed();
-            return;
-        }
-        finish();
-    }
-
     private LoadingDialog listLoading;
 
     private void showRecordPage() {
@@ -379,14 +272,14 @@ public final class RecordsActivity extends RecordSupportActivity {
             });
         }
         recordList.setEnabled(!values.isEmpty() || !pageLoading);
-        ((TextView) content.findViewById(R.id.records_load_more)).setText(pageLoading ? ""
-                : pageError ? getString(R.string.i18n_b_retry_read) : recordData == null || recordData.page >= recordData.totalPages
-                ? getString(R.string.i18n_b_end_list) : getString(R.string.i18n_b_load_more));
+        TextView footer = content.findViewById(R.id.records_load_more);
+        boolean hasMore = recordData != null && recordData.page < recordData.totalPages;
+        footer.setVisibility(!pageLoading && (pageError || hasMore) ? View.VISIBLE : View.GONE);
+        footer.setText(pageError ? R.string.i18n_b_retry_read : R.string.i18n_b_load_more);
         TextView empty = content.findViewById(R.id.records_empty);
         empty.setText(recordData == null || recordData.totalRows == 0
                 ? R.string.business_records_empty : R.string.business_records_no_match);
-        empty.setVisibility(!pageLoading && recordData != null && values.isEmpty() ? View.VISIBLE : View.GONE);
-        if (pagination != null) pagination.update(recordData, pageLoading, pageError);
+        empty.setVisibility(!pageLoading && !pageError && recordData != null && values.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void saveScroll() {
@@ -444,24 +337,25 @@ public final class RecordsActivity extends RecordSupportActivity {
         @Override
         public void onBindViewHolder(RecordRow holder, int position) {
             JSONObject record = item(position);
-            holder.name.setText(value(record, "staff_name"));
-            holder.number.setText(value(record, "staff_no"));
-            holder.department.setText(value(record, "department"));
             int status = record.optInt("status", -1);
-            holder.result.setText(status == 1 ? R.string.record_row_result_normal
+            int color = status == 1 ? R.color.mc_green : status == 0 ? R.color.mc_orange : R.color.mc_muted;
+            String outcome = getString(status == 1 ? R.string.record_row_result_normal
                     : status == 0 ? R.string.record_row_result_abnormal : R.string.record_row_missing);
-            holder.result.setTextColor(ContextCompat.getColor(RecordsActivity.this, status == 1 ? R.color.mc_green
-                    : status == 0 ? R.color.mc_orange : R.color.mc_muted));
+            SpannableStringBuilder title = new SpannableStringBuilder(value(record, "staff_name")).append("  ");
+            int start = title.length();
+            title.append(outcome);
+            title.setSpan(new ForegroundColorSpan(ContextCompat.getColor(RecordsActivity.this, color)),
+                    start, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            holder.name.setText(title);
             long time = record.optLong("created_at");
-            holder.date.setText(time > 0
-                    ? dateFormat.format(new Date(time)) : getString(R.string.record_row_missing));
+            String checkedAt = time > 0 ? dateFormat.format(new Date(time)) : getString(R.string.record_row_missing);
+            holder.info.setText(getString(R.string.mc_records_detail, value(record, "staff_no"), checkedAt));
             holder.details.setContentDescription(getString(R.string.i18n_b_view_record_prefix) + value(record, "staff_name"));
-            holder.details.setOnClickListener(v -> {
+            View.OnClickListener open = v -> {
                 if (!pageLoading) openRecord(record);
-            });
-            holder.itemView.setOnClickListener(v -> {
-                if (!pageLoading) openRecord(record);
-            });
+            };
+            holder.details.setOnClickListener(open);
+            holder.itemView.setOnClickListener(open);
         }
 
         private String value(JSONObject record, String key) {
@@ -471,16 +365,13 @@ public final class RecordsActivity extends RecordSupportActivity {
     }
 
     private static final class RecordRow extends RecyclerView.ViewHolder {
-        final TextView name, number, department, result, date;
+        final TextView name, info;
         final View details;
 
         RecordRow(View row) {
             super(row);
             name = row.findViewById(R.id.record_row_name);
-            number = row.findViewById(R.id.record_row_number);
-            department = row.findViewById(R.id.record_row_department);
-            result = row.findViewById(R.id.record_row_result);
-            date = row.findViewById(R.id.record_row_date);
+            info = row.findViewById(R.id.record_row_info);
             details = row.findViewById(R.id.record_row_view);
         }
     }

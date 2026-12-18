@@ -48,13 +48,6 @@
         android:orientation="horizontal">
 
         <TextView
-            android:id="@+id/login_choose_camera"
-            style="@style/LoginAction"
-            android:layout_width="@dimen/dp_0"
-            android:layout_weight="1"
-            android:text="@string/login_choose_camera" />
-
-        <TextView
             android:id="@+id/login_retry"
             style="@style/LoginAction"
             android:layout_width="@dimen/dp_0"

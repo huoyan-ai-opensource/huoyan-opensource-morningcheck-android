@@ -92,7 +92,7 @@
         <item name="android:textStyle">bold</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:background">@drawable/mc_action_feedback</item>
     </style>
 
     <style name="McBusinessSpinnerValue" parent="McSpinnerValue">

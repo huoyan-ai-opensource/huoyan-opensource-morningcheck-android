@@ -671,7 +671,7 @@ public final class ResultEvidenceUiTest {
     }
 
     private static String homeCardDescription(int id) {
-        if (id == R.id.home_staff) return "资料 · 部门 · 人脸";
+        if (id == R.id.home_staff) return "资料 · 人脸";
         if (id == R.id.home_records) return "检查结果 · 照片";
         if (id == R.id.home_connection) return "本机 · 局域网";
         if (id == R.id.home_authorization) return "授权状态 · 激活";

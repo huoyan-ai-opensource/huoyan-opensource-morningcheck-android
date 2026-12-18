@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mc_records_caption">Name / result · Tap for details</string>
+    <string name="mc_records_detail">Staff No. %1$s · %2$s</string>
+    <string name="mc_records_view">Details</string>
+    <string name="mc_records_check_unavailable">Unable to start a check. Try again later.</string>
+</resources>

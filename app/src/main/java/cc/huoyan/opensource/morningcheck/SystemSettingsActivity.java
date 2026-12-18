@@ -91,13 +91,11 @@ public final class SystemSettingsActivity extends BaseDeviceSettingsActivity {
         settingsAction(form, R.id.settings_system_sdk, () -> showDetails(getString(R.string.i18n_b_sdk_status), statusDetails(), "status"));
         TextView shopName = form.findViewById(R.id.settings_shop_name);
         shopName.setText(currentShopName());
-        Runnable openPlace = () -> {
+        settingsAction(form, R.id.settings_place_entry, () -> {
             if (navigating) return;
             navigating = true;
             startActivity(new Intent(this, PlaceSettingsActivity.class));
-        };
-        settingsAction(form, R.id.settings_place_entry, openPlace);
-        settingsAction(form, R.id.settings_shop_name, openPlace);
+        });
         bindVersion(form);
         bindSecurity(form);
         settingsAction(form, R.id.settings_sdk_permissions, () -> SdkPermissionGuide.open(this));

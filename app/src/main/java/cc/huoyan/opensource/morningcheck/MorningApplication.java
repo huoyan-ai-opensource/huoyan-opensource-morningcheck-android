@@ -1,7 +1,18 @@
 package cc.huoyan.opensource.morningcheck;
 
+import android.app.ActivityManager;
+import android.os.Build;
+import android.os.Process;
+import android.text.TextUtils;
+
+import androidx.core.os.UserManagerCompat;
+
+import java.io.BufferedInputStream;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -24,7 +35,6 @@ public final class MorningApplication extends android.app.Application {
     final FaceOperations faceOperations = new FaceOperations();
     private final Set<Runnable> staffChangeListeners = new HashSet<>();
     private final Set<Runnable> recordChangeListeners = new HashSet<>();
-    private final Set<Runnable> departmentChangeListeners = new HashSet<>();
     private ShopLoginCoordinator shopLogin;
     private MorningSdkSession sdkSession;
 
@@ -39,19 +49,6 @@ public final class MorningApplication extends android.app.Application {
 
     void notifyStaffChanged() {
         for (Runnable listener : new ArrayList<>(staffChangeListeners)) listener.run();
-        notifyDepartmentsChanged();
-    }
-
-    void addDepartmentChangeListener(Runnable listener) {
-        departmentChangeListeners.add(listener);
-    }
-
-    void removeDepartmentChangeListener(Runnable listener) {
-        departmentChangeListeners.remove(listener);
-    }
-
-    void notifyDepartmentsChanged() {
-        for (Runnable listener : new ArrayList<>(departmentChangeListeners)) listener.run();
     }
 
     // 写入归进程所有；原结果页退出后，前台列表仍需按自己的筛选条件刷新。
@@ -86,6 +83,9 @@ public final class MorningApplication extends android.app.Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        // USB 授权由系统按应用 UID 发放。接入进程不读业务数据，也不重复连接 SDK 或恢复上传。
+        if (isUsbAttachProcess()) return;
+
         LightConfig.restoreDefaultCommandsOnce(getSharedPreferences("device", MODE_PRIVATE));
         store = new AppStore(this);
         // 连接与幂等初始化由客户端已有后台队列执行，进程启动后即可复用，不等待首个业务页。
@@ -103,5 +103,40 @@ public final class MorningApplication extends android.app.Application {
                 android.util.Log.e("晨检存储", "恢复上传状态失败", error);
             }
         });
+    }
+
+    private boolean isUsbAttachProcess() {
+        String attachProcess = getPackageName() + ":usb_attach";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            return attachProcess.equals(getProcessName());
+        }
+        // 旧版 Android 没有公开的 getProcessName，解锁前只有 USB 入口可启动。
+        if (!UserManagerCompat.isUserUnlocked(this)) return true;
+        try {
+            ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            List<ActivityManager.RunningAppProcessInfo> processes =
+                    manager == null ? null : manager.getRunningAppProcesses();
+            if (processes != null) {
+                int pid = Process.myPid();
+                for (ActivityManager.RunningAppProcessInfo process : processes) {
+                    if (process.pid == pid && !TextUtils.isEmpty(process.processName)) {
+                        return attachProcess.equals(process.processName);
+                    }
+                }
+            }
+        } catch (SecurityException ignored) {
+            // 部分旧固件限制进程列表，继续核对当前进程。
+        }
+        // 只读自身进程名及结尾的空字符，避免按进程名前缀误判。
+        try (BufferedInputStream input = new BufferedInputStream(
+                new FileInputStream("/proc/self/cmdline"), attachProcess.length() + 1)) {
+            for (int i = 0; i < attachProcess.length(); i++) {
+                if (input.read() != attachProcess.charAt(i)) return false;
+            }
+            return input.read() == 0;
+        } catch (IOException | SecurityException unavailable) {
+            // 无法确定进程时仍需保证旧设备上的主应用能正常启动。
+            return false;
+        }
     }
 }

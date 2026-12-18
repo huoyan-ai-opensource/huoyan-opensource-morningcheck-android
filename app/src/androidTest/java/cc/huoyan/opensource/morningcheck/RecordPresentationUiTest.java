@@ -18,11 +18,13 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.Layout;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inspector.WindowInspector;
 import android.widget.ListAdapter;
 import android.widget.ListView;
-
 import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -192,32 +194,26 @@ public final class RecordPresentationUiTest {
     }
 
     @Test
-    public void listShowsCurrentColumnsWithAlignedTitlesAndSnapshotValues() throws Exception {
-        fixtures.get(prefix + "-normal").put("department", "原门店 / 中央厨房");
-        fixtures.get(prefix + "-unknown").remove("department");
-        fixtures.get(prefix + "-null-profile").put("department", JSONObject.NULL);
-        fixtures.get(prefix + "-disabled-head").put("department", "  ");
-        fixtures.get(prefix + "-long").put("department", "中央厨房食品安全质量检查部门");
-        // 填满本用例的独立页，在四种屏幕上都能实际纵向滚动并验证固定表头。
+    public void listShowsTwoLineRowsWithSnapshotValues() throws Exception {
+        // 填满本用例的独立页，实际纵向滚动并验证固定筛选栏与列表说明。
         for (int index = 0; fixtures.size() < AppStore.DEFAULT_PAGE_SIZE; index++)
             add(record("scroll-" + index, "用于翻阅记录的长姓名测试员工" + index,
                     "LONG-STAFF-NUMBER-" + index, index % 2, index % 2 == 0 ? 1 : 0,
                     true, 1_760_001_000_000L + index * 60_000L));
         app.io.submit(() -> {
-                    isolatedStore.saveStaff(new JSONObject().put("id", 998001).put("name", "当前员工资料")
-                            .put("staff_no", "CURRENT-998001").put("department", "旧员工部门"));
-                    for (JSONObject record : fixtures.values()) isolatedStore.saveRecord(record);
-                    // 员工随后换部门，历史记录仍必须展示采集快照；缺失快照也不能借用当前部门。
-                    isolatedStore.saveStaff(new JSONObject().put("id", 998001).put("name", "当前员工资料")
-                            .put("staff_no", "CURRENT-998001").put("department", "新员工部门"));
-                    return null;
-                })
-                .get(10, TimeUnit.SECONDS);
+            isolatedStore.saveStaff(new JSONObject().put("id", 998001).put("name", "当前员工资料")
+                    .put("staff_no", "CURRENT-998001"));
+            for (JSONObject record : fixtures.values()) isolatedStore.saveRecord(record);
+            // 改名后列表仍展示采集时的姓名和工号，历史缺项也不能补成当前档案。
+            isolatedStore.saveStaff(new JSONObject().put("id", 998001).put("name", "已改名员工")
+                    .put("staff_no", "CURRENT-998001"));
+            return null;
+        }).get(10, TimeUnit.SECONDS);
         launchList();
         onMain(() -> {
             RecordsActivity page = resumed(RecordsActivity.class);
             RecyclerView list = page.findViewById(R.id.records_list);
-            assertSingleHeader(page);
+            assertManagementBar(page);
             RecyclerView.ViewHolder recycled = null;
             for (int pass = 0; pass < 2; pass++)
                 for (int index = 0; index < RecyclerListTestHelper.count(list); index++) {
@@ -232,7 +228,7 @@ public final class RecordPresentationUiTest {
                 }
             return null;
         });
-        Map<Integer, Rect> fixed = onMain(() -> fixedControls(resumed(RecordsActivity.class), true));
+        Map<Integer, Rect> fixed = onMain(() -> fixedControls(resumed(RecordsActivity.class)));
         for (int position = 0; position < fixtures.size(); position++) {
             showListPosition(position);
             final int target = position;
@@ -240,12 +236,12 @@ public final class RecordPresentationUiTest {
                 RecordsActivity page = resumed(RecordsActivity.class);
                 RecyclerView list = page.findViewById(R.id.records_list);
                 ViewGroup row = (ViewGroup) RecyclerListTestHelper.row(list, target);
-                assertListRow(page, row, (JSONObject) RecyclerListTestHelper.item(list, target));
+                assertListRow(page, row, fixtures.get(((JSONObject) RecyclerListTestHelper.item(list, target)).optString("id")));
+                for (int id : listValues()) assertFullyVisible(row.findViewById(id));
                 assertFixedControls(page, fixed);
                 assertIsolatedConnection();
                 return null;
             });
-            assertEachColumnCanBeRead(position);
         }
         onMain(() -> {
             RecyclerView list = resumed(RecordsActivity.class).findViewById(R.id.records_list);
@@ -313,43 +309,36 @@ public final class RecordPresentationUiTest {
 
     private static void assertListRow(RecordsActivity page, ViewGroup row, JSONObject record) {
         String name = nullableProfileValue(record, "staff_name"), number = nullableProfileValue(record, "staff_no");
-        assertEquals(name.isEmpty() ? "未记录" : name, text(row, R.id.record_row_name));
-        assertEquals(number.isEmpty() ? "未记录" : number, text(row, R.id.record_row_number));
-        String department = nullableProfileValue(record, "department");
-        assertEquals("部门列必须取历史记录快照，缺失字段不能补当前员工部门",
-                department.isEmpty() ? "未记录" : department, text(row, R.id.record_row_department));
         int status = record.optInt("status", -1);
-        assertTextColor(row, R.id.record_row_result, status == 1 ? "正常" : status == 0 ? "异常" : "未记录", status == 1 ? Ui.GREEN : status == 0 ? Ui.ORANGE : Ui.MUTED);
+        String outcome = status == 1 ? "正常" : status == 0 ? "异常" : "未记录";
+        TextView title = row.findViewById(R.id.record_row_name);
+        TextView info = row.findViewById(R.id.record_row_info);
+        TextView details = row.findViewById(R.id.record_row_view);
+        assertEquals((name.isEmpty() ? "未记录" : name) + "  " + outcome, title.getText().toString());
+        Spanned label = (Spanned) title.getText();
+        int start = label.length() - outcome.length();
+        ForegroundColorSpan[] colors = label.getSpans(start, label.length(), ForegroundColorSpan.class);
+        assertEquals(1, colors.length);
+        assertEquals(start, label.getSpanStart(colors[0]));
+        assertEquals(label.length(), label.getSpanEnd(colors[0]));
+        assertEquals(status == 1 ? Ui.GREEN : status == 0 ? Ui.ORANGE : Ui.MUTED, colors[0].getForegroundColor());
         long time = record.optLong("created_at");
-        assertEquals(time > 0 ? date(time, "yyyy-MM-dd HH:mm") : "未记录", text(row, R.id.record_row_date));
-        assertEquals("日期和时间应完整展示在同一行", 1,
-                ((TextView) row.findViewById(R.id.record_row_date)).getLayout().getLineCount());
-        int[] titles = listTitles(), values = listValues();
-        String[] headings = {"员工", "检查时间", "结果", "操作"};
-        ViewGroup header = page.findViewById(R.id.records_table_header);
-        Rect previous = null;
-        Integer top = null, centerTwice = null;
+        assertEquals(page.getString(R.string.mc_records_detail, number.isEmpty() ? "未记录" : number,
+                time > 0 ? date(time, "yyyy-MM-dd HH:mm") : "未记录"), info.getText().toString());
+        assertEquals("详情", details.getText().toString());
+        assertTrue("整行与按钮均应可查看详情", row.isClickable() && details.isClickable());
         assertTrue("记录行不能小于此屏幕的最小行高", row.getHeight() >= row.getMinimumHeight());
-        for (int index = 0; index < values.length; index++) {
-            assertNull("每条记录不再重复字段标题", row.findViewById(titles[index]));
-            TextView title = header.findViewById(titles[index]), value = row.findViewById(values[index]);
-            assertEquals(headings[index], title.getText().toString());
-            assertCompleteText(title);
-            assertCompleteText(value);
-            Rect titleBounds = bounds(header, title), valueBounds = bounds(row, value);
-            if (top != null)
-                assertEquals("五个标题应处于同一水平线", top.intValue(), titleBounds.top);
-            if (centerTwice != null) assertTrue("五列内容应垂直居中，长文字仍在自己的列里",
-                    Math.abs(centerTwice - valueBounds.top - valueBounds.bottom) <= 1);
-            top = titleBounds.top;
-            centerTwice = valueBounds.top + valueBounds.bottom;
-            assertTrue("换行后也必须保留顶部留白", valueBounds.top >= row.getPaddingTop());
-            assertTrue("换行后也必须保留底部留白", valueBounds.bottom <= row.getHeight() - row.getPaddingBottom());
-            assertEquals("每列标题与内容左边界一致", titleBounds.left, valueBounds.left);
-            assertEquals("每列标题与内容右边界一致", titleBounds.right, valueBounds.right);
-            if (previous != null)
-                assertTrue("五列不能相互重叠", valueBounds.left >= previous.right);
-            previous = valueBounds;
+        Rect first = bounds(row, title), second = bounds(row, info), action = bounds(row, details);
+        assertEquals("两行资料起点一致", first.left, second.left);
+        assertTrue("姓名结果与工号时间分行显示", first.bottom <= second.top);
+        assertTrue("资料与详情按钮不能重叠", Math.max(first.right, second.right) <= action.left);
+        for (int id : listValues()) {
+            TextView view = row.findViewById(id);
+            assertCompleteText(view);
+            Rect area = bounds(row, view);
+            assertTrue("行内容须在内边距范围内", area.top >= row.getPaddingTop()
+                    && area.bottom <= row.getHeight() - row.getPaddingBottom()
+                    && area.left >= row.getPaddingLeft() && area.right <= row.getWidth() - row.getPaddingRight());
         }
         for (TextView view : texts(row))
             if (view.isShown())
@@ -364,9 +353,7 @@ public final class RecordPresentationUiTest {
                 (name.isEmpty() ? "未记录姓名" : name) + " · " + (number.isEmpty() ? "未记录" : number),
                 name.isEmpty() ? Ui.MUTED : Ui.INK);
         assertTextColor(root, R.id.record_detail_staff_no, number.isEmpty() ? "未记录" : number, number.isEmpty() ? Ui.MUTED : Ui.INK);
-        String department = nullableProfileValue(record, "department"), shop = nullableProfileValue(record, "capture_shop_name");
-        assertTextColor(root, R.id.record_detail_department, department.isEmpty() ? "未记录" : department,
-                department.isEmpty() ? Ui.MUTED : Ui.BLUE);
+        String shop = nullableProfileValue(record, "capture_shop_name");
         assertTextColor(root, R.id.record_detail_shop, shop.isEmpty() ? "未记录" : shop,
                 shop.isEmpty() ? Ui.MUTED : Ui.INK);
         for (int id : new int[]{R.id.record_detail_staff_no, R.id.record_detail_shop})
@@ -379,11 +366,11 @@ public final class RecordPresentationUiTest {
         Rect previous = null;
         Set<View> rows = new HashSet<>();
         for (int id : new int[]{R.id.record_detail_name, R.id.record_detail_outcome,
-                R.id.record_detail_date, R.id.record_detail_department}) {
+                R.id.record_detail_date}) {
             View value = root.findViewById(id);
             assertFullyVisible(value);
             if (id != R.id.record_detail_name)
-                assertTrue("日期、部门和结果各占独立行", rows.add((View) value.getParent()));
+                assertTrue("日期和结果各占独立行", rows.add((View) value.getParent()));
             Rect current = bounds(root, value);
             if (previous != null)
                 assertTrue("详情资料行不能相互覆盖", current.top >= previous.bottom);
@@ -396,7 +383,6 @@ public final class RecordPresentationUiTest {
         ListAdapter adapter = list.getAdapter();
         Map<String, Integer> expected = new LinkedHashMap<>();
         expected.put("体温", flagColor(record.optInt("abnormal_temperature", -1)));
-        expected.put("健康证", flagColor(record.optInt("abnormal_health_cert_exp", -1)));
         boolean headDisabled = record.has("head_enabled") && !record.isNull("head_enabled") && !record.optBoolean("head_enabled");
         expected.put("头部检查", headDisabled ? Ui.MUTED : flagColor(record.optInt("abnormal_face", -1)));
         expected.put("手部检查", flagColor(record.optInt("abnormal_hand", -1)));
@@ -423,6 +409,23 @@ public final class RecordPresentationUiTest {
                 recycled = row;
             }
         assertEquals(expected.keySet(), seen);
+        // 健康证有效期已归入长按打开的补充信息，不属于检查项列表。
+        View summary = page.findViewById(R.id.record_detail_summary);
+        assertTrue("补充信息入口应可用", summary.isLongClickable());
+        assertEquals(record.optString("health_expiry"), page.currentRecord.optString("health_expiry"));
+        if (Build.VERSION.SDK_INT >= 29) {
+            assertTrue(summary.performLongClick());
+            for (View root : WindowInspector.getGlobalWindowViews()) {
+                TextView title = root.findViewById(R.id.confirmation_title);
+                if (title == null || !page.getString(R.string.i18n_b_record_extra).contentEquals(title.getText()))
+                    continue;
+                String message = text(root, R.id.confirmation_message);
+                assertTrue(message.contains(page.getString(R.string.i18n_b_health_prefix) + record.optString("health_expiry")));
+                assertTrue(root.findViewById(android.R.id.button1).performClick());
+                return;
+            }
+            fail("未打开记录补充信息");
+        }
     }
 
     private static int flagColor(int flag) {
@@ -496,35 +499,29 @@ public final class RecordPresentationUiTest {
         return new SimpleDateFormat(pattern, Locale.CHINA).format(new Date(time));
     }
 
-    private static int[] listTitles() {
-        return new int[]{R.id.record_row_name_title, R.id.record_row_date_title, R.id.record_row_result_title, R.id.record_row_actions_title};
-    }
-
     private static int[] listValues() {
-        return new int[]{R.id.record_row_name, R.id.record_row_date, R.id.record_row_result, R.id.record_row_view};
+        return new int[]{R.id.record_row_name, R.id.record_row_info, R.id.record_row_view};
     }
 
     private static int[] detailValues() {
-        return new int[]{R.id.record_detail_name, R.id.record_detail_outcome, R.id.record_detail_staff_no, R.id.record_detail_date, R.id.record_detail_department, R.id.record_detail_shop};
+        return new int[]{R.id.record_detail_name, R.id.record_detail_outcome, R.id.record_detail_staff_no,
+                R.id.record_detail_date, R.id.record_detail_shop};
     }
 
-    private static void assertSingleHeader(RecordsActivity page) {
+    private static void assertManagementBar(RecordsActivity page) {
         ViewGroup root = page.findViewById(android.R.id.content);
-        ViewGroup header = page.findViewById(R.id.records_table_header);
-        assertNotNull("记录列表需要公共表头", header);
-        assertEquals("页面只能出现一个表头", 1, countViews(root, R.id.records_table_header));
-        for (int id : listTitles()) {
-            assertEquals("字段标题只在顶部显示一次", 1, countViews(root, id));
-            assertSame(root.findViewById(id), header.findViewById(id));
-        }
-        ViewGroup table = page.findViewById(R.id.records_table_content);
-        ViewGroup viewport = (ViewGroup) table.getParent();
-        RecyclerView rows = page.findViewById(R.id.records_list);
-        int width = viewport.getWidth() - viewport.getPaddingLeft() - viewport.getPaddingRight();
-        assertEquals("表格跟随实际容器宽度，不能被长文字撑宽", width, table.getWidth());
-        assertEquals("固定表头与记录列表使用同一宽度", header.getWidth(), rows.getWidth());
-        assertSame("表头直接位于实际表格内", table, header.getParent());
-        assertSame("仅记录列表负责纵向滚动", table, rows.getParent());
+        assertEquals("栏目说明只出现一次", 1, countViews(root, R.id.records_caption));
+        assertEquals(page.getString(R.string.mc_records_caption), text(root, R.id.records_caption));
+        assertEquals(page.getString(R.string.mc_manage_add), text(root, R.id.records_add));
+        Rect search = screenBounds(page.findViewById(R.id.records_search));
+        Rect status = screenBounds(page.findViewById(R.id.records_filter));
+        Rect add = screenBounds(page.findViewById(R.id.records_add));
+        assertTrue("搜索、状态和新增应同排且互不重叠", search.right <= status.left && status.right <= add.left
+                && Math.max(search.top, Math.max(status.top, add.top)) < Math.min(search.bottom, Math.min(status.bottom, add.bottom)));
+        Rect caption = screenBounds(page.findViewById(R.id.records_caption));
+        Rect list = screenBounds(page.findViewById(R.id.records_list));
+        assertTrue("栏目说明在筛选栏和列表之间", Math.max(search.bottom, Math.max(status.bottom, add.bottom)) <= caption.top
+                && caption.bottom <= list.top && list.height() > 0);
     }
 
     private static int countViews(View view, int id) {
@@ -543,48 +540,19 @@ public final class RecordPresentationUiTest {
         return new Rect(origin[0], origin[1], origin[0] + view.getWidth(), origin[1] + view.getHeight());
     }
 
-    private static Map<Integer, Rect> fixedControls(RecordsActivity page, boolean includeHeader) {
+    private static Map<Integer, Rect> fixedControls(RecordsActivity page) {
         Map<Integer, Rect> result = new LinkedHashMap<>();
-        for (int id : new int[]{R.id.records_search, R.id.records_filter, R.id.records_department_filter, R.id.records_date_filter,
-                R.id.records_load_more}) {
+        for (int id : new int[]{R.id.records_search, R.id.records_filter, R.id.records_add, R.id.records_caption}) {
             assertFullyVisible(page.findViewById(id));
             result.put(id, screenBounds(page.findViewById(id)));
         }
-        if (includeHeader)
-            result.put(R.id.records_table_header, screenBounds(page.findViewById(R.id.records_table_header)));
         return result;
     }
 
     private static void assertFixedControls(RecordsActivity page, Map<Integer, Rect> expected) {
         for (Map.Entry<Integer, Rect> item : expected.entrySet())
-            assertEquals("滚动记录不能移动表头、搜索、筛选及分页", item.getValue(), screenBounds(page.findViewById(item.getKey())));
-    }
-
-    private void assertEachColumnCanBeRead(int position) {
-        Map<Integer, Rect> fixed = onMain(() -> fixedControls(resumed(RecordsActivity.class), false));
-        Rect headerBefore = onMain(() -> screenBounds(resumed(RecordsActivity.class).findViewById(R.id.records_table_header)));
-        int[] titles = listTitles(), values = listValues();
-        for (int column = 0; column < values.length; column++) {
-            final int targetColumn = column;
-            onMain(() -> {
-                RecordsActivity page = resumed(RecordsActivity.class);
-                RecyclerView list = page.findViewById(R.id.records_list);
-                View row = RecyclerListTestHelper.row(list, position);
-                TextView title = page.findViewById(titles[targetColumn]);
-                TextView value = row.findViewById(values[targetColumn]);
-                assertFullyVisible(title);
-                assertFullyVisible(value);
-                Rect heading = screenBounds(title), data = screenBounds(value);
-                assertEquals("表头与当前可见记录列的左边界一致", heading.left, data.left);
-                assertEquals("表头与当前可见记录列的右边界一致", heading.right, data.right);
-                Rect header = screenBounds(page.findViewById(R.id.records_table_header));
-                assertEquals("查看记录不能移动固定表头的垂直位置", headerBefore.top, header.top);
-                assertEquals("查看记录不能改变固定表头高度", headerBefore.bottom, header.bottom);
-                assertSingleHeader(page);
-                assertFixedControls(page, fixed);
-                return null;
-            });
-        }
+            assertEquals("滚动记录不能移动搜索、筛选、新增及栏目说明", item.getValue(),
+                    screenBounds(page.findViewById(item.getKey())));
     }
 
     private void add(JSONObject record) {
@@ -593,7 +561,7 @@ public final class RecordPresentationUiTest {
 
     private JSONObject record(String suffix, String name, String staffNo, int status, int flag, Boolean headEnabled, long time) throws Exception {
         JSONObject record = new JSONObject().put("id", prefix + "-" + suffix).put("staff_id", 998001).put("staff_name", name)
-                .put("staff_no", staffNo).put("department", "后厨").put("capture_shop_name", "采集测试门店")
+                .put("staff_no", staffNo).put("capture_shop_name", "采集测试门店")
                 .put("created_at", time).put("status", status).put("temperature", "36.5").put("temperature_source", "测温设备")
                 .put("health_expiry", "2099-12-31").put("findings", new JSONArray()).put("upload", "未上传");
         if (flag >= 0)
@@ -684,7 +652,8 @@ public final class RecordPresentationUiTest {
             View root = page.findViewById(android.R.id.content);
             JSONArray fields = new JSONArray();
             if (page instanceof RecordsActivity) {
-                for (int id : listTitles()) fields.put(measure(page.findViewById(id)));
+                fields.put(measure(page.findViewById(R.id.records_caption)));
+                fields.put(measure(page.findViewById(R.id.records_add)));
                 RecyclerView list = page.findViewById(R.id.records_list);
                 for (int row = 0; row < list.getChildCount(); row++)
                     for (int id : listValues())

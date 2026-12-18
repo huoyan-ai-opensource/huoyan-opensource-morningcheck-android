@@ -12,7 +12,7 @@
     <string name="face_enrollment_status_processing">处理中</string>
     <string name="face_enrollment_status_unavailable">暂不可录入</string>
     <string name="face_enrollment_camera_settings">摄像头设置</string>
-    <string name="face_enrollment_staff_search">姓名 / 部门 / 工号</string>
+    <string name="face_enrollment_staff_search">姓名 / 工号</string>
     <string name="face_enrollment_staff_empty">暂无员工，请先在员工管理中添加员工，再来录入人脸。</string>
     <string name="face_enrollment_select_employee">请先从员工列表选择员工</string>
     <string name="face_samples_photo">SDK 保存的录入照片</string>

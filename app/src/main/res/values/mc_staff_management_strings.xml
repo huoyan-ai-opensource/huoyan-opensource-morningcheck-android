@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mc_staff_search_hint">搜索姓名或工号</string>
+    <string name="mc_staff_enroll_face">人脸录入</string>
+    <string name="mc_staff_list_caption">姓名 / 工号　启用状态 / 人脸（点击查看）</string>
+    <string name="mc_staff_row_detail">工号 %1$s · %2$s · 人脸%3$s</string>
+</resources>

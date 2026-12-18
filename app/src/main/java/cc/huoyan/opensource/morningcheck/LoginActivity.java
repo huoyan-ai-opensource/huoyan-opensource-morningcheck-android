@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.view.TextureView;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.TextView;
@@ -20,6 +19,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -53,6 +53,7 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
     }
 
     private static final int CAMERA_PERMISSION = 3101;
+    private static final long PREVIEW_TIMEOUT_MS = 12_000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService decoderThread = Executors.newSingleThreadExecutor(
             task -> new Thread(task, "晨检-门店二维码"));
@@ -60,16 +61,23 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
     private final AtomicBoolean decoding = new AtomicBoolean();
     private ShopLoginCoordinator coordinator;
     private CameraSource camera;
+    private FaceEnrollmentPreviewLayout preview;
     private SharedPreferences prefs;
     private TextView statusTitle, statusMessage, previewMessage, retry;
     private View progress, permissionSettings, chooseCamera;
-    private volatile boolean foreground, scanning;
+    private volatile boolean foreground, scanning, awaitingPreview;
     private volatile int cameraGeneration;
     private boolean permissionRequested, permissionRequestInFlight, navigated;
     private String cameraFailure = "", selectedCamera = "";
     private AlertDialog cameraDialog;
     private LoadingDialog loading;
     private String shownError = "";
+    private final Runnable previewTimeout = () -> {
+        if (!foreground || !scanning || !awaitingPreview) return;
+        stopCamera();
+        cameraFailure = getString(R.string.sdk_activation_scan_camera_timeout);
+        renderIdle();
+    };
 
     @Override
     protected void onCreate(Bundle state) {
@@ -96,12 +104,9 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
         retry = findViewById(R.id.login_retry);
         permissionSettings = findViewById(R.id.login_permission_settings);
         chooseCamera = findViewById(R.id.login_choose_camera);
+        preview = findViewById(R.id.scan_dialog_preview_frame);
+        preview.setClipToOutline(true);
         findViewById(R.id.login_back).setOnClickListener(view -> finish());
-        findViewById(R.id.scan_dialog_preview_frame).setOnLongClickListener(view -> {
-            View controls = findViewById(R.id.scan_dialog_controls);
-            controls.setVisibility(controls.isShown() ? View.GONE : View.VISIBLE);
-            return true;
-        });
         retry.setOnClickListener(view -> retryScan());
         permissionSettings.setOnClickListener(view -> startActivity(new Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
@@ -109,11 +114,22 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
         camera = new CameraSource(this, findViewById(R.id.login_preview), new CameraSource.Listener() {
             @Override
             public void onFrame(CameraSource.Frame frame) {
-                main.post(() -> {
-                    if (foreground && coordinator.getState().phase == ShopLoginCoordinator.Phase.IDLE)
+                int generation = cameraGeneration;
+                if (!foreground || !scanning) return;
+                if (awaitingPreview) {
+                    int width = frame.width, height = frame.height;
+                    main.post(() -> {
+                        if (!foreground || !scanning || generation != cameraGeneration || !awaitingPreview)
+                            return;
+                        awaitingPreview = false;
+                        main.removeCallbacks(previewTimeout);
+                        // 只缩放取景显示，解码仍使用完整的原始帧。
+                        preview.setFrameSize(width, height);
+                        previewMessage.setVisibility(View.GONE);
                         loading.dismiss();
-                });
-                decodeFrame(frame);
+                    });
+                }
+                decodeFrame(frame, generation);
             }
 
             @Override
@@ -121,7 +137,8 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
                 if (!foreground || !scanning || coordinator.getState().phase != ShopLoginCoordinator.Phase.IDLE)
                     return;
                 stopCamera();
-                cameraFailure = message;
+                cameraFailure = message == null || message.isEmpty()
+                        ? getString(R.string.sdk_activation_scan_camera_unavailable) : message;
                 renderIdle();
             }
         });
@@ -218,7 +235,7 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
         progress.setVisibility(View.GONE);
         boolean failed = !cameraFailure.isEmpty();
         findViewById(R.id.scan_dialog_controls).setVisibility(failed ? View.VISIBLE : View.GONE);
-        chooseCamera.setVisibility(failed && !hasCameraPermission() ? View.GONE : View.VISIBLE);
+        chooseCamera.setVisibility(hasCameraPermission() ? View.VISIBLE : View.GONE);
         statusTitle.setText(R.string.login_scan_title);
         statusMessage.setText(R.string.login_scan_hint);
         if (failed) showError(cameraFailure);
@@ -232,7 +249,7 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
     }
 
     private void startCamera() {
-        if (!foreground || scanning || coordinator.getState().phase != ShopLoginCoordinator.Phase.IDLE)
+        if (!foreground || scanning || cameraDialog != null || coordinator.getState().phase != ShopLoginCoordinator.Phase.IDLE)
             return;
         if (!hasCameraPermission()) {
             if (permissionRequestInFlight) return;
@@ -246,21 +263,25 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
             }
             return;
         }
-        scanning = true;
         cameraGeneration++;
+        awaitingPreview = true;
+        scanning = true;
         loading.show(getString(R.string.login_camera_starting));
+        main.postDelayed(previewTimeout, PREVIEW_TIMEOUT_MS);
         camera.start(selectedCamera);
     }
 
     private void stopCamera() {
         scanning = false;
+        awaitingPreview = false;
         cameraGeneration++;
+        main.removeCallbacks(previewTimeout);
         camera.stop();
     }
 
-    private void decodeFrame(CameraSource.Frame frame) {
-        if (!foreground || !scanning || !decoding.compareAndSet(false, true)) return;
-        int generation = cameraGeneration;
+    private void decodeFrame(CameraSource.Frame frame, int generation) {
+        if (!foreground || !scanning || generation != cameraGeneration || !decoding.compareAndSet(false, true))
+            return;
         try {
             decoderThread.execute(() -> {
                 String text;
@@ -274,7 +295,6 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
                     if (!foreground || !scanning || generation != cameraGeneration
                             || coordinator.getState().phase != ShopLoginCoordinator.Phase.IDLE)
                         return;
-                    previewMessage.setVisibility(View.GONE);
                     if (text == null) return;
                     stopCamera();
                     SdkConfig config;
@@ -302,7 +322,8 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
     }
 
     private void showCameraChoices() {
-        if (coordinator.getState().phase != ShopLoginCoordinator.Phase.IDLE) return;
+        if (!foreground || isFinishing() || cameraDialog != null || !hasCameraPermission()
+                || coordinator.getState().phase != ShopLoginCoordinator.Phase.IDLE) return;
         List<CameraSource.CameraInfo> cameras = CameraSource.listCameraInfo(this);
         if (cameras.isEmpty()) {
             cameraFailure = getString(R.string.login_no_camera);
@@ -310,21 +331,27 @@ public final class LoginActivity extends AppCompatActivity implements ShopLoginC
             renderIdle();
             return;
         }
-        String[] labels = new String[cameras.size()];
-        for (int index = 0; index < cameras.size(); index++)
-            labels[index] = cameras.get(index).label;
+        String current = camera.getCameraId();
+        int selected = -1;
+        List<String> labels = new ArrayList<>(cameras.size());
+        for (CameraSource.CameraInfo info : cameras) {
+            if (info.id.equals(current)) selected = labels.size();
+            labels.add(UiMessages.text(this, info.label));
+        }
         stopCamera();
-        cameraDialog = new ProjectDialog.Builder(this).setTitle(R.string.login_choose_camera)
-                .setItems(labels, (dialog, which) -> {
+        AlertDialog dialog = DesignChoiceDialog.create(this, getString(R.string.login_choose_camera),
+                getString(R.string.i18n_b_tap_close), labels, selected, which -> {
                     selectedCamera = cameras.get(which).id;
                     cameraFailure = "";
-                }).setNegativeButton(android.R.string.cancel, null).create();
-        cameraDialog.setOnDismissListener(dialog -> {
+                });
+        cameraDialog = dialog;
+        dialog.setOnDismissListener(ignored -> {
+            if (cameraDialog != dialog) return;
             cameraDialog = null;
-            if (foreground && coordinator.getState().phase == ShopLoginCoordinator.Phase.IDLE)
+            if (foreground && !isFinishing() && coordinator.getState().phase == ShopLoginCoordinator.Phase.IDLE)
                 renderIdle();
         });
-        ImmersiveUi.show(cameraDialog);
+        ImmersiveUi.show(dialog);
     }
 
     private boolean hasCameraPermission() {

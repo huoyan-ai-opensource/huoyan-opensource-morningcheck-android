@@ -195,7 +195,7 @@ public final class TemperatureSettingsUiTest {
         AtomicReference<TextView> oldField = new AtomicReference<>();
         scenario.onActivity(activity -> {
             oldField.set(activity.findViewById(R.id.settings_baud));
-            assertTrue(oldField.get().performClick());
+            assertTrue(activity.findViewById(R.id.settings_baud_row).performClick());
         });
         ListView oldOptions = awaitSerialChoiceList("波特率选择应打开真实项目列表弹窗");
         scenario.onActivity(activity -> {
@@ -213,7 +213,7 @@ public final class TemperatureSettingsUiTest {
             chooseSerialOption(oldOptions, "9600");
             assertEquals("旧弹窗回调不能修改已脱离页面的字段", "115200", oldField.get().getText().toString());
             assertSavedConfiguration(MISSING_DEVICE, "115200", "串口被动上报");
-            assertTrue(activity.findViewById(R.id.settings_baud).performClick());
+            assertTrue(activity.findViewById(R.id.settings_baud_row).performClick());
         });
         ListView newOptions = awaitSerialChoiceList("新表单应能重新打开选择弹窗");
         scenario.onActivity(activity -> {
@@ -366,7 +366,7 @@ public final class TemperatureSettingsUiTest {
             assertFalse(device.contains("temperature_measurement_path"));
             assertFalse(device.contains("temperature_measurement_baud"));
             assertNull("进入页面不能发送测温模式指令", source(activity));
-            assertTrue(field.performClick());
+            assertTrue(activity.findViewById(R.id.settings_temperature_measurement_mode_row).performClick());
             androidx.appcompat.app.AlertDialog dialog =
                     (androidx.appcompat.app.AlertDialog) readField(activity, "measurementModeDialog");
             assertNotNull(dialog);
@@ -453,7 +453,7 @@ public final class TemperatureSettingsUiTest {
     public void redrawClosesMeasurementModePickerAndRejectsItsOldSelection() {
         launchPage();
         scenario.onActivity(activity -> {
-            assertTrue(activity.findViewById(R.id.settings_temperature_measurement_mode).performClick());
+            assertTrue(activity.findViewById(R.id.settings_temperature_measurement_mode_row).performClick());
             androidx.appcompat.app.AlertDialog dialog =
                     (androidx.appcompat.app.AlertDialog) readField(activity, "measurementModeDialog");
             ListView choices = dialog.findViewById(R.id.department_filter_options);

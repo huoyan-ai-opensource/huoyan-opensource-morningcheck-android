@@ -65,13 +65,16 @@ public final class TemperatureSettingsActivity extends BaseDeviceSettingsActivit
         modeAdapter.setDropDownViewResource(R.layout.item_spinner_option);
         mode.setAdapter(modeAdapter);
         mode.setSelection(Math.max(0, READ_MODES.indexOf(setting("temperature_mode", READ_MODES.get(0)))));
+        settingsAction(form, R.id.settings_temperature_mode_row, mode::performClick);
         String[] selectedMode = {READ_MODES.get(mode.getSelectedItemPosition())};
         TextView path = form.findViewById(R.id.settings_serial_path);
         path.setText(setting("serial_path", "/dev/ttyS4"));
-        SerialChoices.bind(this, path, true, getString(R.string.i18n_b_select_applies), this::temperatureConfigurationChanged);
+        SerialChoices.bind(this, form.findViewById(R.id.settings_serial_path_row), path, true,
+                getString(R.string.i18n_b_select_applies), this::temperatureConfigurationChanged);
         TextView baud = form.findViewById(R.id.settings_baud);
         baud.setText(setting("baud", "115200"));
-        SerialChoices.bind(this, baud, false, getString(R.string.i18n_b_select_applies), this::temperatureConfigurationChanged);
+        SerialChoices.bind(this, form.findViewById(R.id.settings_baud_row), baud, false,
+                getString(R.string.i18n_b_select_applies), this::temperatureConfigurationChanged);
         watchTemperatureField(form, path, "serial_path");
         watchTemperatureField(form, baud, "baud");
         mode.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -93,7 +96,7 @@ public final class TemperatureSettingsActivity extends BaseDeviceSettingsActivit
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
-        settingsAction(form, R.id.settings_temperature_measurement_mode, this::selectMeasurementMode);
+        settingsAction(form, R.id.settings_temperature_measurement_mode_row, this::selectMeasurementMode);
         showMeasurementMode();
         bindReadAction(form);
     }

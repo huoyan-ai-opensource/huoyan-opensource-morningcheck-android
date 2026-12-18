@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 在展示边界翻译旧领域文案；不修改持久化值、接口协议或用户填写的姓名与部门。
+ * 在展示边界翻译旧领域文案；不修改持久化值、接口协议或用户填写的资料。
  */
 public final class UiMessages {
     private static final Map<Resources, Catalog> CATALOGS = new WeakHashMap<>();

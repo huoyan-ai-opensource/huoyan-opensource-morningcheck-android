@@ -10,41 +10,33 @@
 
     <LinearLayout
         android:id="@+id/page_content"
-        style="@style/PenPage"
+        style="@style/McManagePage"
         android:layout_width="match_parent"
         android:layout_height="@dimen/dp_0"
         android:layout_weight="1"
         android:orientation="vertical">
 
+        <include layout="@layout/view_records_filters" />
+
         <LinearLayout
-            style="@style/PenPanel"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            style="@style/McManageCard"
             android:orientation="vertical">
 
-            <include layout="@layout/view_records_filters" />
+            <TextView
+                android:id="@+id/records_caption"
+                style="@style/McManageCaption"
+                android:text="@string/mc_records_caption" />
 
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/dp_0"
-                android:layout_marginTop="@dimen/dp_6"
                 android:layout_weight="1">
 
-                <LinearLayout
-                    android:id="@+id/records_table_content"
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/records_list"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:orientation="vertical">
-
-                    <include layout="@layout/view_record_table_header" />
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/records_list"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/dp_0"
-                        android:layout_weight="1"
-                        android:scrollbars="vertical" />
-                </LinearLayout>
+                    android:scrollbars="vertical" />
 
                 <TextView
                     android:id="@+id/records_empty"
@@ -59,10 +51,6 @@
                 android:id="@+id/records_load_more"
                 style="@style/McListFooter"
                 android:clickable="true"
-                android:text="@string/ui_activity_records_records_load_more_text" />
-
-            <include
-                layout="@layout/view_records_pagination"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
