@@ -48,17 +48,11 @@
         <item name="android:focusable">true</item>
     </style>
 
-    <style name="McActivationCodeAction" parent="McButton">
+    <style name="McActivationCodeAction" parent="McDialogAction">
         <item name="android:background">@drawable/activation_code_secondary</item>
         <item name="android:textColor">@color/mc_ink</item>
-        <item name="android:textSize">@dimen/sp_9</item>
-        <item name="android:minHeight">@dimen/dp_26</item>
-        <item name="android:padding">@dimen/dp_0</item>
-        <item name="android:paddingLeft">@dimen/dp_0</item>
-        <item name="android:paddingRight">@dimen/dp_0</item>
-        <item name="android:paddingTop">@dimen/dp_0</item>
-        <item name="android:paddingBottom">@dimen/dp_0</item>
-        <item name="android:maxLines">2</item>
+        <item name="android:paddingStart">@dimen/dp_0</item>
+        <item name="android:paddingEnd">@dimen/dp_0</item>
     </style>
 
     <style name="McActivationCodePrimary" parent="McActivationCodeAction">

@@ -30,7 +30,7 @@
         <item name="android:paddingEnd">@dimen/dp_5</item>
         <item name="android:background">@drawable/mc_manage_field</item>
         <item name="android:gravity">start|center_vertical</item>
-        <item name="android:imeOptions">actionSearch</item>
+        <item name="android:imeOptions">actionSearch|flagNoExtractUi|flagNoFullscreen</item>
         <item name="android:textSize">@dimen/sp_8</item>
     </style>
 

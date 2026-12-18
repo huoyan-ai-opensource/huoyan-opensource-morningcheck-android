@@ -1,15 +1,32 @@
 <resources>
 
+    <!-- 弹窗底部操作统一使用最小高度，系统大字体和多行文案可自然撑高。 -->
+    <dimen name="mc_dialog_action_min_height">@dimen/dp_26</dimen>
+    <dimen name="mc_dialog_action_text_size">@dimen/sp_9</dimen>
+
+    <style name="McDialogAction" parent="PenButton">
+        <item name="android:textSize">@dimen/mc_dialog_action_text_size</item>
+        <item name="android:minHeight">@dimen/mc_dialog_action_min_height</item>
+        <item name="android:paddingTop">@dimen/dp_2</item>
+        <item name="android:paddingBottom">@dimen/dp_2</item>
+    </style>
+
+    <style name="McDialogPrimary" parent="McDialogAction">
+        <item name="android:background">@drawable/mc_button_primary</item>
+        <item name="android:textColor">@color/mc_white</item>
+    </style>
+
     <style name="ProjectDialogButton" parent="Widget.AppCompat.Button">
-        <item name="android:textSize">@dimen/sp_8</item>
+        <item name="android:textSize">@dimen/mc_dialog_action_text_size</item>
         <item name="android:textAllCaps">false</item>
+        <item name="android:includeFontPadding">false</item>
         <item name="android:gravity">center</item>
-        <item name="android:minHeight">@dimen/dp_24</item>
+        <item name="android:minHeight">@dimen/mc_dialog_action_min_height</item>
         <item name="android:minWidth">@dimen/dp_0</item>
         <item name="android:paddingLeft">@dimen/dp_8</item>
         <item name="android:paddingRight">@dimen/dp_8</item>
-        <item name="android:paddingTop">@dimen/dp_4</item>
-        <item name="android:paddingBottom">@dimen/dp_4</item>
+        <item name="android:paddingTop">@dimen/dp_2</item>
+        <item name="android:paddingBottom">@dimen/dp_2</item>
         <item name="android:stateListAnimator">@null</item>
         <item name="backgroundTint">@null</item>
     </style>

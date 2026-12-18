@@ -36,7 +36,7 @@
 
     <TextView
         android:id="@+id/sdk_install_cancel"
-        style="@style/PenButton"
+        style="@style/McDialogAction"
         android:layout_width="match_parent"
         android:layout_marginTop="@dimen/dp_12"
         android:text="@string/sdk_install_cancel_download" />

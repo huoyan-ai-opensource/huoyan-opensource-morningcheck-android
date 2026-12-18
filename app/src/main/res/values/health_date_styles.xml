@@ -24,8 +24,7 @@
         <item name="android:maxLines">1</item>
     </style>
 
-    <style name="McHealthDateAction" parent="PenButton">
-        <item name="android:minHeight">@dimen/mc_health_date_touch</item>
+    <style name="McHealthDateAction" parent="McDialogAction">
         <item name="android:maxLines">1</item>
     </style>
 
@@ -34,8 +33,10 @@
         <item name="android:textColor">@color/mc_white</item>
     </style>
 
-    <style name="McHealthDateArrow" parent="McHealthDateAction">
+    <style name="McHealthDateArrow" parent="PenButton">
         <item name="android:background">@drawable/mc_action_feedback</item>
+        <item name="android:minHeight">@dimen/mc_health_date_touch</item>
+        <item name="android:maxLines">1</item>
         <item name="android:layout_width">@dimen/mc_health_date_touch</item>
         <item name="android:layout_height">@dimen/mc_health_date_touch</item>
         <item name="android:textSize">@dimen/sp_12</item>

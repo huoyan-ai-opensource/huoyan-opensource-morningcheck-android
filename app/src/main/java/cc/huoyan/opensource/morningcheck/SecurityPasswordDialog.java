@@ -3,6 +3,7 @@ package cc.huoyan.opensource.morningcheck;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -69,12 +70,18 @@ public final class SecurityPasswordDialog {
             confirmation = body.findViewById(R.id.security_password_repeat);
             ((TextView) body.findViewById(R.id.security_password_title)).setText(change
                     ? R.string.security_password_change_title : R.string.security_password_verify_title);
-            ((TextView) body.findViewById(R.id.security_password_description)).setText(change
-                    ? R.string.security_password_change_description : R.string.security_password_verify_description);
-            ((TextView) body.findViewById(R.id.security_password_original_label)).setText(change
-                    ? R.string.security_password_original : R.string.security_password_current);
+            if (!change) {
+                // 验证时用提示语直接标注输入框，与右侧键盘共用同一行起点。
+                TextView description = body.findViewById(R.id.security_password_description);
+                TextView label = body.findViewById(R.id.security_password_original_label);
+                description.setVisibility(View.GONE);
+                label.setText(R.string.security_password_verify_description);
+                label.setTextColor(description.getTextColors());
+                ((LinearLayout.LayoutParams) original.getLayoutParams()).topMargin =
+                        host.getResources().getDimensionPixelSize(R.dimen.dp_6);
+            }
             body.findViewById(R.id.security_password_new_group).setVisibility(change ? View.VISIBLE : View.GONE);
-            dialog = new PasswordWindow(host, body);
+            dialog = new PasswordWindow(host, body, change);
             dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setText(R.string.security_password_cancel);
             dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener(view -> dialog.cancel());
             dialog.getButton(DialogInterface.BUTTON_POSITIVE).setText(change
@@ -90,6 +97,7 @@ public final class SecurityPasswordDialog {
                     R.id.security_password_key_2, R.id.security_password_key_3, R.id.security_password_key_4,
                     R.id.security_password_key_5, R.id.security_password_key_6, R.id.security_password_key_7,
                     R.id.security_password_key_8, R.id.security_password_key_9};
+            sizePasswordForm(body, digits);
             for (int digit = 0; digit < digits.length; digit++) {
                 final char value = (char) ('0' + digit);
                 body.findViewById(digits[digit]).setOnClickListener(view -> {
@@ -117,6 +125,35 @@ public final class SecurityPasswordDialog {
             };
             dialog.setOnShowListener(shown -> select(original));
             dialog.setOnDismissListener(dismissed -> release());
+        }
+
+        // 验证与修改使用同一套字号和输入框高度，保留系统字体缩放。
+        private void sizePasswordForm(View body, int[] digits) {
+            int padding = host.getResources().getDimensionPixelSize(R.dimen.dp_12);
+            body.findViewById(R.id.security_password_card).setPadding(padding, padding, padding, padding);
+            textSize(body, R.dimen.sp_12, R.id.security_password_title);
+            textSize(body, R.dimen.sp_9, R.id.security_password_description,
+                    R.id.security_password_original_label, R.id.security_password_new_label,
+                    R.id.security_password_repeat_label, R.id.security_password_key_clear, R.id.security_password_key_delete);
+            textSize(body, R.dimen.sp_10, R.id.security_password_original, R.id.security_password_new,
+                    R.id.security_password_repeat);
+            textSize(body, R.dimen.sp_13, digits);
+            int minHeight = host.getResources().getDimensionPixelSize(R.dimen.dp_32);
+            for (EditText field : new EditText[]{original, replacement, confirmation}) {
+                field.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                field.setMinHeight(minHeight);
+            }
+            // 验证只有一个输入框，键盘靠按键自身撑高，不能依赖修改密码时的三行表单。
+            if (!change) {
+                for (int id : digits) body.findViewById(id).setMinimumHeight(minHeight);
+                body.findViewById(R.id.security_password_key_clear).setMinimumHeight(minHeight);
+                body.findViewById(R.id.security_password_key_delete).setMinimumHeight(minHeight);
+            }
+        }
+
+        private static void textSize(View body, int size, int... ids) {
+            float pixels = body.getResources().getDimension(size);
+            for (int id : ids) body.<TextView>findViewById(id).setTextSize(TypedValue.COMPLEX_UNIT_PX, pixels);
         }
 
         AlertDialog show() {
@@ -265,11 +302,13 @@ public final class SecurityPasswordDialog {
     private static final class PasswordWindow extends AlertDialog {
         private final BaseMorningActivity host;
         private final View body;
+        private final boolean change;
 
-        PasswordWindow(BaseMorningActivity host, View body) {
+        PasswordWindow(BaseMorningActivity host, View body, boolean change) {
             super(host);
             this.host = host;
             this.body = body;
+            this.change = change;
         }
 
         @Override
@@ -301,7 +340,7 @@ public final class SecurityPasswordDialog {
             boolean tablet = host.getResources().getConfiguration().smallestScreenWidthDp >= 600;
             int margin = host.getResources().getDimensionPixelSize(tablet ? R.dimen.dp_10 : R.dimen.dp_6);
             int width = Math.max(1, Math.min(hostWidth - margin * 2,
-                    host.getResources().getDimensionPixelSize(R.dimen.dp_380)));
+                    host.getResources().getDimensionPixelSize(R.dimen.dp_440)));
             View card = body.findViewById(R.id.security_password_card);
             View scroll = body.findViewById(R.id.security_password_scroll);
             // 宿主处理 configChanges，旋转不会重建弹窗，按当前窗口尺寸切换同一组输入控件。
@@ -312,8 +351,11 @@ public final class SecurityPasswordDialog {
             View keypad = body.findViewById(R.id.security_password_keypad);
             LinearLayout.LayoutParams formParams = new LinearLayout.LayoutParams(landscape ? 0
                     : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, landscape ? 1 : 0);
+            // 横屏修改时由左侧三个输入框决定高度，键盘四行分配剩余空间。竖屏仍按内容顺排。
+            int keypadHeight = landscape && change
+                    ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT;
             LinearLayout.LayoutParams keypadParams = new LinearLayout.LayoutParams(landscape ? 0
-                    : ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, landscape ? 1 : 0);
+                    : ViewGroup.LayoutParams.MATCH_PARENT, keypadHeight, landscape ? 1 : 0);
             if (landscape)
                 keypadParams.setMarginStart(host.getResources().getDimensionPixelSize(tablet ? R.dimen.dp_12 : R.dimen.dp_8));
             else

@@ -30,19 +30,19 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/dp_26"
+        android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/dp_8">
 
         <TextView
             android:id="@+id/cloud_address_cancel"
-            style="@style/PenButton"
+            style="@style/McDialogAction"
             android:layout_width="@dimen/dp_0"
             android:layout_weight="1"
             android:text="@string/ui_activity_staff_editor_dialog_staff_edit_cancel_text" />
 
         <TextView
             android:id="@+id/settings_save_cloud"
-            style="@style/PenPrimary"
+            style="@style/McDialogPrimary"
             android:layout_width="@dimen/dp_0"
             android:layout_marginStart="@dimen/dp_6"
             android:layout_weight="1"

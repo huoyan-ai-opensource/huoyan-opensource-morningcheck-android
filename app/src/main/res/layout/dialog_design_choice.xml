@@ -59,14 +59,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/mc_field_action"
-        android:clickable="true"
-        android:focusable="true"
-        android:fontFamily="@font/retail_sans"
-        android:gravity="center"
-        android:paddingTop="@dimen/dp_5"
-        android:paddingBottom="@dimen/dp_5"
         android:text="@string/activation_code_cancel"
         android:textColor="#293A51"
-        android:textSize="@dimen/sp_9"
         android:textStyle="bold" />
 </LinearLayout>

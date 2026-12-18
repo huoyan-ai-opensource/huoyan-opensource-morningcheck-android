@@ -95,14 +95,14 @@
 
                     <TextView
                         android:id="@+id/staff_edit_cancel"
-                        style="@style/PenButton"
+                        style="@style/McDialogAction"
                         android:layout_width="@dimen/dp_0"
                         android:layout_weight="1"
                         android:text="@string/ui_activity_staff_editor_dialog_staff_edit_cancel_text" />
 
                     <TextView
                         android:id="@+id/staff_edit_save"
-                        style="@style/PenPrimary"
+                        style="@style/McDialogPrimary"
                         android:layout_width="@dimen/dp_0"
                         android:layout_marginStart="@dimen/dp_4"
                         android:layout_weight="1"

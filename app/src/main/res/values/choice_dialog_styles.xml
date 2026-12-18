@@ -17,8 +17,8 @@
         <item name="android:minHeight">@dimen/dp_32</item>
     </style>
 
-    <style name="ChoiceClose" parent="ChoiceContent">
-        <item name="android:minHeight">@dimen/dp_26</item>
+    <style name="ChoiceClose" parent="McDialogAction">
+        <item name="android:layout_marginTop">@dimen/dp_10</item>
     </style>
 
     <style name="ChoiceTitle" parent="">

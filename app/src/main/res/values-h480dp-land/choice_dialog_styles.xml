@@ -16,8 +16,4 @@
     <style name="ChoiceRow" parent="">
         <item name="android:minHeight">@dimen/dp_32</item>
     </style>
-
-    <style name="ChoiceClose" parent="ChoiceContent">
-        <item name="android:minHeight">@dimen/dp_26</item>
-    </style>
 </resources>
