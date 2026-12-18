@@ -2,6 +2,15 @@
 
 本文件记录源码的用户可见变化；实际安装包和构建记录以 [GitHub Releases](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/releases) 与 [Actions](https://github.com/huoyan-ai-opensource/huoyan-opensource-morningcheck-android/actions) 为准。App、客户端 JAR、SDK 壳和模型分别版本，配套要求见[兼容表](docs/version-compatibility.md)。
 
+## 2.0.6
+
+- 晨检 App 升级为 `2.0.6`（`versionCode=8`）。客户端 JAR 保持 `2.1.1`，本次重新构建，减少 AIDL 实时图像回执在主线程上的重复排队。单独接入客户端时，请使用本版附件及对应的 `SHA256SUMS`。
+- 晨检按回执串行处理实时画面，预览画框与员工查档分开执行。人脸、头部和手部的连续采样次数可以分别设置。
+- 人脸录入使用同一帧复检并保存裁剪后的小图。员工管理支持启停，首次使用的空名册会初始化三名示例员工。
+- 检查结果分开展示异常明细和采集照片。记录详情按照片比例展示，点开后可翻页和全屏缩放。
+- 员工与晨检记录列表支持搜索和状态筛选。界面跟随系统字号，调整首页、弹窗与横竖屏布局。
+- 增加 XHX 补光控制，改进相机预览和 B02 开机后的 USB 授权处理。
+
 ## 2.0.5 — 2026-12-16
 
 - 晨检 App `2.0.5`（`versionCode=7`），配套客户端 JAR `2.1.1`。

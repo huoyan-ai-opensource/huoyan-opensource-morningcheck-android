@@ -61,7 +61,7 @@ bash gradlew :app:assembleDebug
 bash gradlew :app:testDebugUnitTest :huoyanClient:testDebugUnitTest
 ```
 
-The App consumes the committed `app/src/main/libs/huoyan-morningcheck-client-2.1.1.jar`; an App build does not update it automatically. After changing client source, run `:huoyanClient:updateAppSdkJar` before rebuilding the App. Generate the complete client ZIP with `:huoyanClient:clientDistribution`. The current source versions are App `2.0.5` (`versionCode=7`) and client JAR `2.1.1`, maintained separately. See the [changelog](CHANGELOG.md) and [compatibility requirements](docs/version-compatibility.md).
+The App consumes the committed `app/src/main/libs/huoyan-morningcheck-client-2.1.1.jar`; an App build does not update it automatically. After changing client source, run `:huoyanClient:updateAppSdkJar` before rebuilding the App. Generate the complete client ZIP with `:huoyanClient:clientDistribution`. The current source versions are App `2.0.6` (`versionCode=8`) and client JAR `2.1.1`, maintained separately. See the [changelog](CHANGELOG.md) and [compatibility requirements](docs/version-compatibility.md).
 
 The morning check App sends JPEG for detection, recognition, and enrollment over WebSocket, and RGB888 over AIDL. Existing client JAR methods default to RGB888. WebSocket callers can explicitly select `rgb`, `jpeg`, or `png`. Detection, recognition, and enrollment inputs are limited to 4096 pixels per side and 8,388,608 pixels per image. The client WebSocket queue holds up to 16 MiB, including image bytes and request headers.
 
