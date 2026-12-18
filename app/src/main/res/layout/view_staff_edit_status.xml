@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/staff_edit_group_status"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/dp_28"
+    android:orientation="horizontal"
+    android:visibility="gone">
+
+    <TextView
+        style="@style/PenCaption"
+        android:layout_width="@dimen/dp_0"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:labelFor="@+id/staff_edit_status"
+        android:paddingEnd="@dimen/dp_4"
+        android:text="@string/i18n_b_staff_status" />
+
+    <cc.huoyan.opensource.morningcheck.LandscapeSwitch
+        android:id="@id/staff_edit_status"
+        style="@style/McSystemSwitch"
+        android:contentDescription="@string/i18n_b_staff_status"
+        android:saveEnabled="false" />
+</LinearLayout>

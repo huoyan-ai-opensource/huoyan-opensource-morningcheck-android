@@ -15,6 +15,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -787,6 +788,33 @@ public final class AppStore extends SQLiteOpenHelper {
 
     public void saveRecord(JSONObject data) {
         save("records", data);
+    }
+
+    /** 仅初始化从未使用的名册，软删除或删空后都不补回测试人员。 */
+    public void seedTestStaffIfUnused() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            boolean unused;
+            try (Cursor cursor = db.rawQuery("SELECT 1 FROM staff_id_sequence WHERE singleton=1 AND value=0"
+                    + " AND EXISTS (SELECT 1 FROM staff_person_sequence WHERE singleton=1 AND value=0)"
+                    + " AND NOT EXISTS (SELECT 1 FROM staff) AND NOT EXISTS (SELECT 1 FROM records)", null)) {
+                unused = cursor.moveToFirst();
+            }
+            if (unused) {
+                // 重装 App 后 SDK 可能仍有旧人脸。新库随机选取 52 位起点，后续仍由原序列递增。
+                long personBase = (1L << 51) + (new SecureRandom().nextLong() >>> 13);
+                db.execSQL("UPDATE staff_person_sequence SET value=? WHERE singleton=1", new Object[]{personBase});
+                long now = System.currentTimeMillis();
+                for (int i = 1; i <= 3; i++) {
+                    createStaffProfile(Jsons.obj("name", "测试0" + i, "staff_no", "TEST00" + i,
+                            "created_at", now, "enabled", true, "face_registered", false, "health_expiry", ""));
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
     }
 
     public long createStaffProfile(JSONObject data) {

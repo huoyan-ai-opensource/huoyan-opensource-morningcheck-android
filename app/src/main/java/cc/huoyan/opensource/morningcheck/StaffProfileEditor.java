@@ -80,6 +80,7 @@ final class StaffProfileEditor {
         nameInput = null;
         numberInput = null;
         healthInput = null;
+        statusInput = null;
     }
 
     void requestCancel() {
@@ -93,7 +94,8 @@ final class StaffProfileEditor {
                 ? !nameDraft.isEmpty() || !numberDraft.isEmpty() || !healthDraft.isEmpty()
                 : !nameDraft.equals(expectedProfile.optString("name"))
                 || !numberDraft.equals(expectedProfile.optString("staff_no"))
-                || !healthDraft.equals(expectedProfile.optString("health_expiry"));
+                || !healthDraft.equals(expectedProfile.optString("health_expiry"))
+                || enabledDraft != expectedProfile.optBoolean("enabled", true);
         if (!changed) {
             cancelled.run();
             return;
@@ -106,20 +108,23 @@ final class StaffProfileEditor {
 
     void setInitialProfile(JSONObject current) {
         if (current == null || draftReady) return;
-        expectedProfile = obj("name", current.optString("name"),
-                "staff_no", current.optString("staff_no"), "health_expiry", current.optString("health_expiry"));
         nameDraft = current.optString("name");
         numberDraft = current.optString("staff_no");
         healthDraft = current.optString("health_expiry");
+        enabledDraft = current.optBoolean("enabled", true);
+        expectedProfile = obj("name", nameDraft, "staff_no", numberDraft,
+                "health_expiry", healthDraft, "enabled", enabledDraft);
         draftReady = true;
     }
 
     private JSONObject expectedProfile;
     private String nameDraft = "", numberDraft = "", healthDraft = "", feedback = "";
+    private boolean enabledDraft = true;
     private boolean draftReady, formLoading, saving, missingEmployee;
     private int readVersion;
     private EditText nameInput, numberInput;
     private TextView healthInput;
+    private LandscapeSwitch statusInput;
     private HealthExpiryDialog dateDialog;
     private HealthDateSelection dateSelection;
     private boolean dateOpen;
@@ -136,6 +141,7 @@ final class StaffProfileEditor {
         nameDraft = state.getString("draft_name", "");
         numberDraft = state.getString("draft_number", "");
         healthDraft = state.getString("draft_health", "");
+        enabledDraft = state.getBoolean("draft_enabled", true);
         feedback = state.getString("feedback", "");
         selectedField = Math.max(0, Math.min(FIELD_GROUPS.length - 1, state.getInt("selected_field", 0)));
         dateOpen = state.getBoolean("date_open");
@@ -190,6 +196,7 @@ final class StaffProfileEditor {
         if (nameInput == null) return;
         nameDraft = nameInput.getText().toString();
         numberDraft = numberInput.getText().toString();
+        if (staffId > 0) enabledDraft = statusInput.isChecked();
     }
 
     void saveState(Bundle state) {
@@ -199,6 +206,7 @@ final class StaffProfileEditor {
         state.putString("draft_name", nameDraft);
         state.putString("draft_number", numberDraft);
         state.putString("draft_health", healthDraft);
+        state.putBoolean("draft_enabled", enabledDraft);
         state.putBoolean("date_open", dateOpen);
         if (dateSelection != null) {
             state.putString("date_selected", dateSelection.selected().toString());
@@ -228,6 +236,12 @@ final class StaffProfileEditor {
         nameInput = content.findViewById(R.id.staff_edit_name);
         numberInput = content.findViewById(R.id.staff_edit_number);
         healthInput = content.findViewById(R.id.staff_edit_health);
+        statusInput = content.findViewById(R.id.staff_edit_status);
+        View statusRow = content.findViewById(R.id.staff_edit_group_status);
+        statusRow.setVisibility(staffId > 0 ? View.VISIBLE : View.GONE);
+        statusRow.setOnClickListener(view -> {
+            if (active && statusInput.isEnabled()) statusInput.toggle();
+        });
         showDraft();
         healthInput.setOnClickListener(view -> openDatePicker());
         content.findViewById(R.id.staff_edit_save).setOnClickListener(view -> saveProfile());
@@ -295,6 +309,7 @@ final class StaffProfileEditor {
         nameInput.setText(nameDraft);
         numberInput.setText(numberDraft);
         showHealthDate();
+        statusInput.setChecked(enabledDraft);
     }
 
     private void showHealthDate() {
@@ -370,6 +385,11 @@ final class StaffProfileEditor {
                     else if (!draftReady) {
                         setInitialProfile(current);
                         showDraft();
+                    } else if (expectedProfile != null && !expectedProfile.has("enabled")) {
+                        // 旧版本保存的表单没有启停字段，恢复时以档案当前值为准。
+                        enabledDraft = current.optBoolean("enabled", true);
+                        put(expectedProfile, "enabled", enabledDraft);
+                        statusInput.setChecked(enabledDraft);
                     }
                     formLoading = false;
                     host.loaded = true;
@@ -408,6 +428,8 @@ final class StaffProfileEditor {
         boolean designDialog = host instanceof StaffEditActivity && ((StaffEditActivity) host).isDialogEditor();
         numberInput.setEnabled(enabled && (!designDialog || staffId <= 0));
         healthInput.setEnabled(enabled);
+        statusInput.setEnabled(enabled);
+        content.findViewById(R.id.staff_edit_group_status).setEnabled(enabled);
         content.findViewById(R.id.staff_edit_previous_field).setEnabled(enabled && selectedField > 0);
         content.findViewById(R.id.staff_edit_next_field).setEnabled(enabled && selectedField + 1 < FIELD_GROUPS.length);
         View save = content.findViewById(R.id.staff_edit_save);
@@ -425,7 +447,8 @@ final class StaffProfileEditor {
         if (expected == null) return false;
         for (String key : new String[]{"name", "staff_no", "health_expiry"})
             if (!current.optString(key).equals(expected.optString(key))) return false;
-        return true;
+        return !expected.has("enabled")
+                || current.optBoolean("enabled", true) == expected.optBoolean("enabled", true);
     }
 
     private void saveProfile() {
@@ -455,6 +478,9 @@ final class StaffProfileEditor {
         final JSONObject changes = obj("name", nameDraft.trim(),
                 "staff_no", staffNumber, "health_expiry", expiry);
         final JSONObject expected = expectedProfile == null ? null : Jsons.copy(expectedProfile);
+        // 只在操作员切换启停时带上该字段，避免旧表单写回并发更新的状态。
+        if (staffId > 0 && expected != null && enabledDraft != expected.optBoolean("enabled", true))
+            put(changes, "enabled", enabledDraft);
         saving = true;
         savingProfile = Jsons.copy(changes);
         feedback = "";
@@ -471,7 +497,7 @@ final class StaffProfileEditor {
                 } else {
                     if (expected == null)
                         throw new IllegalStateException(host.getString(R.string.i18n_b_reload_before_save));
-                    // 仅比较并修改本页资料字段；人脸回执及启停按钮不会被旧表单覆盖。
+                    // 合并表单字段，保留人脸样本回执和人员标识。
                     host.store.patchStaffProfile(staffId, expected, changes);
                     savedId = staffId;
                 }

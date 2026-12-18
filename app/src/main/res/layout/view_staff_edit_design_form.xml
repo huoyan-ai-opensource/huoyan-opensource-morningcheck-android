@@ -124,4 +124,6 @@
             android:minHeight="@dimen/dp_24"
             android:text="@string/ui_view_staff_edit_design_form_staff_edit_health_text" />
     </LinearLayout>
+
+    <include layout="@layout/view_staff_edit_status" />
 </LinearLayout>

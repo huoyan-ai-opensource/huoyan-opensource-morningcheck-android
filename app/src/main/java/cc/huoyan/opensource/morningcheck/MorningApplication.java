@@ -98,6 +98,11 @@ public final class MorningApplication extends android.app.Application {
         // 只在进程启动时恢复中断状态，页面切换不能把仍在上传的记录误判为中断。
         io.execute(() -> {
             try {
+                store.seedTestStaffIfUnused();
+            } catch (Exception error) {
+                android.util.Log.e("晨检存储", "初始化测试员工失败", error);
+            }
+            try {
                 store.recoverInterruptedUploads();
             } catch (Exception error) {
                 android.util.Log.e("晨检存储", "恢复上传状态失败", error);
