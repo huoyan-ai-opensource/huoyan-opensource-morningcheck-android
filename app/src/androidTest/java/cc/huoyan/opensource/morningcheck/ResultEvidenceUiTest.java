@@ -885,26 +885,28 @@ public final class ResultEvidenceUiTest {
         assertTrue("照片区应有实际可用高度", photos.getHeight() > photos.getPaddingTop() + photos.getPaddingBottom());
         assertTrue("照片列表应完成实际卡片布局", photos.getChildCount() > 0);
         int available = photos.getHeight() - photos.getPaddingTop() - photos.getPaddingBottom();
-        int columns = landscape ? 3 : 2;
+        int columns = landscape && photos.getAdapter().getItemCount() == 1 ? 1 : 2;
         int gap = activity.getResources().getDimensionPixelSize(R.dimen.dp_6);
         int expectedWidth = (photos.getWidth() - photos.getPaddingLeft() - photos.getPaddingRight()
                 - gap * (columns - 1)) / columns;
         for (int i = 0; i < photos.getChildCount(); i++) {
             View cell = photos.getChildAt(i);
+            assertTrue("照片列应等宽铺满可用宽度", Math.abs(expectedWidth - cell.getWidth()) <= 1);
+            ImageView image = cell.findViewById(R.id.result_photo_image);
+            View frame = (View) image.getParent();
+            TextView label = cell.findViewById(R.id.result_photo_label);
+            float ratio = image.getDrawable() == null ? 9f / 16f
+                    : (float) image.getDrawable().getIntrinsicHeight() / image.getDrawable().getIntrinsicWidth();
+            assertEquals("照片区应随实际图片等比展示", Math.round(frame.getWidth() * ratio), frame.getHeight());
+            assertTrue("照片标签应有自然文字高度", label.getHeight() > 0);
             if (landscape) {
-                assertEquals("横屏照片卡片宽度应按当前照片区均分", expectedWidth, cell.getWidth());
-                assertEquals("横屏照片卡片应完整适应照片区高度", available, cell.getHeight());
+                assertEquals("横屏卡片按照片和标签收高，过高时保留滚动空间",
+                        Math.min(available, frame.getHeight() + label.getHeight()), cell.getHeight());
                 assertEquals("横屏照片卡片顶部不能越出列表", photos.getPaddingTop(), cell.getTop());
-                assertEquals("横屏照片卡片底部不能越出列表", photos.getHeight() - photos.getPaddingBottom(), cell.getBottom());
+                assertTrue("横屏照片卡片底部不能越出列表", cell.getBottom() <= photos.getHeight() - photos.getPaddingBottom());
             } else {
-                assertTrue("竖屏照片两列应等宽铺满可用宽度", Math.abs(expectedWidth - cell.getWidth()) <= 1);
-                ImageView image = cell.findViewById(R.id.result_photo_image);
-                View frame = (View) image.getParent();
-                TextView label = cell.findViewById(R.id.result_photo_label);
-                assertEquals("竖屏照片区应保持4:3比例", Math.round(frame.getWidth() * 3f / 4f), frame.getHeight());
-                assertTrue("竖屏照片标签应有自然文字高度", label.getHeight() > 0);
-                assertTrue("竖屏照片卡片应按照片和标签自然高度排列",
-                        Math.abs(frame.getHeight() + label.getHeight() - cell.getHeight()) <= 1);
+                assertTrue("竖屏同排卡片应完整容纳照片和标签",
+                        frame.getHeight() + label.getHeight() <= cell.getHeight());
                 assertTrue("竖屏照片卡片左侧不能横向溢出", cell.getLeft() >= photos.getPaddingLeft());
                 assertTrue("竖屏照片卡片右侧不能横向溢出", cell.getRight() <= photos.getWidth() - photos.getPaddingRight());
             }

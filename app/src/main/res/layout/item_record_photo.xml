@@ -2,6 +2,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/mc_result_photo_background"
+    android:clipToOutline="true"
     android:orientation="vertical">
 
     <cc.huoyan.opensource.morningcheck.RecordPhotoFrameLayout
@@ -13,7 +14,6 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@string/business_photo_description"
-            android:padding="@dimen/dp_2"
             android:scaleType="fitCenter" />
 
         <TextView

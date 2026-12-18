@@ -322,8 +322,8 @@ public final class ResultActivity extends RecordSupportActivity {
         headHandView.setText(!headHandKnown ? getString(R.string.i18n_b_not_recorded) : headHandOk ? getString(R.string.i18n_b_normal) : getString(R.string.i18n_b_has_findings));
         headHandView.setTextColor(ContextCompat.getColor(this, !headHandKnown ? R.color.mc_muted : headHandOk ? R.color.mc_green : R.color.mc_orange));
         TextView findingTitle = view.findViewById(R.id.result_findings_title);
-        if (findingTitle != null)
-            findingTitle.setText(ok ? getString(R.string.i18n_b_check_notes) : getString(R.string.i18n_b_finding_details));
+        view.findViewById(R.id.result_findings_card).setVisibility(ok ? View.GONE : View.VISIBLE);
+        findingTitle.setText(ok ? getString(R.string.i18n_b_check_notes) : getString(R.string.i18n_b_finding_details));
         findingTitle.setVisibility(ok ? View.GONE : View.VISIBLE);
         view.findViewById(R.id.result_findings_scroll).setVisibility(ok ? View.GONE : View.VISIBLE);
         JSONArray issues = record.optJSONArray("findings");
@@ -412,9 +412,10 @@ public final class ResultActivity extends RecordSupportActivity {
                 @Override
                 public void measureChildWithMargins(View child, int widthUsed, int heightUsed) {
                     int gap = getResources().getDimensionPixelSize(R.dimen.dp_6);
-                    // 父布局按权重多轮测量，每轮都按当前视口分配三张卡片的宽度。
-                    child.getLayoutParams().width = Math.max(1, (getWidth() - getPaddingLeft()
-                            - getPaddingRight() - gap * 2) / 3);
+                    // 两张照片连同间隔占满视口，奇数像素留给第二张。
+                    int available = getWidth() - getPaddingLeft() - getPaddingRight();
+                    int width = getItemCount() == 1 ? available : (available - gap + (getPosition(child) & 1)) / 2;
+                    child.getLayoutParams().width = Math.max(1, width);
                     super.measureChildWithMargins(child, widthUsed, heightUsed);
                 }
             });
@@ -559,6 +560,8 @@ public final class ResultActivity extends RecordSupportActivity {
         void clear() {
             version++;
             position = -1;
+            View viewport = row.findViewById(R.id.result_photo_viewport);
+            if (viewport != null) viewport.scrollTo(0, 0);
             image.setImageDrawable(null);
             image.setOnClickListener(null);
             row.setOnClickListener(null);

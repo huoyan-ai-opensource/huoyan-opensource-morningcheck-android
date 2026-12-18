@@ -28,7 +28,8 @@ import java.util.concurrent.CancellationException;
 import cc.huoyan.opensource.morningcheck.data.RecordPhotos;
 
 /**
- * 当前记录的照片一次采样到内存，翻页只滚动视图；离页时统一回收。
+ * 弹窗沿用独立页面的生命周期，查看照片时暂停结果页的自动跳转。
+ * 当前记录的照片一次采样到内存，翻页只滚动视图，离页时统一回收。
  */
 public final class RecordPhotoActivity extends BaseMorningActivity {
     public static final String EXTRA_PHOTO_INDEX = "photo_index";
@@ -69,10 +70,14 @@ public final class RecordPhotoActivity extends BaseMorningActivity {
     }
 
     @Override
+    protected void bindHeader(View root) {
+        // 弹窗使用照片标题，遮罩和关闭按钮都只返回原来的记录。
+        root.setOnClickListener(v -> finish());
+        root.findViewById(R.id.photo_close).setOnClickListener(v -> finish());
+    }
+
+    @Override
     protected void bindPage() {
-        findViewById(R.id.header_home).setOnClickListener(v -> finish());
-        ((TextView) findViewById(R.id.header_back_label)).setText(R.string.department_back);
-        ((TextView) findViewById(R.id.header_page_title)).setText(getString(R.string.i18n_b_check_photos));
         pager = content.findViewById(R.id.photo_pager);
         pager.setLayoutManager(new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));
         pager.setItemAnimator(null);
@@ -82,12 +87,18 @@ public final class RecordPhotoActivity extends BaseMorningActivity {
             @Override
             public void onScrollStateChanged(RecyclerView list, int state) {
                 if (state != RecyclerView.SCROLL_STATE_IDLE || batch == null) return;
-                View snapped = snapHelper.findSnapView(list.getLayoutManager());
-                if (snapped == null) return;
-                int position = list.getChildAdapterPosition(snapped);
-                if (position == RecyclerView.NO_POSITION) return;
-                selected = position;
-                updatePhoto();
+                // 松手后分页器可能还要按旧宽度补滚，完全停稳再按新照片调整弹窗大小。
+                list.post(() -> {
+                    if (list != pager || batch == null || list.getScrollState() != RecyclerView.SCROLL_STATE_IDLE)
+                        return;
+                    View snapped = snapHelper.findSnapView(list.getLayoutManager());
+                    if (snapped == null) return;
+                    int position = list.getChildAdapterPosition(snapped);
+                    if (position == RecyclerView.NO_POSITION) return;
+                    selected = position;
+                    fitSelectedPhoto();
+                    updatePhoto();
+                });
             }
         });
         content.findViewById(R.id.photo_previous).setOnClickListener(v -> changePhoto(-1));
@@ -197,9 +208,17 @@ public final class RecordPhotoActivity extends BaseMorningActivity {
         if (pager == null) return;
         if (batch != null && pager.getAdapter() == null) {
             pager.setAdapter(new PhotoPages());
-            ((LinearLayoutManager) pager.getLayoutManager()).scrollToPositionWithOffset(selected, 0);
+            fitSelectedPhoto();
         }
         updatePhoto();
+    }
+
+    private void fitSelectedPhoto() {
+        Bitmap bitmap = batch.images.get(selected);
+        RecordPhotoDialogLayout dialog = findViewById(R.id.main_root);
+        boolean resized = bitmap != null && dialog.fitPhoto(bitmap.getWidth(), bitmap.getHeight());
+        if (resized || pager.getChildCount() == 0)
+            ((LinearLayoutManager) pager.getLayoutManager()).scrollToPositionWithOffset(selected, 0);
     }
 
     private void updatePhoto() {
@@ -228,6 +247,7 @@ public final class RecordPhotoActivity extends BaseMorningActivity {
         content.findViewById(R.id.photo_next).setEnabled(count > 0 && selected < count - 1);
         for (int id : new int[]{R.id.photo_previous, R.id.photo_next}) {
             View action = content.findViewById(id);
+            action.setVisibility(count == 1 ? View.GONE : View.VISIBLE);
             action.setAlpha(action.isEnabled() ? 1f : .45f);
         }
     }

@@ -158,6 +158,7 @@
             android:name=".RecordPhotoActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize"
             android:exported="false"
+            android:theme="@style/McStaffEditorTheme"
             android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />
         <activity
             android:name=".SdkDetailsActivity"

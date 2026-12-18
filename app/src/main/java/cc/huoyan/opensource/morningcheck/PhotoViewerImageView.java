@@ -1,7 +1,9 @@
 package cc.huoyan.opensource.morningcheck;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
@@ -18,6 +20,8 @@ import androidx.appcompat.widget.AppCompatImageView;
 public final class PhotoViewerImageView extends AppCompatImageView {
     private final Matrix transform = new Matrix();
     private final RectF imageBounds = new RectF();
+    private final Path photoClip = new Path();
+    private final float cornerRadius;
     private final GestureDetector taps;
     private final ScaleGestureDetector scaling;
     private final int touchSlop;
@@ -27,6 +31,7 @@ public final class PhotoViewerImageView extends AppCompatImageView {
 
     public PhotoViewerImageView(Context context, AttributeSet attributes) {
         super(context, attributes);
+        cornerRadius = getResources().getDimension(R.dimen.mc_corner_control);
         setScaleType(ScaleType.MATRIX);
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         taps = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -90,6 +95,7 @@ public final class PhotoViewerImageView extends AppCompatImageView {
     private void fitImage() {
         zoom = 1f;
         transform.reset();
+        photoClip.reset();
         Drawable drawable = getDrawable();
         if (drawable != null && drawable.getIntrinsicWidth() > 0 && drawable.getIntrinsicHeight() > 0
                 && getWidth() > 0 && getHeight() > 0) {
@@ -97,8 +103,29 @@ public final class PhotoViewerImageView extends AppCompatImageView {
             RectF target = new RectF(0, 0, getWidth() - getPaddingLeft() - getPaddingRight(),
                     getHeight() - getPaddingTop() - getPaddingBottom());
             transform.setRectToRect(source, target, Matrix.ScaleToFit.CENTER);
+            if (!zoomEnabled) {
+                // 弹窗可能比竖图更宽，让圆角贴着等比缩放后的照片边界。
+                transform.mapRect(imageBounds, source);
+                imageBounds.offset(getPaddingLeft(), getPaddingTop());
+                photoClip.addRoundRect(imageBounds, cornerRadius, cornerRadius, Path.Direction.CW);
+            }
         }
         setImageMatrix(transform);
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        if (photoClip.isEmpty()) {
+            super.onDraw(canvas);
+            return;
+        }
+        int saved = canvas.save();
+        try {
+            canvas.clipPath(photoClip);
+            super.onDraw(canvas);
+        } finally {
+            canvas.restoreToCount(saved);
+        }
     }
 
     private void scaleTo(float next, float focusX, float focusY) {
