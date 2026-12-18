@@ -20,4 +20,11 @@
         android:layout_width="@dimen/dp_0"
         android:layout_weight="1"
         android:text="GPIO" />
+
+    <TextView
+        android:id="@+id/lighting_xhx_mode"
+        style="@style/McLightingMode"
+        android:layout_width="@dimen/dp_0"
+        android:layout_weight="1"
+        android:text="@string/lighting_xhx_mode" />
 </LinearLayout>

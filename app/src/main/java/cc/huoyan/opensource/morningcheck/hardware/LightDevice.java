@@ -1,9 +1,12 @@
 package cc.huoyan.opensource.morningcheck.hardware;
 
 import android.serialport.SerialPort;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.system.OsConstants;
 
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -17,6 +20,7 @@ import java.util.List;
 final class LightDevice {
 
     static LightController.Device open(LightConfig config) throws IOException {
+        if (LightConfig.XHX.equals(config.mode)) return openXhx();
         if (LightConfig.GPIO.equals(config.mode)) return openGpio(config);
         File path = new SerialDeviceFile(config.path);
         if (!path.getCanonicalPath().startsWith("/dev/"))
@@ -45,6 +49,36 @@ final class LightDevice {
             @Override
             public void close() {
                 serial.tryClose();
+            }
+        };
+    }
+
+    private static LightController.Device openXhx() throws IOException {
+        LightConfig fixed = LightConfig.XHX_CONFIG;
+        File node = new File(fixed.path);
+        if (!node.exists()) throw new IOException("未找到 XHX 灯控节点");
+        if (!node.canWrite()) throw new IOException("没有 XHX 灯控写入权限，请联系设备供应商配置");
+        return new LightController.Device() {
+            @Override
+            public void setOn(boolean on) throws IOException {
+                // 与板厂 echo 1 / echo 0 一致，每次单独打开已有节点，写入电平和换行后关闭。
+                byte[] command = ((on ? fixed.onLevel : fixed.offLevel) + "\n").getBytes(StandardCharsets.US_ASCII);
+                try {
+                    FileDescriptor fd = Os.open(fixed.path, OsConstants.O_WRONLY, 0);
+                    try {
+                        if (Os.write(fd, command, 0, command.length) != command.length)
+                            throw new IOException("XHX 灯控指令写入不完整");
+                    } finally {
+                        Os.close(fd);
+                    }
+                } catch (ErrnoException error) {
+                    throw new IOException(error.getMessage(), error);
+                }
+            }
+
+            @Override
+            public void close() {
+                // 单次指令已关闭节点，无常驻句柄。
             }
         };
     }

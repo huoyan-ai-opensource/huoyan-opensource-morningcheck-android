@@ -23,6 +23,7 @@
 
             <TextView
                 style="@style/McLightingLabel"
+                android:layout_weight="0.7"
                 android:text="@string/lighting_control_mode" />
 
             <include

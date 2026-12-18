@@ -103,6 +103,7 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
         binding = false;
         findViewById(R.id.lighting_serial_mode).setOnClickListener(v -> changeMode(LightConfig.SERIAL));
         findViewById(R.id.lighting_gpio_mode).setOnClickListener(v -> changeMode(LightConfig.GPIO));
+        findViewById(R.id.lighting_xhx_mode).setOnClickListener(v -> changeMode(LightConfig.XHX));
         findViewById(R.id.lighting_save).setOnClickListener(v -> saveConfiguration());
         findViewById(R.id.lighting_test_on).setOnClickListener(v -> test(true));
         findViewById(R.id.lighting_test_off).setOnClickListener(v -> test(false));
@@ -220,12 +221,12 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
 
     private void showMode() {
         boolean serial = LightConfig.SERIAL.equals(mode);
+        boolean gpioMode = LightConfig.GPIO.equals(mode);
         findViewById(R.id.lighting_serial_fields).setVisibility(serial ? View.VISIBLE : View.GONE);
-        findViewById(R.id.lighting_gpio_fields).setVisibility(serial ? View.GONE : View.VISIBLE);
-        View gpioMap = findViewById(R.id.lighting_gpio_map);
-        if (gpioMap != null) gpioMap.setVisibility(serial ? View.GONE : View.VISIBLE);
+        findViewById(R.id.lighting_gpio_fields).setVisibility(gpioMode ? View.VISIBLE : View.GONE);
         styleMode(R.id.lighting_serial_mode, serial);
-        styleMode(R.id.lighting_gpio_mode, !serial);
+        styleMode(R.id.lighting_gpio_mode, gpioMode);
+        styleMode(R.id.lighting_xhx_mode, LightConfig.XHX.equals(mode));
     }
 
     private void styleMode(int id, boolean selected) {
@@ -240,6 +241,7 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
     }
 
     private LightConfig configuration() {
+        if (LightConfig.XHX.equals(mode)) return LightConfig.XHX_CONFIG;
         rememberForm();
         try {
             return new LightConfig(mode, path, LightConfig.SERIAL.equals(mode) ? Integer.parseInt(baud) : LightConfig.DEFAULT_BAUD,
@@ -256,7 +258,8 @@ public final class LightingSettingsActivity extends BaseMorningActivity {
             LightConfig config = configuration();
             stopTest();
             config.save(prefs);
-            prefs.edit().putInt("light_command_format", commandFormat).apply();
+            if (LightConfig.SERIAL.equals(mode))
+                prefs.edit().putInt("light_command_format", commandFormat).apply();
             toast(getString(R.string.lighting_saved_short));
         } catch (IllegalArgumentException invalid) {
             showError(invalid.getMessage());

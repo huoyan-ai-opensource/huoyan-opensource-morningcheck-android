@@ -53,4 +53,5 @@
 
     <string name="lighting_configuration_title">补光参数</string>
     <string name="lighting_control_mode">控制方式</string>
+    <string name="lighting_xhx_mode">XHX 灯控</string>
 </resources>

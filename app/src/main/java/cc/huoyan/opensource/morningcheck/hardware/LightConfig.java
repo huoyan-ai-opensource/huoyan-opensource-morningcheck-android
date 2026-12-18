@@ -11,13 +11,15 @@ import java.util.Set;
  * 补光灯配置与旧版协议一致；测温串口与灯光串口分别保存。
  */
 public final class LightConfig {
-    public static final String SERIAL = "serial", GPIO = "gpio";
+    public static final String SERIAL = "serial", GPIO = "gpio", XHX = "xhx";
     public static final String DEFAULT_PATH = "/dev/ttyUSB0";
     public static final String DEFAULT_GPIO = "122,148";
     public static final int DEFAULT_BAUD = 115200;
     public static final int ASCII = 0, DECIMAL = 10, HEXADECIMAL = 16;
     // 默认按旧版发送文本 A00101A0 / A00100A0，切换进制只改变表示，不改变实际字节。
     public static final String DEFAULT_ON_COMMAND = "ASCII:A00101A0", DEFAULT_OFF_COMMAND = "ASCII:A00100A0";
+    // XHX 的节点和电平由板厂固定，手动试灯与自动补光共用，独立于串口和 GPIO 参数。
+    public static final LightConfig XHX_CONFIG = new LightConfig(XHX, "/dev/xhx/cashbox_en", 0, "", 1, 0, "", "");
     public final String mode, path, onCommand, offCommand;
     public final int baud, onLevel, offLevel;
     private final int[] gpio;
@@ -36,7 +38,7 @@ public final class LightConfig {
             if (Arrays.equals(commandBytes(this.onCommand), commandBytes(this.offCommand)))
                 throw new IllegalArgumentException("开启与关闭指令不能相同");
         }
-        if (!SERIAL.equals(mode) && !GPIO.equals(mode))
+        if (!SERIAL.equals(mode) && !GPIO.equals(mode) && !XHX.equals(mode))
             throw new IllegalArgumentException("请选择灯光控制方式");
         this.mode = mode;
         this.path = path == null ? "" : path.trim();
@@ -83,6 +85,7 @@ public final class LightConfig {
     public static LightConfig read(SharedPreferences prefs) {
         try {
             String mode = prefs.getString("light_mode", SERIAL);
+            if (XHX.equals(mode)) return XHX_CONFIG;
             return new LightConfig(mode,
                     prefs.getString("light_serial_path", DEFAULT_PATH),
                     SERIAL.equals(mode) ? Integer.parseInt(prefs.getString("light_baud", String.valueOf(DEFAULT_BAUD))) : DEFAULT_BAUD,
@@ -109,7 +112,7 @@ public final class LightConfig {
         if (SERIAL.equals(mode))
             edit.putString("light_serial_path", path).putString("light_baud", String.valueOf(baud))
                     .putString("light_on_command", onCommand).putString("light_off_command", offCommand);
-        else
+        else if (GPIO.equals(mode))
             edit.putString("light_gpio", gpioSelections()).putString("light_on_level", String.valueOf(onLevel))
                     .putString("light_off_level", String.valueOf(offLevel));
         edit.apply();

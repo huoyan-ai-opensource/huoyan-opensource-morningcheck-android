@@ -216,6 +216,9 @@
         <item>"Lighting configuration is missing"</item>
         <item>"Light-on command sent. Check the physical light."</item>
         <item>"Light-off command sent"</item>
+        <item>"XHX lighting device not found"</item>
+        <item>"Ask the device supplier to grant write access to the XHX lighting device"</item>
+        <item>"The XHX lighting command was only partially written"</item>
         <item>"The selected path is not a serial device"</item>
         <item>"No read permission for the lighting serial port"</item>
         <item>"No write permission for the lighting serial port"</item>

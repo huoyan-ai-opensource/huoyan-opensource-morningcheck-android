@@ -2,4 +2,5 @@
 <resources>
     <string name="lighting_configuration_title">Lighting settings</string>
     <string name="lighting_control_mode">Control mode</string>
+    <string name="lighting_xhx_mode">XHX LED</string>
 </resources>

@@ -303,6 +303,9 @@
         <item>"缺少灯光配置"</item>
         <item>"开灯命令已发送，请确认实际灯光"</item>
         <item>"关灯命令已发送"</item>
+        <item>"未找到 XHX 灯控节点"</item>
+        <item>"没有 XHX 灯控写入权限，请联系设备供应商配置"</item>
+        <item>"XHX 灯控指令写入不完整"</item>
         <item>"所选路径不是串口设备"</item>
         <item>"没有灯光串口读取权限"</item>
         <item>"没有灯光串口写入权限"</item>
