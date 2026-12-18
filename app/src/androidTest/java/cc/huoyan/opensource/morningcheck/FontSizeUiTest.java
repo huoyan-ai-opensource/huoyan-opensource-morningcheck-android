@@ -844,7 +844,7 @@ public final class FontSizeUiTest {
                 break;
             case "enrollment_faces":
                 rowLayout = R.layout.item_face_sample;
-                label = "face_sample_uid";
+                label = "face_sample_delete";
                 break;
             case "record_detail_fields":
                 rowLayout = R.layout.item_record_design_field;
@@ -871,7 +871,7 @@ public final class FontSizeUiTest {
         }
         View row = LayoutInflater.from(viewport.getContext()).inflate(rowLayout, viewport, false);
         TextView key = (TextView) required(row, label);
-        key.setText("检查数据");
+        if (rowLayout != R.layout.item_face_sample) key.setText("检查数据");
         int columns = viewport instanceof GridView ? Math.max(1, ((GridView) viewport).getNumColumns()) : 1;
         if (viewport instanceof RecyclerView
                 && ((RecyclerView) viewport).getLayoutManager() instanceof GridLayoutManager)

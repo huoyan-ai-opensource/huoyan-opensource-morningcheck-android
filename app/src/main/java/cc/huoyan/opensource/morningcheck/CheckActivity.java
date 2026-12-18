@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Log;
+import android.view.TextureView;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -25,6 +27,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 import cc.huoyan.morningcheck.sdk.client.HuoyanClient;
 import cc.huoyan.opensource.morningcheck.camera.CameraImageOptions;
@@ -47,6 +52,7 @@ import cc.huoyan.opensource.morningcheck.hardware.TemperatureSource;
  * 现场晨检仅负责连续采集流水线；完成后通过记录 ID 打开独立结果页面。
  */
 public final class CheckActivity extends CameraMorningActivity {
+    static final String FACE_FLOW_TAG = "McFaceFlow";
     private static final String IDENTITY_VOICE_KEY = "stage:IDENTITY";
     private static final String STATE_IDENTITY_VOICE_ANNOUNCED = "check.identity_voice_announced";
     private static final String STATE_CONNECTION_LOST = "check.connection_lost";
@@ -59,7 +65,9 @@ public final class CheckActivity extends CameraMorningActivity {
     private MorningVoice speech;
     private boolean identityVoiceAnnounced;
     private boolean connectionLost;
-    private boolean paused, frameBusy, saving, waitingDeparture, resultOpened, resumed;
+    private volatile boolean paused, saving, resumed;
+    private boolean frameBusy, waitingDeparture, resultOpened;
+    private long stageStartedNanos;
     private long lastPerson;
     private long staffCount;
     private int staffLoadRequest;
@@ -70,27 +78,37 @@ public final class CheckActivity extends CameraMorningActivity {
     private String sensorState = "";
     private double liveTemperature = Double.NaN;
     private long temperatureReceivedAt, identityReceivedAt, temperatureReceivedNanos, candidateFrameNanos;
-    private boolean facePreviewBusy;
+    private long lastFaceLossNanos;
+    // 本地定位不占员工档案的存储线程。一次只接收一帧，忙时由相机丢弃中间帧。
+    private final ExecutorService facePreviewWorker = Executors.newSingleThreadExecutor(
+            task -> new Thread(task, "晨检-预览定位"));
+    private volatile boolean facePreviewBusy;
     private int facePreviewGeneration;
-    private int faceOverlayGeneration;
+    private static final long BOX_LOSS_GRACE_NANOS = 350_000_000L;
+    private final Runnable overlayExpiry = this::expireOverlay;
+    private long overlayDeadlineNanos;
+    private volatile long identifyingFrameNanos;
+    private long emptyFaceFrameNanos, emptyFaceDeadlineMs;
+    private final Runnable emptyFaceExpiry = this::clearLostFaceIfDue;
+    private Runnable pendingOverlay;
     private CameraSource.Frame facePreviewFrame;
     private JSONArray facePreviewBoxes;
-    private CheckPipeline.Stage facePreviewStage;
-    private int facePreviewSession, facePreviewAppliedGeneration;
-    private boolean facePreviewMirror;
     private static final long SAMPLE_MAX_AGE_MS = 5_000;
     private TextView checkHint, checkPromptLabel, checkPerson, checkPersonDetail, checkProgress, checkTemperature, pauseButton;
     private Boolean checkPromptWarning;
     private CheckPipeline pipeline;
     private AlertDialog exitDialog;
     private boolean exitRequested, exitApproved, pausedBeforeExit;
-    private boolean dialogCapturePaused, rebuildingPreview, previewPausedForDialog;
+    private volatile boolean dialogCapturePaused;
+    private boolean rebuildingPreview, previewPausedForDialog;
     private CheckPipeline.Rules checkRules;
     private final FacePresencePolicy facePresence = new FacePresencePolicy();
     private CheckPipeline.Stage facePresenceStage;
     private final Runnable facePresenceExpiry = this::updateVoice;
     private boolean temperatureRequested;
     private final Runnable temperaturePresenceExpiry = () -> {
+        traceFace("测温在场时限到达", null);
+        expireTemperaturePresence();
         syncTemperatureWithFace();
         updateCheck();
     };
@@ -209,6 +227,7 @@ public final class CheckActivity extends CameraMorningActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        stageStartedNanos = System.nanoTime();
         resumed = true;
         if (!dialogCapturePaused) speech.resume();
         lightingResumed = true;
@@ -305,6 +324,7 @@ public final class CheckActivity extends CameraMorningActivity {
 
     @Override
     protected void onDestroy() {
+        facePreviewWorker.shutdownNow();
         dismissExitDialog();
         clearFacePresence();
         closeLighting();
@@ -404,7 +424,9 @@ public final class CheckActivity extends CameraMorningActivity {
         } catch (NumberFormatException e) {
             limit = 37.3;
         }
-        checkRules = new CheckPipeline.Rules(4, 4, 5, rule("head", true), rule("hat", true), rule("mask", true), limit);
+        checkRules = new CheckPipeline.Rules(CheckSampleRule.FACE.read(prefs),
+                CheckSampleRule.HEAD.read(prefs), CheckSampleRule.HAND.read(prefs),
+                rule("head", true), rule("hat", true), rule("mask", true), limit);
         pipeline = new CheckPipeline(checkRules);
         if (!rule("temperature", true)) pipeline.skipTemperature();
         // 身份流程一启动就排入首句；不等相机帧、脸框或上一位离场的识别回包。
@@ -444,13 +466,33 @@ public final class CheckActivity extends CameraMorningActivity {
         return captureSession.accepts(sdkReady(), sdkGeneration(), sdk.getStatus().optString("device_id"));
     }
 
+    // 用采集时刻关联预览定位、识别回执和画框，不记录人员、图片、坐标或体温值。
+    private void traceFace(String event, CameraSource.Frame frame) {
+        long now = System.nanoTime();
+        Log.i(FACE_FLOW_TAG, event + " 会话=" + session + " 请求=" + frameRequest
+                + (frame == null ? "" : " 帧=" + frame.receivedAtNanos / 1_000_000L
+                + " 帧龄ms=" + (now - frame.receivedAtNanos) / 1_000_000L)
+                + (pipeline == null ? "" : " 阶段=" + pipeline.getStage()
+                + " 计数=" + pipeline.getProgress() + "/" + pipeline.getRequiredSamples())
+                + " 在途=" + frameBusy + " 在场=" + facePresence.isPresent(now)
+                + " 测温=" + temperatureRequested + " 有读数=" + (temperatureReceivedAt != 0)
+                + " 框剩余ms=" + (overlayDeadlineNanos == 0 ? "无" : (overlayDeadlineNanos - now) / 1_000_000L));
+    }
+
     private void cancelFrame() {
+        cancelFrame(false);
+    }
+
+    private void cancelFrame(boolean enteringHead) {
+        if (pipeline != null) traceFace("取消采集 转头检=" + enteringHead, null);
         frameRequest++;
+        identifyingFrameNanos = 0;
         facePreviewGeneration++;
-        facePreviewBusy = false;
-        faceOverlayGeneration++;
         clearFacePresence();
-        if (overlay != null) overlay.show(null, 640, 480, false);
+        // 身份转头检仍用同一镜头。保留单脸框原有时限，切换步骤不等同于收到空框。
+        if (enteringHead && emptyFaceDeadlineMs == 0 && overlay != null && overlay.hasSingleFace()) {
+            pendingOverlay = null;
+        } else clearOverlay("取消采集");
         frameBusy = false;
         String request = activeFrameRequest;
         activeFrameRequest = null;
@@ -523,7 +565,9 @@ public final class CheckActivity extends CameraMorningActivity {
             return true;
         });
         FrameLayout preview = previewFrame(R.layout.view_check_camera_preview);
-        ((android.view.TextureView) preview.findViewById(R.id.camera_texture)).setOpaque(false);
+        TextureView texture = preview.findViewById(R.id.camera_texture);
+        texture.setOpaque(false);
+        overlay.roundPreviewCorners(texture);
         ((FrameLayout) view.findViewById(R.id.check_camera_slot)).addView(preview);
         checkHint = view.findViewById(R.id.check_hint);
         checkPromptLabel = view.findViewById(R.id.check_prompt_label);
@@ -534,6 +578,7 @@ public final class CheckActivity extends CameraMorningActivity {
         pauseButton = view.findViewById(R.id.check_pause);
         pauseButton.setText(paused ? getString(R.string.i18n_a_resume) : getString(R.string.i18n_a_pause));
         pauseButton.setOnClickListener(v -> {
+            stageStartedNanos = System.nanoTime();
             paused = !paused;
             session++;
             cancelFrame();
@@ -584,6 +629,8 @@ public final class CheckActivity extends CameraMorningActivity {
     }
 
     private void showCameraPreview(boolean visible) {
+        if (overlay != null && visible != (overlay.getVisibility() == View.VISIBLE))
+            traceFace("预览可见=" + visible, null);
         View texture = content == null ? null : content.findViewById(R.id.camera_texture);
         if (texture != null) texture.setAlpha(visible ? 1f : 0f);
         if (overlay != null) overlay.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
@@ -614,15 +661,20 @@ public final class CheckActivity extends CameraMorningActivity {
     }
 
     @Override
+    protected boolean needsCameraFrames() {
+        // 两路都还在处理时无需把 USB 回调再复制成整帧 RGB，硬件预览照常刷新。
+        return resumed && !saving && !capturePaused() && (identifyingFrameNanos == 0 || !facePreviewBusy);
+    }
+
+    @Override
     protected void onCameraFrame(CameraSource.Frame frame) {
-        if (!foreground || !resumed || !pageKey().equals("check") || pipeline == null || capturePaused() || saving
-                || currentRecord != null || !captureIsCurrent())
+        if (!needsCameraFrames() || !freshStageFrame(frame) || !foreground
+                || !pageKey().equals("check") || pipeline == null || currentRecord != null || !captureIsCurrent())
             return;
         if (!cameraError.isEmpty()) {
             cameraError = "";
             if (pipeline.getStage() == CheckPipeline.Stage.IDENTITY) startThermometer();
         }
-        updatePreviewStatus();
         CheckPipeline.Stage stage = pipeline.getStage();
         if (stage == CheckPipeline.Stage.RESULT) return;
         int expectedSession = session;
@@ -630,51 +682,122 @@ public final class CheckActivity extends CameraMorningActivity {
         if (stage == CheckPipeline.Stage.IDENTITY)
             updateFacePreview(frame, expectedSession, stage);
         if (frameBusy || SystemClock.elapsedRealtime() < nextFrameAt) return;
+        updatePreviewStatus();
+        submitFrame(frame, stage, expectedSession, false);
+    }
+
+    private boolean freshStageFrame(CameraSource.Frame frame) {
+        long age = System.nanoTime() - frame.receivedAtNanos;
+        return frame.receivedAtNanos >= stageStartedNanos && age >= 0 && age < FacePresencePolicy.MAX_AGE_NANOS;
+    }
+
+    private boolean currentFrameRequest(int request, int expectedSession, CheckPipeline.Stage stage,
+                                        CameraSource.Frame frame) {
+        if (request != frameRequest || !sameSession(expectedSession) || stage != pipeline.getStage()) return false;
+        if (camera == null || camera.isCurrentFrame(frame)) return true;
+        // 纹理单独销毁重建时 Activity 可能没有暂停。只终止仍占用本轮的旧镜头请求。
+        traceFace("采集轮次已切换", frame);
+        cancelFrame();
+        interruptSamples();
+        updateCheck();
+        return false;
+    }
+
+    // 仅在本轮结束后唤醒一次。跨步骤、切镜头、暂停或已有新请求时，等下一张实时画面。
+    private void finishFrame(CameraSource.Frame frame) {
+        frameBusy = false;
+        activeFrameRequest = null;
+        int completed = frameRequest, expectedSession = session;
+        CheckPipeline.Stage stage = pipeline.getStage();
+        requestNewerFrame(frame, next -> {
+            if (completed != frameRequest || frameBusy || !sameSession(expectedSession)
+                    || pipeline.getStage() != stage || saving || currentRecord != null
+                    || !freshStageFrame(next) || SystemClock.elapsedRealtime() < nextFrameAt) return;
+            submitFrame(next, stage, expectedSession, false);
+        });
+    }
+
+    private void submitFrame(CameraSource.Frame frame, CheckPipeline.Stage stage, int expectedSession,
+                             boolean headFaceConfirmed) {
         frameBusy = true;
-        if (stage == CheckPipeline.Stage.IDENTITY) {
-            int request = ++frameRequest;
-            boolean ws = sdk.usesWebSocket();
-            activeFrameRequest = sdk.identify(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), (code, message, data) -> {
-                if (request != frameRequest || !sameSession(expectedSession) || stage != pipeline.getStage())
-                    return;
-                if (code != 0) {
-                    frameBusy = false;
-                    inferenceFailure(code, message);
-                    return;
-                }
-                long personId = data.optLong("person_id");
-                boolean matched = data.optBoolean("matched");
-                boolean matchAvailable = data.opt("matched") instanceof Boolean;
-                inferenceIssue = "";
-                // 匹配到另一位员工仍代表有人脸；此证据只取消入镜提醒，不改变身份准入。
-                if (matched) acceptFacePresence(frame, stage, true);
-                if (!matched)
-                    acceptIdentity(request, expectedSession, 0, false, matchAvailable, null, frame);
-                else {
-                    // SDK 人员标识与本地主键独立；反查期间仍占用本帧，流水线和记录只使用本地主键。
-                    runIo(() -> {
-                        try {
-                            JSONObject known = store.staffByPersonId(personId);
-                            long staffId = known == null ? 0 : known.optLong("id");
-                            main.post(() -> acceptIdentity(request, expectedSession, staffId, true, matchAvailable, known, frame));
-                        } catch (Exception error) {
-                            main.post(() -> {
-                                if (request != frameRequest || !sameSession(expectedSession))
-                                    return;
-                                frameBusy = false;
-                                interruptSamples();
-                                nextFrameAt = SystemClock.elapsedRealtime() + 2000;
-                                identityIssue = getString(R.string.i18n_a_could_not_load_staff_details_try_again_later);
-                                identityReadError = true;
-                                updateVoice();
-                            });
-                        }
-                    });
-                }
-            });
-        } else if (stage == CheckPipeline.Stage.HEAD) {
-            detectHeadFace(frame, expectedSession);
-        } else detect(frame, stage, expectedSession);
+        try {
+            if (stage == CheckPipeline.Stage.IDENTITY) identify(frame, expectedSession);
+            else if (stage == CheckPipeline.Stage.HEAD && !headFaceConfirmed) detectHeadFace(frame, expectedSession);
+            else detect(frame, stage, expectedSession);
+        } catch (RuntimeException failure) {
+            frameBusy = false;
+            identifyingFrameNanos = 0;
+            activeFrameRequest = null;
+            if (stage == CheckPipeline.Stage.HEAD) clearFacePresence();
+            inferenceFailure(HuoyanClient.ERROR_INVALID_REQUEST, failure.getMessage());
+        }
+    }
+
+    private void identify(CameraSource.Frame frame, int expectedSession) {
+        CheckPipeline.Stage stage = CheckPipeline.Stage.IDENTITY;
+        int request = ++frameRequest;
+        boolean ws = sdk.usesWebSocket();
+        traceFace("发起识别", frame);
+        identifyingFrameNanos = frame.receivedAtNanos;
+        long started = SystemClock.elapsedRealtime();
+        activeFrameRequest = sdk.identify(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), (code, message, data) -> {
+            if (!currentFrameRequest(request, expectedSession, stage, frame)) {
+                traceFace("忽略旧识别回执 原请求=" + request, frame);
+                return;
+            }
+            identifyingFrameNanos = 0;
+            traceFace("识别回执 耗时ms=" + (SystemClock.elapsedRealtime() - started)
+                    + " 码=" + code + " 命中=" + (code == 0 && data != null && data.optBoolean("matched")), frame);
+            if (code != 0) {
+                frameBusy = false;
+                activeFrameRequest = null;
+                clearLostFaceIfDue();
+                inferenceFailure(code, message);
+                return;
+            }
+            long personId = data.optLong("person_id");
+            boolean matched = data.optBoolean("matched");
+            boolean matchAvailable = data.opt("matched") instanceof Boolean;
+            inferenceIssue = "";
+            // 匹配到另一位员工仍代表有人脸；此证据只取消入镜提醒，不改变身份准入。
+            if (matched) {
+                // 更新的定位不可用时，仍以最近一次有效空框与识别帧比较，不能借此恢复测温。
+                if (emptyFaceDeadlineMs != 0 && frame.receivedAtNanos >= emptyFaceFrameNanos && freshStageFrame(frame))
+                    cancelEmptyFaceExpiry();
+                acceptFacePresence(frame, stage, true);
+            }
+            clearLostFaceIfDue();
+            if (!matched) {
+                acceptIdentity(request, expectedSession, 0, false, matchAvailable, null, frame);
+                return;
+            }
+            // SDK 人员标识与本地主键独立；反查期间仍占用本帧，流水线和记录只使用本地主键。
+            try {
+                runIo(() -> {
+                    try {
+                        JSONObject known = store.staffByPersonId(personId);
+                        long staffId = known == null ? 0 : known.optLong("id");
+                        main.post(() -> acceptIdentity(request, expectedSession, staffId, true, matchAvailable, known, frame));
+                    } catch (Exception error) {
+                        main.post(() -> identityReadFailed(request, expectedSession));
+                    }
+                });
+            } catch (RejectedExecutionException rejected) {
+                identityReadFailed(request, expectedSession);
+            }
+        });
+    }
+
+    private void identityReadFailed(int request, int expectedSession) {
+        if (request != frameRequest || !sameSession(expectedSession)) return;
+        traceFace("档案读取失败", null);
+        frameBusy = false;
+        activeFrameRequest = null;
+        interruptSamples();
+        nextFrameAt = SystemClock.elapsedRealtime() + 2000;
+        identityIssue = getString(R.string.i18n_a_could_not_load_staff_details_try_again_later);
+        identityReadError = true;
+        updateVoice();
     }
 
     private void detectHeadFace(CameraSource.Frame frame, int expectedSession) {
@@ -682,12 +805,10 @@ public final class CheckActivity extends CameraMorningActivity {
         boolean ws = sdk.usesWebSocket();
         activeFrameRequest = sdk.detectFace(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws),
                 FaceDetectionResult.MAX_FACES, (code, message, data) -> {
-                    if (request != frameRequest || !sameSession(expectedSession)
-                            || pipeline.getStage() != CheckPipeline.Stage.HEAD) return;
+                    if (!currentFrameRequest(request, expectedSession, CheckPipeline.Stage.HEAD, frame)) return;
                     if (code != 0) {
                         frameBusy = false;
                         clearFacePresence();
-                        clearFaceOverlay(frame);
                         inferenceFailure(code, message);
                         return;
                     }
@@ -697,20 +818,20 @@ public final class CheckActivity extends CameraMorningActivity {
                     } catch (IllegalArgumentException invalid) {
                         frameBusy = false;
                         clearFacePresence();
-                        clearFaceOverlay(frame);
                         inferenceFailure(HuoyanClient.ERROR_INVALID_REQUEST);
                         return;
                     }
                     long now = System.nanoTime();
                     if (!facePresence.observeDetection(frame.receivedAtNanos, faces.count, now)) {
-                        rejectExpiredHeadFrame(frame);
+                        finishFrame(frame);
+                        rejectExpiredHeadFrame();
                         return;
                     }
                     inferenceIssue = "";
                     acceptFacePreview(frame, faces.boxes, true, expectedSession, CheckPipeline.Stage.HEAD,
                             ++facePreviewGeneration, false);
                     if (!faces.isSingle()) {
-                        frameBusy = false;
+                        finishFrame(frame);
                         // 多人或无人只清除本组头检样本，已锁定的员工和体温仍属于本轮。
                         pipeline.onHeadDetections(Collections.emptyList(), false);
                         updateCheck();
@@ -719,32 +840,35 @@ public final class CheckActivity extends CameraMorningActivity {
                     updateVoice();
                     // 头检只判断单人入镜；口罩会影响身份比对，因此不再重复 identify。
                     // 两段请求始终持有同一 RGB 帧，整轮结束前不接收下一帧业务采样。
-                    detect(frame, CheckPipeline.Stage.HEAD, expectedSession);
+                    submitFrame(frame, CheckPipeline.Stage.HEAD, expectedSession, true);
                 });
     }
 
-    private void rejectExpiredHeadFrame(CameraSource.Frame frame) {
-        frameBusy = false;
+    private void rejectExpiredHeadFrame() {
         clearFacePresence();
-        clearFaceOverlay(frame);
+        clearOverlay("头检帧过期");
         pipeline.onHeadDetections(Collections.emptyList(), false);
         inferenceIssue = getString(R.string.i18n_a_head_sample_expired_stay_in_view);
         updateCheck();
     }
 
-    private void clearFaceOverlay(CameraSource.Frame frame) {
-        faceOverlayGeneration++;
-        if (overlay != null) overlay.show(null, frame.width, frame.height, false);
+    private void clearOverlay(String reason) {
+        if (overlayDeadlineNanos != 0) traceFace("清框 原因=" + reason, null);
+        cancelEmptyFaceExpiry();
+        main.removeCallbacks(overlayExpiry);
+        pendingOverlay = null;
+        overlayDeadlineNanos = 0;
+        if (overlay != null) overlay.show(null, 640, 480, false);
     }
 
     private void acceptIdentity(int request, int expectedSession, long id, boolean matched, boolean matchAvailable,
                                 JSONObject known, CameraSource.Frame frame) {
-        if (request != frameRequest || !sameSession(expectedSession)
-                || pipeline.getStage() != CheckPipeline.Stage.IDENTITY) return;
-        frameBusy = false;
+        if (!currentFrameRequest(request, expectedSession, CheckPipeline.Stage.IDENTITY, frame)) return;
+        finishFrame(frame);
         // IO 队列可能等待导入或照片保存；过期身份帧不能推进下一步或充当当前人员证据。
         long frameAge = System.nanoTime() - frame.receivedAtNanos;
         if (frameAge < 0 || frameAge >= FacePresencePolicy.MAX_MATCH_FRAME_AGE_NANOS) {
+            traceFace("身份样本过期", frame);
             interruptSamples();
             identityIssue = getString(R.string.i18n_a_identity_sample_expired_keep_facing_the_camera);
             identityReadError = true;
@@ -753,6 +877,7 @@ public final class CheckActivity extends CameraMorningActivity {
         }
         // lastPerson 来自本机记录，必须在 person_id 反查后比较，不能混用两种编号。
         if (waitingDeparture && matched && known != null && id == lastPerson) {
+            traceFace("仍等上一人离场", frame);
             updateVoice();
             return;
         }
@@ -765,19 +890,23 @@ public final class CheckActivity extends CameraMorningActivity {
         identityReadError = false;
         identityIssue = matched && known == null ? getString(R.string.i18n_a_no_staff_profile_found_add_the_staff_details_first)
                 : matched && !known.optBoolean("enabled", true) ? getString(R.string.i18n_a_staff_profile_disabled_contact_an_administrator) : "";
+        expireTemperaturePresence();
         if (matchAvailable)
             facePresence.match(frame.receivedAtNanos, validIdentity, System.nanoTime());
         else facePresence.matchingUnknown(frame.receivedAtNanos);
         syncTemperatureWithFace();
         pipeline.onIdentity(id, validIdentity);
+        traceFace("身份采样 有效=" + validIdentity + " 已确认=" + pipeline.isIdentityConfirmed()
+                + " 跳过测温=" + pipeline.isTemperatureSkipped(), frame);
         if (previousCandidate > 0 && previousCandidate != pipeline.getCandidateId()) {
             // 候选员工改变后换一轮串口采集，丢弃已排队的上一人读数。
             startThermometer();
         }
         if (previousCandidate != pipeline.getCandidateId() || candidateFrameNanos == 0)
             candidateFrameNanos = pipeline.getCandidateId() > 0 ? frame.receivedAtNanos : 0;
-        // 读数必须晚于本轮候选人的采集帧，不能沿用上一人的温度。
-        identityReceivedAt = validIdentity ? SystemClock.elapsedRealtime() : 0;
+        // 查档期间可能已经离场又换人。旧帧仍按识别规则计数，但不能解锁下一轮体温。
+        identityReceivedAt = validIdentity && frame.receivedAtNanos >= lastFaceLossNanos
+                ? SystemClock.elapsedRealtime() : 0;
         if (pipeline.getCandidateId() > 0) activeStaff = known;
         else {
             activeStaff = null;
@@ -798,23 +927,18 @@ public final class CheckActivity extends CameraMorningActivity {
 
     private void detect(CameraSource.Frame frame, CheckPipeline.Stage stage, int expectedSession) {
         int request = ++frameRequest;
-        frameBusy = true;
         HuoyanClient.Callback callback = (code, message, data) -> {
-            if (request != frameRequest || !sameSession(expectedSession)
-                    || stage != pipeline.getStage()) return;
-            frameBusy = false;
+            if (!currentFrameRequest(request, expectedSession, stage, frame)) return;
+            finishFrame(frame);
             if (code != 0) {
-                if (stage == CheckPipeline.Stage.HEAD) {
-                    clearFacePresence();
-                    clearFaceOverlay(frame);
-                }
+                if (stage == CheckPipeline.Stage.HEAD) clearFacePresence();
                 inferenceFailure(code, message);
                 return;
             }
             if (stage == CheckPipeline.Stage.HEAD) {
                 long age = System.nanoTime() - frame.receivedAtNanos;
                 if (age < 0 || age >= FacePresencePolicy.MAX_MATCH_FRAME_AGE_NANOS) {
-                    rejectExpiredHeadFrame(frame);
+                    rejectExpiredHeadFrame();
                     return;
                 }
             }
@@ -864,82 +988,172 @@ public final class CheckActivity extends CameraMorningActivity {
         if (facePreviewBusy) return;
         facePreviewBusy = true;
         int expectedGeneration = ++facePreviewGeneration;
-        // CameraSource 已统一预览与送检帧方向，检测框不再二次镜像。
-        boolean mirror = false;
-        runIo(() -> {
-            PreviewFaceDetector.Result result = PreviewFaceDetector.detectResult(frame);
-            main.post(() -> acceptFacePreview(frame, result.boxes, result.available,
-                    expectedSession, expectedStage, expectedGeneration, mirror));
-        });
+        try {
+            facePreviewWorker.execute(() -> {
+                PreviewFaceDetector.Result result = PreviewFaceDetector.detectResult(frame);
+                main.post(() -> {
+                    // 即使中途暂停或切换步骤，也由实际完成的定位任务释放，避免重新入页排队积帧。
+                    facePreviewBusy = false;
+                    acceptFacePreview(frame, result.boxes, result.available,
+                            expectedSession, expectedStage, expectedGeneration, false);
+                });
+            });
+        } catch (RejectedExecutionException rejected) {
+            facePreviewBusy = false;
+            traceFace("预览定位未入队", frame);
+        }
     }
 
     private void acceptFacePreview(CameraSource.Frame frame, JSONArray boxes, boolean available, int expectedSession,
                                    CheckPipeline.Stage expectedStage, int expectedGeneration, boolean mirror) {
-        if (expectedGeneration != facePreviewGeneration) return;
-        facePreviewBusy = false;
-        long frameAgeNanos = System.nanoTime() - frame.receivedAtNanos;
-        if (!sameSession(expectedSession) || !resumed || pipeline.getStage() != expectedStage
-                || frameAgeNanos < 0 || frameAgeNanos >= FacePresencePolicy.MAX_AGE_NANOS) return;
-        facePreviewFrame = frame;
-        facePreviewBoxes = available ? boxes : null;
-        facePreviewStage = expectedStage;
-        facePreviewSession = expectedSession;
-        facePreviewAppliedGeneration = expectedGeneration;
-        facePreviewMirror = mirror;
+        if (expectedGeneration != facePreviewGeneration) {
+            traceFace("忽略旧预览回执", frame);
+            return;
+        }
+        if (!sameSession(expectedSession) || pipeline.getStage() != expectedStage
+                || !freshStageFrame(frame) || camera != null && !camera.isCurrentFrame(frame)) {
+            traceFace("预览回执过期或相机已切换", frame);
+            return;
+        }
         if (expectedStage == CheckPipeline.Stage.IDENTITY) {
-            if (available)
-                acceptFacePresence(frame, expectedStage, boxes != null && boxes.length() > 0);
-            else if (facePresence.unknown(frame.receivedAtNanos)) {
+            // 同帧识别已命中或已有更新的在场证据时，迟到的空结果不能缩短已有框的时限。
+            if (available) {
+                boolean present = boxes != null && boxes.length() > 0;
+                if (!acceptFacePresence(frame, expectedStage, present) && !present) return;
+            } else {
+                if (!facePresence.unknown(frame.receivedAtNanos)) return;
+                lastFaceLossNanos = Math.max(lastFaceLossNanos, frame.receivedAtNanos);
                 syncTemperatureWithFace();
                 updateVoice();
+                // 定位不可用时没有新的几何结论，原框按原时限结束。
+                return;
             }
+        } else {
+            // 仅头部检查需要配对同一帧的脸框和着装框。
+            facePreviewFrame = frame;
+            facePreviewBoxes = available ? boxes : null;
         }
-        showFacePreviewIfNeeded();
-    }
-
-    private void showFacePreviewIfNeeded() {
-        CameraSource.Frame frame = facePreviewFrame;
-        if (overlay == null || frame == null || !resumed || !sameSession(facePreviewSession)
-                || facePreviewAppliedGeneration != facePreviewGeneration || pipeline.getStage() != facePreviewStage)
-            return;
-        long frameAgeNanos = System.nanoTime() - frame.receivedAtNanos;
-        if (frameAgeNanos < 0 || frameAgeNanos >= FacePresencePolicy.MAX_AGE_NANOS) return;
-        overlay.show(facePreviewBoxes, frame.width, frame.height, facePreviewMirror,
-                facePreviewBoxes != null && facePreviewBoxes.length() > 1);
-        int shownGeneration = ++faceOverlayGeneration;
-        scheduleFaceOverlayExpiry(frame, shownGeneration, facePreviewMirror);
+        updateOverlay(frame, expectedStage, available ? boxes : null, null, mirror);
     }
 
     private void showDetectionOverlay(CameraSource.Frame frame, CheckPipeline.Stage stage, JSONArray boxes) {
-        if (overlay == null) return;
-        long nowNanos = System.nanoTime();
-        long frameAgeNanos = nowNanos - frame.receivedAtNanos;
-        // 着装框只使用同帧的单脸证据；绘制时效比完整采样时效更短。
-        if (stage == CheckPipeline.Stage.HEAD && (frameAgeNanos < 0
-                || frameAgeNanos >= FacePresencePolicy.MAX_AGE_NANOS
-                || !facePresence.isPresent(nowNanos) || facePresence.isMultiple(nowNanos))) return;
-        boolean mirror = false;
-        int shownGeneration = ++faceOverlayGeneration;
-        overlay.show(boxes, frame.width, frame.height, mirror);
-        if (stage == CheckPipeline.Stage.HEAD)
-            scheduleFaceOverlayExpiry(frame, shownGeneration, mirror);
-    }
-
-    private void scheduleFaceOverlayExpiry(CameraSource.Frame frame, int shownGeneration, boolean mirror) {
-        long remainingNanos = FacePresencePolicy.MAX_AGE_NANOS - (System.nanoTime() - frame.receivedAtNanos);
-        long remainingMillis = Math.max(1, (remainingNanos + 999_999L) / 1_000_000L);
-        main.postDelayed(() -> {
-            if (shownGeneration == faceOverlayGeneration && overlay != null)
-                overlay.show(null, frame.width, frame.height, mirror);
-        }, remainingMillis);
-    }
-
-    private void acceptFacePresence(CameraSource.Frame frame, CheckPipeline.Stage expectedStage, boolean present) {
-        if (pipeline == null || pipeline.getStage() != expectedStage) return;
-        if (facePresence.observe(frame.receivedAtNanos, present, System.nanoTime())) {
-            syncTemperatureWithFace();
-            updateVoice();
+        JSONArray face = null;
+        if (stage == CheckPipeline.Stage.HEAD) {
+            long now = System.nanoTime();
+            if (!facePresence.isPresent(now) || facePresence.isMultiple(now)) return;
+            if (frame == facePreviewFrame && facePreviewBoxes != null && facePreviewBoxes.length() == 1)
+                face = facePreviewBoxes;
         }
+        updateOverlay(frame, stage, face, boxes, false);
+    }
+
+    private void updateOverlay(CameraSource.Frame frame, CheckPipeline.Stage stage, JSONArray faces,
+                               JSONArray detections, boolean mirror) {
+        if (overlay == null || pipeline == null || pipeline.getStage() != stage
+                || !freshStageFrame(frame) || camera != null && !camera.isCurrentFrame(frame)) return;
+        int faceCount = faces == null ? 0 : faces.length();
+        int count = faceCount + (detections == null ? 0 : detections.length());
+        int previous = overlay.retainableBoxCount(frame.width, frame.height, mirror, faces);
+        if (faceCount <= 1 && count < previous && System.nanoTime() < overlayDeadlineNanos) {
+            if (stage == CheckPipeline.Stage.IDENTITY && count == 0) {
+                // 空框另设短时限，识别先后返回都能撤销本次漏检，不改原框的最终到期时间。
+                emptyFaceFrameNanos = frame.receivedAtNanos;
+                if (emptyFaceDeadlineMs == 0) {
+                    long delay = BOX_LOSS_GRACE_NANOS / 1_000_000L;
+                    emptyFaceDeadlineMs = SystemClock.elapsedRealtime() + delay;
+                    main.postDelayed(emptyFaceExpiry, delay);
+                    traceFace("预览空框 进入保留期", frame);
+                } else clearLostFaceIfDue();
+                return;
+            }
+            // 头检先返回单脸、再返回着装。中间回执不算漏检，也不能覆盖已等候显示的完整回执。
+            boolean waitingForClothing = stage == CheckPipeline.Stage.HEAD && faceCount == 1
+                    && detections == null && overlay.hasHeadPair();
+            if (waitingForClothing && pendingOverlay != null) return;
+            // 只缓存最新的一整组结果，不将上一帧的帽子、口罩或手指框拼到新画面上。
+            int expectedSession = session;
+            pendingOverlay = count == 0 ? null : () -> {
+                if (!sameSession(expectedSession) || pipeline.getStage() != stage || !freshStageFrame(frame)
+                        || camera != null && !camera.isCurrentFrame(frame)) {
+                    clearOverlay("待绘制帧失效");
+                    return;
+                }
+                drawOverlay(frame, faces, detections, mirror);
+            };
+            if (!waitingForClothing) shortenOverlayExpiry();
+            return;
+        }
+        if (count > 0) drawOverlay(frame, faces, detections, mirror);
+        else if (overlayDeadlineNanos != 0) clearOverlay("空框且不可保留");
+    }
+
+    private void drawOverlay(CameraSource.Frame frame, JSONArray faces, JSONArray detections, boolean mirror) {
+        boolean wasEmpty = overlayDeadlineNanos == 0;
+        cancelEmptyFaceExpiry();
+        pendingOverlay = null;
+        if (detections == null) {
+            overlay.show(faces, frame.width, frame.height, mirror, faces.length() > 1);
+        } else if (faces != null) {
+            overlay.showHead(detections, faces, frame.width, frame.height);
+        } else {
+            overlay.show(detections, frame.width, frame.height, false);
+        }
+        // 只补偿单脸框等待结果的时间，最多从本次绘制时已收到的最新画面起算。
+        // 新相机帧本身不会续期旧框，断流、请求挂起时仍会超时，测温和身份仍按各自的原帧判定。
+        long displayFrom = frame.receivedAtNanos;
+        CameraSource.Frame latest = latestFrame;
+        if (faces != null && faces.length() == 1 && camera != null && latest != null
+                && latest.width == frame.width && latest.height == frame.height && camera.isCurrentFrame(latest)) {
+            displayFrom = camera.lastPreviewNanos(frame);
+        }
+        scheduleOverlayExpiry(displayFrom + FacePresencePolicy.MAX_AGE_NANOS);
+        if (wasEmpty && faces != null) traceFace("提交画框 框数=" + faces.length(), frame);
+    }
+
+    private void clearLostFaceIfDue() {
+        if (emptyFaceDeadlineMs == 0 || SystemClock.elapsedRealtime() < emptyFaceDeadlineMs) return;
+        // 同帧或更新帧正在识别，等回执判定。即使回执不来，原来的显示上限仍生效。
+        if (identifyingFrameNanos != 0 && identifyingFrameNanos >= emptyFaceFrameNanos) return;
+        clearOverlay("预览持续空框");
+    }
+
+    private void cancelEmptyFaceExpiry() {
+        if (emptyFaceDeadlineMs == 0) return;
+        main.removeCallbacks(emptyFaceExpiry);
+        emptyFaceFrameNanos = 0;
+        emptyFaceDeadlineMs = 0;
+    }
+
+    private void shortenOverlayExpiry() {
+        // 连续空帧不能反复延长等待时间，也不能把更早到期的框留得更久。
+        long deadline = System.nanoTime() + BOX_LOSS_GRACE_NANOS;
+        if (deadline < overlayDeadlineNanos) {
+            scheduleOverlayExpiry(deadline);
+            traceFace("缩短框时限", null);
+        }
+    }
+
+    private void scheduleOverlayExpiry(long deadlineNanos) {
+        main.removeCallbacks(overlayExpiry);
+        overlayDeadlineNanos = deadlineNanos;
+        long remainingNanos = deadlineNanos - System.nanoTime();
+        main.postDelayed(overlayExpiry, Math.max(1, (remainingNanos + 999_999L) / 1_000_000L));
+    }
+
+    private void expireOverlay() {
+        if (pendingOverlay != null) pendingOverlay.run();
+        else clearOverlay("显示时限到达");
+    }
+
+    private boolean acceptFacePresence(CameraSource.Frame frame, CheckPipeline.Stage expectedStage, boolean present) {
+        if (pipeline == null || pipeline.getStage() != expectedStage) return false;
+        expireTemperaturePresence();
+        if (!facePresence.observe(frame.receivedAtNanos, present, System.nanoTime())) return false;
+        if (present) cancelEmptyFaceExpiry();
+        else lastFaceLossNanos = Math.max(lastFaceLossNanos, frame.receivedAtNanos);
+        syncTemperatureWithFace();
+        updateVoice();
+        return true;
     }
 
     private void clearFacePresence() {
@@ -964,6 +1178,8 @@ public final class CheckActivity extends CameraMorningActivity {
     }
 
     private void inferenceFailure(int code, String reason) {
+        traceFace("推理异常 码=" + code, null);
+        if (pipeline != null && pipeline.getStage() != CheckPipeline.Stage.IDENTITY) clearOverlay("推理异常");
         interruptSamples();
         nextFrameAt = SystemClock.elapsedRealtime() + (code == 40010 ? 1000 : 2000);
         inferenceIssue = code == 40010 ? getString(R.string.i18n_a_check_busy_please_wait) : getString(R.string.i18n_a_check_failed_recovering);
@@ -977,6 +1193,9 @@ public final class CheckActivity extends CameraMorningActivity {
     private void afterSample(CheckPipeline.Stage before, CameraSource.Frame frame) {
         CheckPipeline.Stage now = pipeline.getStage();
         if (before != now) {
+            traceFace("步骤切换 " + before + "→" + now, frame);
+            // 同一镜头切换步骤也不能复用切换前已经采集、尚在旋转或排队交付的画面。
+            stageStartedNanos = System.nanoTime();
             if (before == CheckPipeline.Stage.HEAD) facePhoto = frame;
             if (before == CheckPipeline.Stage.HAND_BACK)
                 backPhoto = backEvidence == null || backEvidence.primary == null ? null : backEvidence.primary.frame;
@@ -984,17 +1203,15 @@ public final class CheckActivity extends CameraMorningActivity {
                 palmPhoto = palmEvidence == null || palmEvidence.primary == null ? null : palmEvidence.primary.frame;
             if (before == CheckPipeline.Stage.IDENTITY) {
                 // 两项共同确认后结束身份采集，后续阶段保留本次锁定的体温。
-                cancelFrame();
+                cancelFrame(now == CheckPipeline.Stage.HEAD);
                 thermometer.stop();
-            }
+            } else clearOverlay("步骤切换");
             // 同一支镜头也可能为头部和手部设置不同的方向、镜像或采集范围。
             if (now == CheckPipeline.Stage.HAND_BACK && camera != null
                     && (!setting("face_camera", "").equals(setting("hand_camera", ""))
                     || !CameraImageOptions.read(prefs, "face").sameSettings(CameraImageOptions.read(prefs, "hand")))) {
                 session++;
                 latestFrame = null;
-                faceOverlayGeneration++;
-                if (overlay != null) overlay.show(null, 640, 480, false);
                 camera.stop();
                 ensureCamera(cameraForStage());
             }
@@ -1021,6 +1238,7 @@ public final class CheckActivity extends CameraMorningActivity {
         }
         if (!canMeasureFaceTemperature() || thermometer == null) return;
         temperatureRequested = true;
+        traceFace("启动测温", null);
         scheduleTemperaturePresenceExpiry();
         int baud;
         try {
@@ -1047,6 +1265,14 @@ public final class CheckActivity extends CameraMorningActivity {
         else scheduleTemperaturePresenceExpiry();
     }
 
+    private void expireTemperaturePresence() {
+        long expiry = facePresence.presenceExpiresAtNanos();
+        if (!temperatureRequested || expiry == 0 || System.nanoTime() < expiry) return;
+        // 主线程可能先处理下一帧，再处理旧在场定时器。跨过断流边界也要重新测温。
+        lastFaceLossNanos = Math.max(lastFaceLossNanos, expiry);
+        stopFaceTemperature();
+    }
+
     private void scheduleTemperaturePresenceExpiry() {
         main.removeCallbacks(temperaturePresenceExpiry);
         long remaining = facePresence.presenceExpiresAtNanos() - System.nanoTime();
@@ -1054,6 +1280,7 @@ public final class CheckActivity extends CameraMorningActivity {
     }
 
     private void stopFaceTemperature() {
+        if (temperatureRequested || temperatureReceivedAt != 0) traceFace("停止测温并清读数", null);
         main.removeCallbacks(temperaturePresenceExpiry);
         temperatureRequested = false;
         if (thermometer != null) thermometer.stop();
@@ -1071,6 +1298,7 @@ public final class CheckActivity extends CameraMorningActivity {
 
     private void acceptTemperature(double value) {
         if (!canMeasureFaceTemperature()) return;
+        if (temperatureReceivedAt == 0) traceFace("收到本轮首个测温读数", null);
         liveTemperature = value;
         temperatureReceivedAt = SystemClock.elapsedRealtime();
         temperatureReceivedNanos = System.nanoTime();
@@ -1370,6 +1598,7 @@ public final class CheckActivity extends CameraMorningActivity {
 
     private void interruptSamples() {
         if (pipeline == null) return;
+        traceFace("中断采样", null);
         pipeline.interruptSamples();
         handCapture.reset();
         if (pipeline.getStage() == CheckPipeline.Stage.IDENTITY) {
@@ -1382,6 +1611,7 @@ public final class CheckActivity extends CameraMorningActivity {
 
     @Override
     protected void onCameraError() {
+        traceFace("相机中断", null);
         cancelFrame();
         // 相机中断与流水线采样一起清理，恢复后不保留上一组异常照片。
         handCapture.reset();

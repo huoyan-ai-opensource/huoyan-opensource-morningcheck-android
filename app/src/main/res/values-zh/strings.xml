@@ -1241,6 +1241,13 @@
     <string name="record_row_missing">未记录</string>
     <string name="rules_hat">工作帽</string>
     <string name="rules_mask">口罩</string>
+    <string name="rules_sample_count_title">检测采样次数</string>
+    <string name="rules_face_detection">人脸检测</string>
+    <string name="rules_head_detection">头部检测</string>
+    <string name="rules_hand_detection">手部检测</string>
+    <plurals name="rules_sample_count">
+        <item quantity="other">%1$d 次</item>
+    </plurals>
     <string name="rules_wear">应佩戴</string>
     <string name="rules_do_not_wear">不应佩戴</string>
     <string name="rules_enabled">已开启</string>

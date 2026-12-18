@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 样本的界面序号取当前列表位置，SDK UID 只用于查询和删除。
+ * 样本读屏序号取当前列表位置，SDK UID 只用于查询和删除。
  */
 public final class FaceSamplePresentation {
     private FaceSamplePresentation() {

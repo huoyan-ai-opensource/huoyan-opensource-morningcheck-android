@@ -123,5 +123,86 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/dp_0_5"
             android:background="#E7EBF1" />
+
+        <TextView
+            style="@style/PenTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/dp_12"
+            android:accessibilityHeading="true"
+            android:text="@string/rules_sample_count_title" />
+
+        <LinearLayout
+            android:id="@+id/rules_face_samples_row"
+            style="@style/McSettingsPickerRow">
+
+            <TextView
+                style="@style/PenText"
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/rules_face_detection" />
+
+            <TextView
+                android:id="@+id/rules_face_samples"
+                style="@style/McDetailSettingValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/dp_8"
+                android:drawableEnd="@drawable/mc_settings_chevron"
+                android:drawablePadding="@dimen/dp_6" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/dp_0_5"
+            android:background="#E7EBF1" />
+
+        <LinearLayout
+            android:id="@+id/rules_head_samples_row"
+            style="@style/McSettingsPickerRow">
+
+            <TextView
+                style="@style/PenText"
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/rules_head_detection" />
+
+            <TextView
+                android:id="@+id/rules_head_samples"
+                style="@style/McDetailSettingValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/dp_8"
+                android:drawableEnd="@drawable/mc_settings_chevron"
+                android:drawablePadding="@dimen/dp_6" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/dp_0_5"
+            android:background="#E7EBF1" />
+
+        <LinearLayout
+            android:id="@+id/rules_hand_samples_row"
+            style="@style/McSettingsPickerRow">
+
+            <TextView
+                style="@style/PenText"
+                android:layout_width="@dimen/dp_0"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/rules_hand_detection" />
+
+            <TextView
+                android:id="@+id/rules_hand_samples"
+                style="@style/McDetailSettingValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/dp_8"
+                android:drawableEnd="@drawable/mc_settings_chevron"
+                android:drawablePadding="@dimen/dp_6" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

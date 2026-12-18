@@ -5,7 +5,6 @@ import android.graphics.SurfaceTexture;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
 import android.os.Handler;
-import android.os.SystemClock;
 import android.util.Log;
 import android.view.Surface;
 
@@ -17,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -38,6 +38,7 @@ final class UsbCameraCapture {
     private final UsbCameraCatalog.Entry entry;
     private final SurfaceTexture texture;
     private final BooleanSupplier isCurrent;
+    private final BooleanSupplier acceptFrame;
     private final Callback callback;
     private final String resolution;
     private USBMonitor monitor;
@@ -47,16 +48,19 @@ final class UsbCameraCapture {
     private volatile boolean closed;
     private volatile int width;
     private volatile int height;
-    private volatile long lastFrameAt = -500;
+    private volatile boolean receivedFrame;
+    private final AtomicReference<CameraSource.Frame> pendingFrame = new AtomicReference<>();
 
     UsbCameraCapture(Context context, Handler handler, UsbCameraCatalog.Entry entry,
-                     SurfaceTexture texture, String resolution, BooleanSupplier isCurrent, Callback callback) {
+                     SurfaceTexture texture, String resolution, BooleanSupplier isCurrent,
+                     BooleanSupplier acceptFrame, Callback callback) {
         this.context = context;
         this.handler = handler;
         this.entry = entry;
         this.texture = texture;
         this.resolution = resolution;
         this.isCurrent = isCurrent;
+        this.acceptFrame = acceptFrame;
         this.callback = callback;
     }
 
@@ -157,7 +161,7 @@ final class UsbCameraCapture {
             camera.startPreview();
             handler.postDelayed(() -> {
                 // 原生 startPreview 没有返回值，避免打开失败时页面永久停在黑色预览。
-                if (current() && lastFrameAt < 0)
+                if (current() && !receivedFrame)
                     fail("USB 摄像头未返回画面，请确认未被其他应用占用后重试");
             }, 10_000);
         } catch (RuntimeException | LinkageError error) {
@@ -168,9 +172,10 @@ final class UsbCameraCapture {
     private void consumeFrame(ByteBuffer buffer) {
         // 原生回调的缓冲区下一帧即复用，必须在回调内复制，不能把 ByteBuffer 交给业务层。
         if (!current()) return;
-        long now = SystemClock.elapsedRealtime();
-        if (now - lastFrameAt < 500) return;
-        lastFrameAt = now;
+        long receivedAt = System.nanoTime();
+        receivedFrame = true;
+        if (!acceptFrame.getAsBoolean()) return;
+        long captureTime = System.currentTimeMillis();
         int frameWidth = width;
         int frameHeight = height;
         if (!CameraSource.Frame.isSdkFrameSizeSupported(frameWidth, frameHeight)) {
@@ -186,15 +191,22 @@ final class UsbCameraCapture {
         ByteBuffer frame = buffer.duplicate();
         frame.clear();
         frame.get(rgb);
-        CameraSource.Frame result = new CameraSource.Frame(rgb, frameWidth, frameHeight);
-        handler.post(() -> {
-            if (current()) callback.onFrame(result);
-        });
+        CameraSource.Frame result = new CameraSource.Frame(rgb, frameWidth, frameHeight, receivedAt, receivedAt, captureTime);
+        if (!current()) return;
+        // 原生回调可能比旋转、裁剪更快。只投递一个唤醒，待处理画面始终替换成最新帧。
+        if (pendingFrame.getAndSet(result) == null && !handler.post(this::deliverLatest))
+            pendingFrame.set(null);
+    }
+
+    private void deliverLatest() {
+        CameraSource.Frame frame = pendingFrame.getAndSet(null);
+        if (frame != null && current()) callback.onFrame(frame);
     }
 
     void close() {
         if (closed) return;
         closed = true;
+        pendingFrame.set(null);
         // 先停止原生采集并销毁其克隆连接，再销毁 Monitor 的原连接和监听线程。
         try {
             if (camera != null) {

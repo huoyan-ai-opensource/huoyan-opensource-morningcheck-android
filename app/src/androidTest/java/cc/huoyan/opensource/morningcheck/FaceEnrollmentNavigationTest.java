@@ -17,6 +17,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.Bundle;
@@ -49,6 +50,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
@@ -109,6 +111,7 @@ public final class FaceEnrollmentNavigationTest {
     private static final long DETAIL_ID = 91042;
     private static final String TEST_DEVICE = "FACE-ENTRY-ISOLATED-TEST";
     private static final String TEST_LIGHT_PATH = "/dev/huoyan-enrollment-test";
+    private static final int CAPTURE_WIDTH = 32, CAPTURE_HEIGHT = 24;
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
     private final CopyOnWriteArrayList<WebSocket> sockets = new CopyOnWriteArrayList<>();
     private final AtomicReference<Throwable> serverFailure = new AtomicReference<>();
@@ -117,7 +120,7 @@ public final class FaceEnrollmentNavigationTest {
     private final AtomicInteger faceDetectionRequests = new AtomicInteger();
     private final AtomicReference<PendingRegistration> pendingFaceDetection = new AtomicReference<>();
     private volatile int syntheticFaceCount = 1, faceDetectionCode, delayedFaceDetectionAt;
-    private volatile byte[] lastDetectedRgb, registeredRgb;
+    private volatile byte[] lastDetectedJpeg, expectedEnrollmentFrame;
     private final AtomicReference<Long> lastDeletedUid = new AtomicReference<>();
     private final Map<Long, Set<Long>> sdkSamples = new ConcurrentHashMap<>();
     private final Map<Long, Long> sdkPersonIds = new ConcurrentHashMap<>();
@@ -979,6 +982,7 @@ public final class FaceEnrollmentNavigationTest {
         allowSyntheticRegistration = true;
         beginDelayedPreviewAfterConfirmedSingleFace();
         byte[] frozenRgb = markedRgb(71);
+        expectedEnrollmentFrame = frozenRgb;
         pushSyntheticDetectionFrame(frozenRgb);
         click(FaceEnrollmentActivity.class, R.id.enrollment_capture);
         pushSyntheticDetectionFrame(markedRgb(119));
@@ -998,8 +1002,6 @@ public final class FaceEnrollmentNavigationTest {
         completeSyntheticRegistration(FIRST_ID, 0);
         assertEquals("初检、在途预览和最终复检各一次", 3, faceDetectionRequests.get());
         assertEquals("连点或后续帧均不能重复登记", 1, registerRequests.get());
-        assertArrayEquals("最终复检必须使用点击时冻结的图，不是旧检测图或更新的预览图", frozenRgb, lastDetectedRgb);
-        assertArrayEquals("登记必须使用点击时冻结的完整图", frozenRgb, registeredRgb);
         await(() -> !app.faceOperations.isWriting(FIRST_ID), "登记回执应释放原员工占用");
     }
 
@@ -1134,16 +1136,28 @@ public final class FaceEnrollmentNavigationTest {
     private void pushSyntheticDetectionFrame(byte[] rgb) {
         onMain(() -> {
             FaceEnrollmentActivity page = resumed(FaceEnrollmentActivity.class);
-            page.latestFrame = new CameraSource.Frame(rgb, 2, 2);
+            page.latestFrame = new CameraSource.Frame(rgb, CAPTURE_WIDTH, CAPTURE_HEIGHT);
             page.onCameraFrame(page.latestFrame);
             return null;
         });
     }
 
     private static byte[] markedRgb(int marker) {
-        byte[] rgb = rgbTestImage(2, 2);
-        rgb[0] = (byte) marker;
+        byte[] rgb = new byte[CAPTURE_WIDTH * CAPTURE_HEIGHT * 3];
+        for (int pixel = 0; pixel < CAPTURE_WIDTH * CAPTURE_HEIGHT; pixel++) {
+            rgb[pixel * 3] = (byte) marker;
+            rgb[pixel * 3 + 1] = (byte) (pixel % CAPTURE_WIDTH);
+            rgb[pixel * 3 + 2] = (byte) (pixel / CAPTURE_WIDTH);
+        }
         return rgb;
+    }
+
+    private static byte[] expectedFaceJpeg(byte[] frame) {
+        // faceDetectionData 的首个框在 32×24 画面各留 20% 后覆盖 [1,11) × [3,14)。
+        byte[] sample = new byte[10 * 11 * 3];
+        for (int row = 0; row < 11; row++)
+            System.arraycopy(frame, ((row + 3) * CAPTURE_WIDTH + 1) * 3, sample, row * 30, 30);
+        return jpegFixture(10, 11, sample);
     }
 
     @Test
@@ -2037,11 +2051,11 @@ public final class FaceEnrollmentNavigationTest {
                 for (int position = 0; position < grid.getChildCount(); position++) {
                     View tile = grid.getChildAt(position);
                     int absolutePosition = grid.getFirstVisiblePosition() + position;
-                    // UID 只作为测试夹具的内部删除/图片键；界面按当前列表位置显示“人脸 N”。
+                    // UID 只用于定位样本，序号仅留在图片的无障碍描述中。
                     if (grid.getAdapter().getItemId(absolutePosition) != uid) continue;
-                    TextView label = tile.findViewById(R.id.face_sample_uid);
-                    if (!("人脸" + (absolutePosition + 1)).contentEquals(label.getText())) continue;
                     ImageView image = tile.findViewById(R.id.face_sample_image);
+                    if (!page.getString(R.string.i18n_a_face_ordinal, absolutePosition + 1)
+                            .equals(image.getContentDescription())) continue;
                     return tile.isShown() && image.getDrawable() != null
                             && tile.findViewById(R.id.face_sample_missing).getVisibility() == View.GONE;
                 }
@@ -2082,12 +2096,11 @@ public final class FaceEnrollmentNavigationTest {
                         .append("，栏数=").append(grid.getNumColumns());
                 for (int position = 0; position < grid.getChildCount(); position++) {
                     View tile = grid.getChildAt(position);
-                    TextView label = tile.findViewById(R.id.face_sample_uid);
                     ImageView image = tile.findViewById(R.id.face_sample_image);
                     TextView missing = tile.findViewById(R.id.face_sample_missing);
                     android.graphics.Rect tileVisible = new android.graphics.Rect();
                     visibleOnScreen(tile, tileVisible);
-                    value.append("\n可见子项 ").append(position).append(' ').append(label.getText())
+                    value.append("\n可见子项 ").append(position).append(' ').append(image.getContentDescription())
                             .append("，顶部=").append(tile.getTop()).append("，底部=").append(tile.getBottom())
                             .append("，全局可见=").append(tileVisible).append("，shown=").append(tile.isShown())
                             .append("，drawable=").append(image.getDrawable() != null)
@@ -2123,8 +2136,9 @@ public final class FaceEnrollmentNavigationTest {
             for (int position = 0; position < grid.getCount(); position++)
                 if (grid.getAdapter().getItemId(position) == uid) {
                     View tile = grid.getAdapter().getView(position, null, grid);
-                    assertEquals("删除入口应显示列表序号，SDK UID 保持内部使用", "人脸" + (position + 1),
-                            ((TextView) tile.findViewById(R.id.face_sample_uid)).getText().toString());
+                    assertEquals("读屏使用列表序号，SDK UID 保持内部使用",
+                            grid.getResources().getString(R.string.i18n_a_face_ordinal, position + 1),
+                            tile.findViewById(R.id.face_sample_image).getContentDescription());
                     View delete = tile.findViewById(R.id.face_sample_delete);
                     return delete;
                 }
@@ -2192,20 +2206,16 @@ public final class FaceEnrollmentNavigationTest {
                 assertTrue("图片列表必须移除翻页按钮", id == 0 || page.findViewById(id) == null);
             }
             assertTrue("工作台保留更换员工入口", page.findViewById(R.id.enrollment_choose_staff).isShown());
-            assertEquals(page.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 3 : 4,
-                    grid.getNumColumns());
+            assertEquals("人脸样本每行两张", 2, grid.getNumColumns());
             return null;
         });
     }
 
     private void submitSyntheticRegistration() {
-        submitSyntheticRegistration(1, 1);
-    }
-
-    private void submitSyntheticRegistration(int width, int height) {
         showCaptureWorkspace();
         await(() -> onMain(() -> app.sdkSession().viewState().ready), "人工帧只能发给已就绪的本机 SDK");
-        injectSyntheticDetectionFrame(width, height);
+        expectedEnrollmentFrame = rgbTestImage(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+        injectSyntheticDetectionFrame(CAPTURE_WIDTH, CAPTURE_HEIGHT);
         awaitSingleFaceCapture();
         onMain(() -> {
             FaceEnrollmentActivity page = resumed(FaceEnrollmentActivity.class);
@@ -2800,7 +2810,7 @@ public final class FaceEnrollmentNavigationTest {
                     return;
                 }
                 if ("register".equals(command)) {
-                    assertTrue("普通导航不能提交学习；仅人工空帧测试允许", allowSyntheticRegistration);
+                    assertTrue("普通导航不能提交学习；仅人工帧测试允许", allowSyntheticRegistration);
                     registrations.put(request.getString("requestId"), request);
                     registerRequests.incrementAndGet();
                     return;
@@ -2871,9 +2881,7 @@ public final class FaceEnrollmentNavigationTest {
                 JSONObject detection = detections.remove(requestId);
                 if (detection != null) {
                     JSONObject params = detection.getJSONObject("params");
-                    assertEquals(params.getInt("width") * params.getInt("height") * 3, buffer.remaining());
-                    lastDetectedRgb = new byte[buffer.remaining()];
-                    buffer.get(lastDetectedRgb);
+                    lastDetectedJpeg = readCameraJpeg(params, buffer);
                     int count = faceDetectionRequests.incrementAndGet();
                     if (count == delayedFaceDetectionAt) {
                         assertTrue(pendingFaceDetection.compareAndSet(null, new PendingRegistration(socket, requestId, 0)));
@@ -2887,11 +2895,14 @@ public final class FaceEnrollmentNavigationTest {
                 assertNotNull(params);
                 assertTrue("register必须使用存储层实际生成的person_id", sdkPersonIds.containsValue(params.optLong("person_id")));
                 assertFalse("register不得直接使用本地主键", sdkPersonIds.containsKey(params.optLong("person_id")));
-                assertEquals("人工帧长度必须符合声明尺寸", params.optInt("width") * params.optInt("height") * 3,
-                        buffer.remaining());
-                registeredRgb = new byte[buffer.remaining()];
-                buffer.get(registeredRgb);
-                assertArrayEquals("保存必须使用最终单脸检测的同一张完整 RGB 图", lastDetectedRgb, registeredRgb);
+                byte[] registeredJpeg = readCameraJpeg(params, buffer);
+                assertEquals(10, params.getInt("width"));
+                assertEquals(11, params.getInt("height"));
+                // WS 分别压缩原始帧和裁剪帧，不能从有损的复检 JPEG 二次裁剪得到期望值。
+                assertNotNull(expectedEnrollmentFrame);
+                assertArrayEquals("最终复检必须使用点击时冻结的完整图",
+                        jpegFixture(CAPTURE_WIDTH, CAPTURE_HEIGHT, expectedEnrollmentFrame), lastDetectedJpeg);
+                assertArrayEquals("登记必须裁自同一张冻结帧", expectedFaceJpeg(expectedEnrollmentFrame), registeredJpeg);
                 assertTrue(pendingRegistration.compareAndSet(null,
                         new PendingRegistration(socket, requestId, params.optLong("person_id"))));
                 registerReceived.countDown();
@@ -2925,14 +2936,37 @@ public final class FaceEnrollmentNavigationTest {
         return endpoint.url("/" + uid + ".jpg").toString();
     }
 
+    private static byte[] readCameraJpeg(JSONObject params, ByteBuffer buffer) throws JSONException {
+        assertEquals("jpeg", params.getString("format"));
+        byte[] image = new byte[buffer.remaining()];
+        buffer.get(image);
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(image, 0, image.length, bounds);
+        assertEquals("image/jpeg", bounds.outMimeType);
+        assertEquals(params.getInt("width"), bounds.outWidth);
+        assertEquals(params.getInt("height"), bounds.outHeight);
+        return image;
+    }
+
     private static byte[] jpegFixture() {
         return jpegFixture(96, 64);
     }
 
     private static byte[] jpegFixture(int width, int height) {
+        return jpegFixture(width, height, null);
+    }
+
+    private static byte[] jpegFixture(int width, int height, byte[] rgb) {
         Bitmap image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        image.eraseColor(0xff3468b8);
         try {
+            if (rgb == null) image.eraseColor(0xff3468b8);
+            else {
+                int[] pixels = new int[width * height];
+                for (int i = 0, p = 0; i < pixels.length; i++, p += 3)
+                    pixels[i] = 0xff000000 | (rgb[p] & 255) << 16 | (rgb[p + 1] & 255) << 8 | (rgb[p + 2] & 255);
+                image.setPixels(pixels, 0, width, 0, 0, width, height);
+            }
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             assertTrue("本机图片夹具必须为有效 JPEG", image.compress(Bitmap.CompressFormat.JPEG, 90, output));
             return output.toByteArray();

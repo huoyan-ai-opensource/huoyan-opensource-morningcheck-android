@@ -9,7 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import cc.huoyan.opensource.morningcheck.camera.CameraSource;
 
@@ -21,7 +21,7 @@ public abstract class CameraMorningActivity extends BaseMorningActivity {
     protected DetectionOverlay overlay;
     protected volatile CameraSource.Frame latestFrame;
     protected volatile int session, cameraGeneration;
-    protected final AtomicBoolean postedFrame = new AtomicBoolean();
+    private int latestFrameSession;
     protected String cameraError = "";
 
     protected String cameraForStage() {
@@ -33,6 +33,22 @@ public abstract class CameraMorningActivity extends BaseMorningActivity {
     }
 
     protected void onCameraFrame(CameraSource.Frame frame) {
+    }
+
+    /** 在相机线程判断是否需要转帧，暂停期间保留硬件预览。 */
+    protected abstract boolean needsCameraFrames();
+
+    /**
+     * 回执处理完再取忙碌期间的新帧。若相机已先交付更新的帧，由正常取帧入口处理，避免重复送检。
+     */
+    protected final void requestNewerFrame(CameraSource.Frame completed, Consumer<CameraSource.Frame> send) {
+        CameraSource.Frame next = latestFrame;
+        if (next == null || next.receivedAtNanos <= completed.receivedAtNanos || latestFrameSession != session)
+            return;
+        main.post(() -> {
+            if (next == latestFrame && latestFrameSession == session && foreground && !destroyed && needsCameraFrames()
+                    && camera != null && camera.isCurrentFrame(next)) send.accept(next);
+        });
     }
 
     protected void onCameraError() {
@@ -67,18 +83,31 @@ public abstract class CameraMorningActivity extends BaseMorningActivity {
         TextureView texture = preview.findViewById(R.id.camera_texture);
         overlay = preview.findViewById(R.id.camera_overlay);
         camera = new CameraSource(this, texture, new CameraSource.Listener() {
+            private CameraSource.Frame pending;
+            private int pendingSession;
+
             @Override
-            public void onFrame(CameraSource.Frame frame) {
+            public synchronized void onFrame(CameraSource.Frame frame) {
                 if (previewGeneration != cameraGeneration) return;
-                int frameSession = session;
-                if (postedFrame.compareAndSet(false, true)) main.post(() -> {
-                    postedFrame.set(false);
-                    if (previewGeneration == cameraGeneration && frameSession == session
-                            && camera != null && camera.isCurrentFrame(frame)) {
-                        latestFrame = frame;
-                        onCameraFrame(frame);
-                    }
-                });
+                boolean post = pending == null;
+                pending = frame;
+                pendingSession = session;
+                if (post && !main.post(this::deliverLatest)) pending = null;
+            }
+
+            private void deliverLatest() {
+                CameraSource.Frame frame;
+                int frameSession;
+                synchronized (this) {
+                    frame = pending;
+                    pending = null;
+                    frameSession = pendingSession;
+                }
+                if (previewGeneration != cameraGeneration || frameSession != session || !needsCameraFrames()
+                        || camera == null || !camera.isCurrentFrame(frame)) return;
+                latestFrameSession = frameSession;
+                latestFrame = frame;
+                onCameraFrame(frame);
             }
 
             @Override
@@ -89,6 +118,7 @@ public abstract class CameraMorningActivity extends BaseMorningActivity {
                 onCameraError();
             }
         });
+        camera.enableContinuousFrames(this::needsCameraFrames);
         camera.preferJpeg(sdk::usesWebSocket);
         return preview;
     }

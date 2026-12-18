@@ -49,7 +49,7 @@ XML 布局统一位于 `app/src/main/res/layout*`，多尺寸资源按 Android �
 
 晨检记录及证据照片存放 App 私有空间，照片目录为 `files/check-photos`。记录展示采集时的快照，不因员工改名/调岗重写历史；当前不调度记录上传或补充照片。
 
-录入样本原图由 SDK 保存。App 通过 `register.image_url` 与 `userDetail.items[]` 读取展示，不在 App 再建样本原图库。样本 UID 保留 64 位精度，删除和清空必须走 SDK 回执，不能只改缩略图列表。
+拍照录入时，App 用点击时的完整画面复检单脸，从同一帧裁出人脸小图交给 SDK 登记和保存。检测框四周各留约 20% 供对齐，裁剪失败时不提交整张画面。App 通过 `register.image_url` 与 `userDetail.items[]` 读取展示，不另存样本图库。样本 UID 保留 64 位精度，删除和清空必须走 SDK 回执，不能只改缩略图列表。
 
 首页统计按当前名册与当天最新有效记录计人数。记录列表使用 `RecordDateRange.Bounds.all()` 查询所有日期的采集记录，按姓名或工号和晨检结果筛选。
 

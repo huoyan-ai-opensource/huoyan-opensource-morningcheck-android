@@ -13,7 +13,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -33,14 +32,18 @@ public final class FaceSampleCardLayoutTest {
     private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
 
     @Test
-    public void loadedPhotoCardsShowTheirCompletePhotoWithoutLetterboxingAndKeepCardCorners() {
+    public void photoCardsKeepUniformPortraitHeightAndRoundedCornersWhenLoaded() {
         instrumentation.runOnMainSync(() -> {
             Context context = new ContextThemeWrapper(instrumentation.getTargetContext(), R.style.AppTheme);
             View row = LayoutInflater.from(context).inflate(R.layout.item_face_sample, new FrameLayout(context), false);
             ImageView image = row.findViewById(R.id.face_sample_image);
             row.findViewById(R.id.face_sample_missing).setVisibility(View.GONE);
-            ((TextView) row.findViewById(R.id.face_sample_uid)).setText("人脸1");
             int width = context.getResources().getDimensionPixelSize(R.dimen.dp_60) * 4;
+            int widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY);
+            int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            row.measure(widthSpec, heightSpec);
+            int placeholderHeight = row.getMeasuredHeight();
+            assertEquals("占位卡片按列宽保持 3:4", Math.round(width * 4f / 3f), placeholderHeight);
             int[][] sizes = {{240, 60}, {120, 120}, {60, 120}};
             String[] labels = {"宽图", "正方形图", "竖图"};
             for (int index = 0; index < sizes.length; index++) {
@@ -52,18 +55,16 @@ public final class FaceSampleCardLayoutTest {
                 sourceCanvas.drawRect(0, 0, source.getWidth(), source.getHeight() / 4f, bands);
                 bands.setColor(Color.BLUE);
                 sourceCanvas.drawRect(0, source.getHeight() * 3 / 4f, source.getWidth(), source.getHeight(), bands);
-                image.setMinimumHeight(0);
                 image.setImageBitmap(source);
-                row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                row.measure(widthSpec, heightSpec);
                 row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
+                assertEquals(labels[index] + "加载后不能改变卡片高度", placeholderHeight, row.getHeight());
                 Bitmap rendered = Bitmap.createBitmap(row.getWidth(), row.getHeight(), Bitmap.Config.ARGB_8888);
                 try {
                     row.draw(new Canvas(rendered));
                     if (index == 0) exportIfRequested(context, rendered);
                     assertCardCorners(context, rendered, labels[index]);
-                    assertCompletePhotoWithoutLetterboxing(rendered, image,
-                            sizes[index][0], sizes[index][1], labels[index]);
+                    assertPhotoFillsCard(rendered, image, labels[index]);
                 } finally {
                     image.setImageDrawable(null);
                     rendered.recycle();
@@ -142,24 +143,25 @@ public final class FaceSampleCardLayoutTest {
                 rendered.getPixel(right - inset, 0));
     }
 
-    private static void assertCompletePhotoWithoutLetterboxing(Bitmap rendered, ImageView image,
-                                                               int sourceWidth, int sourceHeight, String label) {
-        assertEquals("照片仍须等比完整显示", ImageView.ScaleType.FIT_CENTER, image.getScaleType());
-        double expectedHeight = (double) image.getWidth() * sourceHeight / sourceWidth;
-        assertEquals(label + "图片区域高度应跟随原图比例", expectedHeight, image.getHeight(), 1d);
+    private static void assertPhotoFillsCard(Bitmap rendered, ImageView image, String label) {
+        assertEquals("照片应居中等比铺满", ImageView.ScaleType.CENTER_CROP, image.getScaleType());
+        assertEquals(label + "图片宽度应铺满卡片", rendered.getWidth(), image.getWidth());
+        assertEquals(label + "图片高度应铺满卡片", rendered.getHeight(), image.getHeight());
         int middleX = image.getLeft() + image.getWidth() / 2;
         int middleY = image.getTop() + image.getHeight() / 2;
-        assertEquals(label + "原图顶部应完整显示且没有上黑边", Color.RED,
+        assertEquals(label + "卡片顶部不留空边", Color.RED,
                 rendered.getPixel(middleX, image.getTop()));
-        assertEquals(label + "原图底部应完整显示且没有下黑边", Color.BLUE,
+        assertEquals(label + "卡片底部不留空边", Color.BLUE,
                 rendered.getPixel(middleX, image.getBottom() - 1));
-        assertEquals(label + "照片左下角应保留，不能对照片另加圆角", Color.BLUE,
-                rendered.getPixel(image.getLeft(), image.getBottom() - 1));
-        assertEquals(label + "照片右下角应保留，不能对照片另加圆角", Color.BLUE,
-                rendered.getPixel(image.getRight() - 1, image.getBottom() - 1));
-        assertEquals(label + "原图左侧应完整显示", Color.GREEN,
+        assertEquals(label + "照片底部不留编号栏", rendered.getHeight(), image.getBottom());
+        int inset = image.getResources().getDimensionPixelSize(R.dimen.mc_corner_control);
+        assertEquals(label + "左下圆角之后应显示原图", Color.BLUE,
+                rendered.getPixel(image.getLeft() + inset, image.getBottom() - 1));
+        assertEquals(label + "右下圆角之前应显示原图", Color.BLUE,
+                rendered.getPixel(image.getRight() - 1 - inset, image.getBottom() - 1));
+        assertEquals(label + "卡片左侧不留空边", Color.GREEN,
                 rendered.getPixel(image.getLeft(), middleY));
-        assertEquals(label + "原图右侧应完整显示", Color.GREEN,
+        assertEquals(label + "卡片右侧不留空边", Color.GREEN,
                 rendered.getPixel(image.getRight() - 1, middleY));
         assertEquals(label + "原图中心应保留", Color.GREEN, rendered.getPixel(middleX, middleY));
     }

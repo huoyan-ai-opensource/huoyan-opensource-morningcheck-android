@@ -42,6 +42,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import cc.huoyan.morningcheck.sdk.client.HuoyanClient;
@@ -98,7 +99,8 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
     private int staffRowsVersion;
     private long highlightedStaffId;
     private LoadingDialog operationLoading;
-    private boolean sending, previewReceivedFrame, resumed;
+    private volatile boolean sending, resumed;
+    private boolean previewReceivedFrame;
     private MorningVoice speech;
     private LightController.Scope lighting;
     private LightConfig requestedLightConfig;
@@ -267,7 +269,6 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         resumed = true;
         speech.resume();
         observeDetectionScope();
-        if (latestFrame != null) detectPreview(latestFrame);
         updateUi();
     }
 
@@ -772,7 +773,6 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
 
     private void bindSamples() {
         GridView grid = content.findViewById(R.id.enrollment_faces);
-        grid.setNumColumns(getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 3 : 4);
         sampleRows = new SampleRows();
         grid.setAdapter(sampleRows);
         grid.setOnScrollListener(new AbsListView.OnScrollListener() {
@@ -1164,7 +1164,7 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
                         try (Response owned = response) {
                             bitmap = decodeSampleImage(owned, batch.version);
                         } catch (Exception ignored) {
-                            // 保留 SDK 的真实样本，界面仍按列表序号展示；缺图不能冒充没有样本。
+                            // 保留 SDK 已确认的样本，图片暂不可用时仍可按 UID 删除。
                         } finally {
                             retireSampleImageCall(call);
                         }
@@ -1314,14 +1314,14 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         void bindTile(View tile, FaceImage sample) {
             Bitmap bitmap = sampleBitmaps.get(sample.uid);
             ImageView image = tile.findViewById(R.id.face_sample_image);
-            // 加载时保留占位，图片就绪后按原始比例展开，避免方形区域产生上下黑边。
-            image.setMinimumHeight(bitmap == null ? getResources().getDimensionPixelSize(R.dimen.dp_60) : 0);
             if (bitmap == null) image.setImageDrawable(null);
             else image.setImageBitmap(bitmap);
             TextView missing = tile.findViewById(R.id.face_sample_missing);
             missing.setVisibility(View.GONE);
             if (bitmap == null && !sample.unavailable) scheduleVisibleSampleImages();
-            ((TextView) tile.findViewById(R.id.face_sample_uid)).setText(getString(R.string.i18n_a_face_ordinal, FaceSamplePresentation.ordinal(sampleUids, sample.uid)));
+            // 只在读屏时区分各张照片，图片下方不再占用编号栏。
+            image.setContentDescription(getString(R.string.i18n_a_face_ordinal,
+                    FaceSamplePresentation.ordinal(sampleUids, sample.uid)));
             View delete = tile.findViewById(R.id.face_sample_delete);
             delete.setEnabled(samplesVerified() && !writeInProgress() && !queryingFaces);
             final long uid = sample.uid;
@@ -1467,6 +1467,11 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
     }
 
     @Override
+    protected boolean needsCameraFrames() {
+        return resumed && !sending;
+    }
+
+    @Override
     protected void onCameraFrame(CameraSource.Frame frame) {
         if (staffId <= 0 || person == null) return;
         FaceEnrollmentPreviewLayout preview = content.findViewById(R.id.enrollment_preview);
@@ -1579,7 +1584,7 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         // 预览与送检 RGB 已由 CameraImageOptions 统一镜像，叠加层不再翻转。
         final boolean mirror = false;
         detecting = true;
-        updateUi();
+        updateCaptureState();
         try {
             boolean ws = sdk.usesWebSocket();
             sdk.detectFace(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), FaceDetectionResult.MAX_FACES, (code, message, data) -> {
@@ -1619,7 +1624,13 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
                     updateDetectionVoice(result.count);
                     main.removeCallbacks(expireDetection);
                     main.postDelayed(expireDetection, Math.max(1, (DETECTION_MAX_AGE_NANOS - age) / 1_000_000L + 1));
-                    updateUi();
+                    updateCaptureState();
+                    // 手动拍照优先，预览只接续同一员工、同一连接下的新画面。
+                    requestNewerFrame(frame, next -> {
+                        if (request == detectionRequest && expectedScope == detectionScope
+                                && System.nanoTime() - next.receivedAtNanos <= DETECTION_MAX_AGE_NANOS)
+                            detectPreview(next);
+                    });
                 } catch (IllegalArgumentException error) {
                     failFaceDetection(getString(R.string.i18n_a_invalid_face_detection_result_capture_again));
                 }
@@ -1663,17 +1674,26 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         detectionMessage = message;
     }
 
+    // 常规预览不重新绑定样本列表，也不反复处理补光和加载弹窗。
+    private void updateCaptureState() {
+        if (destroyed || !foreground || previewStatus == null) return;
+        boolean writing = application.faceOperations.isWriting(staffId);
+        boolean unknown = person != null && person.optBoolean("face_write_unknown");
+        boolean enabled = resumed && !choosingEmployee() && !personLoading && person != null
+                && staffId > 0 && currentPersonId() > 0 && !sending && !writing && !unknown
+                && sdkReady() && fresh(latestFrame) && cameraError.isEmpty() && singleFaceCurrent();
+        capture.setEnabled(enabled);
+        capture.setAlpha(enabled ? 1f : .5f);
+        updatePreviewStatus(enabled, writing);
+    }
+
     private void updateUi() {
         updateLighting();
         if (destroyed || !foreground || previewStatus == null) return;
         staffName.setText(person == null ? getString(R.string.i18n_a_no_staff_selected)
                 : person.optString("staff_no", getString(R.string.i18n_a_not_set)) + "-" + person.optString("name"));
         boolean writing = application.faceOperations.isWriting(staffId);
-        boolean unknown = person != null && person.optBoolean("face_write_unknown");
-        boolean enabled = resumed && !choosingEmployee() && !personLoading && person != null && staffId > 0 && currentPersonId() > 0 && !sending && !writing && !unknown
-                && sdkReady() && fresh(latestFrame) && cameraError.isEmpty() && singleFaceCurrent();
-        capture.setEnabled(enabled);
-        capture.setAlpha(enabled ? 1f : .5f);
+        updateCaptureState();
         capture.setText(R.string.face_enrollment_capture);
         cameraSettings.setEnabled(!sending && !writing);
         cameraSettings.setAlpha(cameraSettings.isEnabled() ? 1f : .5f);
@@ -1698,7 +1718,6 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         placeholder.setText(person == null
                 ? getString(R.string.i18n_a_select_a_staff_member_from_the_list_first) : getString(R.string.i18n_a_waiting_for_camera));
         updateSampleControls();
-        updatePreviewStatus(enabled, writing);
         updateOperationLoading();
     }
 
@@ -1746,14 +1765,17 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
             text = R.string.face_enrollment_status_detecting;
             color = R.color.mc_enrollment_status_busy;
         }
-        previewStatus.setText(text);
-        previewStatus.setBackgroundTintList(ColorStateList.valueOf(
-                androidx.core.content.ContextCompat.getColor(this, color)));
+        if (!getString(text).contentEquals(previewStatus.getText())) previewStatus.setText(text);
+        int tint = androidx.core.content.ContextCompat.getColor(this, color);
+        ColorStateList current = previewStatus.getBackgroundTintList();
+        if (current == null || current.getDefaultColor() != tint)
+            previewStatus.setBackgroundTintList(ColorStateList.valueOf(tint));
     }
 
     private void captureFace() {
         CameraSource.Frame frame = latestFrame;
-        if (!resumed || !foreground || destroyed || choosingEmployee() || sending || personLoading || person == null || staffId <= 0 || currentPersonId() <= 0
+        if (!resumed || !foreground || destroyed || isFinishing() || choosingEmployee() || sending || personLoading
+                || person == null || staffId <= 0 || currentPersonId() <= 0
                 || !sdkReady() || !fresh(frame) || !cameraError.isEmpty() || person.optBoolean("face_write_unknown")
                 || !singleFaceCurrent()) {
             updateUi();
@@ -1782,7 +1804,7 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         final LearningWrite write = pendingPreflight;
         final CameraSource.Frame frame = pendingPreflightFrame;
         if (write == null || frame == null || detecting) return;
-        if (!resumed || !foreground || destroyed || !matchesSelection(write) || session != write.session
+        if (!resumed || !foreground || destroyed || isFinishing() || !matchesSelection(write) || session != write.session
                 || !matchesDevice(write) || !sdkReady() || !cameraError.isEmpty()) {
             cancelPreflight(getString(R.string.i18n_a_page_or_connection_changed_face_enrollment_was_not_sent_capture_again));
             return;
@@ -1799,13 +1821,13 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         clearFaceDetection();
         updateUi();
         try {
-            // 点击后固定这张完整 RGB 帧，复检和 register 必须使用同一张图，不能改读 latestFrame。
+            // 用点击时冻结的完整画面复检，登记小图只能从这张画面裁出。
             boolean ws = sdk.usesWebSocket();
             sdk.detectFace(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), FaceDetectionResult.MAX_FACES, (code, message, data) -> {
                 if (request != detectionRequest) return;
                 detecting = false;
                 if (pendingPreflight != write) return;
-                if (expectedScope != detectionScope || !matchesSelection(write) || !resumed || !foreground
+                if (expectedScope != detectionScope || !matchesSelection(write) || !resumed || !foreground || isFinishing()
                         || session != write.session || !matchesDevice(write) || !sdkReady()) {
                     cancelPreflight(getString(R.string.i18n_a_page_or_connection_changed_face_enrollment_was_not_sent_capture_again));
                     return;
@@ -1836,7 +1858,9 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
                     sendingLabel = getString(R.string.i18n_a_enrolling_face);
                     invalidateSampleVerification();
                     updateUi();
-                    submitLearning(write, frame);
+                    submitLearning(write, frame, result.boxes.optJSONObject(0));
+                } catch (RejectedExecutionException rejected) {
+                    releaseWrite(write, person, getString(R.string.i18n_a_enrollment_not_sent, failure(rejected)), false);
                 } catch (IllegalArgumentException error) {
                     cancelPreflight(getString(R.string.i18n_a_invalid_face_detection_enrollment_was_not_sent_capture_again));
                     failFaceDetection(getString(R.string.i18n_a_invalid_face_detection_result_capture_again));
@@ -1861,8 +1885,9 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
         updateUi();
     }
 
-    private void submitLearning(LearningWrite write, CameraSource.Frame frame) {
+    private void submitLearning(LearningWrite write, CameraSource.Frame frame, JSONObject face) {
         final long targetStaffId = write.staffId;
+        final int expectedScope = detectionScope;
         // 提交前留下批次标记；进程中断或换连接时，不能把未知写入自动当成失败重试。
         // 同时冻结本地主键与 SDK 人员标识，档案落盘和 SDK 调用各使用自己的编号。
         runIo(() -> {
@@ -1872,23 +1897,32 @@ public final class FaceEnrollmentActivity extends CameraMorningActivity {
                     throw new IllegalStateException("员工档案已删除或身份已变化，请刷新后操作");
                 if (current.optBoolean("face_write_unknown"))
                     throw new IllegalStateException("存在待核对的人脸学习，请先核对 SDK 人脸状态");
+                // SDK 保存 register 提交的画面。先在后台裁好小图，裁剪失败不能留下待核对标记。
+                final CameraSource.Frame sample;
+                try {
+                    sample = frame.cropFace(face.optDouble("x"), face.optDouble("y"),
+                            face.optDouble("w"), face.optDouble("h"));
+                } catch (IllegalArgumentException | OutOfMemoryError invalid) {
+                    main.post(() -> releaseWrite(write, current,
+                            getString(R.string.i18n_a_invalid_face_detection_enrollment_was_not_sent_capture_again), false));
+                    return;
+                }
                 JSONObject prepared = store.patchStaff(targetStaffId,
                         obj("face_write_unknown", true, "face_write_attempt", write.attempt, "face_write_device", write.device,
                                 "face_write_person_id", write.personId));
                 main.post(() -> {
                     if (matchesSelection(write) && matchesDevice(write)) person = prepared;
-                    if (!matchesSelection(write) || !resumed || !foreground || session != write.session
-                            || !matchesDevice(write) || !sdkReady()) {
+                    if (!matchesSelection(write) || !resumed || !foreground || isFinishing() || session != write.session
+                            || expectedScope != detectionScope || !matchesDevice(write) || !sdkReady()) {
                         completeFailure(write, true, getString(R.string.i18n_a_page_or_connection_changed_face_enrollment_was_not_sent_capture_again));
                         return;
                     }
-                    if (!fresh(frame)) {
+                    if (!fresh(sample)) {
                         completeFailure(write, true, getString(R.string.i18n_a_capture_expired_face_enrollment_was_not_sent_capture_again));
                         return;
                     }
                     try {
-                        boolean ws = sdk.usesWebSocket();
-                        sdk.register(frame.sdkPixels(ws), frame.width, frame.height, frame.sdkFormat(ws), write.personId, (code, message, data) -> {
+                        sdk.register(sample.rgbPixels(), sample.width, sample.height, write.personId, (code, message, data) -> {
                             FaceResultPolicy.Registration outcome = matchesDevice(write)
                                     ? FaceResultPolicy.registration(code, data) : FaceResultPolicy.Registration.UNKNOWN;
                             if (outcome == FaceResultPolicy.Registration.SAVED

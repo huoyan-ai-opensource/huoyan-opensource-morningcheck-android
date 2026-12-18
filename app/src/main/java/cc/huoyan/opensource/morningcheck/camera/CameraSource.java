@@ -32,14 +32,15 @@ import androidx.core.content.ContextCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 /**
- * 系统 Camera2 / USB UVC 预览与低频 RGB 采集，供晨检流水线消费。
+ * 系统 Camera2 / USB UVC 预览与采集。晨检和人脸录入连续取帧，其他用途保留低频采样。
  * start/stop/close 可从任意线程调用；帧回调在相机线程，错误回调在主线程。
  * 每帧拥有独立字节数组，调用方可保留用于异步识别或证据保存。
  */
 public final class CameraSource implements AutoCloseable {
-    private static final long FRAME_INTERVAL_MS = 500;
+    private static final long PASSIVE_FRAME_INTERVAL_MS = 500;
     // 主线程维护跨页面的停机交接；新宿主等待原生释放完成，不能只等旧 View 销毁。
     private static final List<Run> closingRuns = new ArrayList<>();
     private static final List<CameraSource> waitingSources = new ArrayList<>();
@@ -54,14 +55,20 @@ public final class CameraSource implements AutoCloseable {
     private boolean closed;
     private String preferredId;
     private CameraImageOptions options = CameraImageOptions.defaults();
-    private volatile java.util.function.BooleanSupplier jpegPreferred = () -> false;
-
-    /** 仅识别页面启用，扫码和设备预览仍按独立用途采集。 */
-    public void preferJpeg(java.util.function.BooleanSupplier enabled) {
-        jpegPreferred = enabled;
-    }
+    private BooleanSupplier continuousFrames;
+    private volatile BooleanSupplier jpegPreferred = () -> false;
     private volatile List<String> supportedResolutions = java.util.Collections.emptyList();
     private volatile String activeResolution = "";
+
+    /** 启动前指定连续取帧条件。回调运行在采集线程，只读取业务页的可见状态，不触碰视图。 */
+    public void enableContinuousFrames(BooleanSupplier enabled) {
+        continuousFrames = enabled;
+    }
+
+    /** 仅识别页面启用，扫码和设备预览仍按独立用途采集。 */
+    public void preferJpeg(BooleanSupplier enabled) {
+        jpegPreferred = enabled;
+    }
 
     public interface Listener {
         void onFrame(Frame frame);
@@ -89,7 +96,7 @@ public final class CameraSource implements AutoCloseable {
             this(rgb, width, height, timestampNanos, System.nanoTime(), System.currentTimeMillis());
         }
 
-        private Frame(byte[] rgb, int width, int height, long timestampNanos, long receivedAtNanos, long captureTimeMillis) {
+        Frame(byte[] rgb, int width, int height, long timestampNanos, long receivedAtNanos, long captureTimeMillis) {
             this(rgb, null, width, height, timestampNanos, receivedAtNanos, captureTimeMillis);
         }
 
@@ -111,17 +118,67 @@ public final class CameraSource implements AutoCloseable {
             this.captureTimeMillis = captureTimeMillis;
         }
 
-        /** 只在凭证、本地检测或通道切换时转换保留的 YUV。 */
+        /** 预览定位只抽取小图所需像素。NV21 直接取亮度，避免整帧转 RGB 占用送检帧的编码锁。 */
+        int previewPixel(int x, int y) {
+            int index = y * width + x;
+            if (nv21 != null) {
+                int luminance = nv21[index] & 255;
+                return 0xff000000 | luminance * 0x010101;
+            }
+            int offset = index * 3;
+            return 0xff000000 | (rgb[offset] & 255) << 16
+                    | (rgb[offset + 1] & 255) << 8 | (rgb[offset + 2] & 255);
+        }
+
+        /** 只在凭证或通道切换时转换保留的 YUV。 */
         public synchronized byte[] rgbPixels() {
             if (rgb != null) return rgb;
-            if (convertedRgb == null) {
-                java.nio.ByteBuffer data = java.nio.ByteBuffer.wrap(nv21);
-                int chroma = width * height;
-                convertedRgb = YuvFrameConverter.toRgb(data, width, 1,
-                        (java.nio.ByteBuffer) data.duplicate().position(chroma + 1), width, 2,
-                        (java.nio.ByteBuffer) data.duplicate().position(chroma), width, 2, 0, 0, width, height, 0);
-            }
+            if (convertedRgb == null) convertedRgb = nv21Region(0, 0, width, height);
             return convertedRgb;
+        }
+
+        private byte[] nv21Region(int left, int top, int regionWidth, int regionHeight) {
+            java.nio.ByteBuffer data = java.nio.ByteBuffer.wrap(nv21);
+            int chroma = width * height;
+            return YuvFrameConverter.toRgb(data, width, 1,
+                    (java.nio.ByteBuffer) data.duplicate().position(chroma + 1), width, 2,
+                    (java.nio.ByteBuffer) data.duplicate().position(chroma), width, 2,
+                    left, top, regionWidth, regionHeight, 0);
+        }
+
+        /** 从复检帧按归一化单脸框裁出紧凑 RGB，四周各留 20% 供 SDK 再次定位和对齐。 */
+        public Frame cropFace(double x, double y, double w, double h) {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !(w > 0 && w <= 1 && h > 0 && h <= 1))
+                throw new IllegalArgumentException("人脸框尺寸无效");
+            double left = Math.max(0, x), top = Math.max(0, y);
+            double right = Math.min(1, x + w), bottom = Math.min(1, y + h);
+            if (right <= left || bottom <= top) throw new IllegalArgumentException("人脸框在画面外");
+
+            double padX = (right - left) * .2, padY = (bottom - top) * .2;
+            int startX = Math.max(0, (int) Math.floor((left - padX) * width));
+            int startY = Math.max(0, (int) Math.floor((top - padY) * height));
+            int endX = Math.min(width, (int) Math.ceil((right + padX) * width));
+            int endY = Math.min(height, (int) Math.ceil((bottom + padY) * height));
+            // 近距离拍摄时先去掉留边，仍覆盖整幅画面则要求重拍，不回退到保存原图。
+            if (startX == 0 && startY == 0 && endX == width && endY == height) {
+                startX = (int) Math.floor(left * width);
+                startY = (int) Math.floor(top * height);
+                endX = (int) Math.ceil(right * width);
+                endY = (int) Math.ceil(bottom * height);
+            }
+            int sampleWidth = endX - startX, sampleHeight = endY - startY;
+            if (sampleWidth <= 0 || sampleHeight <= 0 || sampleWidth == width && sampleHeight == height)
+                throw new IllegalArgumentException("无法裁出人脸小图");
+            byte[] sample;
+            if (nv21 != null) {
+                sample = nv21Region(startX, startY, sampleWidth, sampleHeight);
+            } else {
+                int rowBytes = sampleWidth * 3;
+                sample = new byte[rowBytes * sampleHeight];
+                for (int row = 0; row < sampleHeight; row++)
+                    System.arraycopy(rgb, ((startY + row) * width + startX) * 3, sample, row * rowBytes, rowBytes);
+            }
+            return new Frame(sample, sampleWidth, sampleHeight, timestampNanos, receivedAtNanos, captureTimeMillis);
         }
 
         /** 以当前连接选择载荷，连接切换时仍可使用原帧。 */
@@ -293,6 +350,13 @@ public final class CameraSource implements AutoCloseable {
         return run != null && !run.invalidated && frame.sourceToken == run.frameToken;
     }
 
+    /** 仅供画框时判断同一采集轮次是否还有新画面，不可用作在场、测温或采样证据。 */
+    public long lastPreviewNanos(Frame frame) {
+        Run run = activeRun;
+        if (run == null || run.invalidated || frame.sourceToken != run.frameToken) return frame.receivedAtNanos;
+        return Math.max(frame.receivedAtNanos, run.lastPreviewNanos);
+    }
+
     private final TextureView.SurfaceTextureListener surfaceListener = new TextureView.SurfaceTextureListener() {
         @Override
         public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
@@ -426,7 +490,9 @@ public final class CameraSource implements AutoCloseable {
         boolean opening;
         volatile boolean releaseTexture;
         volatile boolean retired;
-        long lastFrameAt = -FRAME_INTERVAL_MS;
+        final BooleanSupplier continuous = continuousFrames;
+        volatile long lastPreviewNanos;
+        long lastFrameAt = -PASSIVE_FRAME_INTERVAL_MS;
 
         Run(SurfaceTexture texture, String requestedId) {
             this.texture = texture;
@@ -440,6 +506,19 @@ public final class CameraSource implements AutoCloseable {
             return !invalidated && activeRun == this;
         }
 
+        // 每轮只使用一个采集源。扫码和设置预览沿用原间隔，推理页不加定时等待。
+        private boolean acceptFrame() {
+            if (continuous != null) {
+                // 忙时只记收帧时间，不分配整张 RGB，也不向主线程投递画面。
+                lastPreviewNanos = System.nanoTime();
+                return continuous.getAsBoolean();
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (now - lastFrameAt < PASSIVE_FRAME_INTERVAL_MS) return false;
+            lastFrameAt = now;
+            return true;
+        }
+
         @SuppressWarnings("MissingPermission")
         void open() {
             if (!isCurrent()) {
@@ -451,7 +530,8 @@ public final class CameraSource implements AutoCloseable {
                     UsbCameraCatalog.Entry entry = UsbCameraCatalog.resolve(activity, requestedId);
                     if (entry != null) {
                         cameraId = entry.id;
-                        usb = new UsbCameraCapture(activity, handler, entry, texture, imageOptions.resolution, this::isCurrent,
+                        usb = new UsbCameraCapture(activity, handler, entry, texture, imageOptions.resolution,
+                                this::isCurrent, this::acceptFrame,
                                 new UsbCameraCapture.Callback() {
                                     @Override
                                     public void onSizes(List<String> sizes) {
@@ -661,9 +741,9 @@ public final class CameraSource implements AutoCloseable {
             // 始终获取并关闭最新帧，SDK 处理较慢时不积压旧画面。
             try (Image image = source.acquireLatestImage()) {
                 if (image == null || !isCurrent()) return;
-                long now = SystemClock.elapsedRealtime();
-                if (now - lastFrameAt < FRAME_INTERVAL_MS) return;
-                lastFrameAt = now;
+                long receivedAt = System.nanoTime();
+                if (!acceptFrame()) return;
+                long captureTime = System.currentTimeMillis();
                 int rotation = frameRotation(displayRotationDegrees());
                 if (rotation != lastPreviewRotation) main.post(() -> updateTransform(this));
                 Rect crop = image.getCropRect();
@@ -688,11 +768,11 @@ public final class CameraSource implements AutoCloseable {
                     byte[] nv21 = YuvFrames.rotate(YuvFrames.nv21(buffers, rows, steps, crop.left, crop.top,
                             crop.width(), crop.height()), crop.width(), crop.height(), rotation);
                     if (imageOptions.mirror) YuvFrames.mirrorNv21(nv21, width, height);
-                    frame = new Frame(null, nv21, width, height, image.getTimestamp(),
-                            System.nanoTime(), System.currentTimeMillis());
+                    frame = new Frame(null, nv21, width, height, image.getTimestamp(), receivedAt, captureTime);
                     frame.sdkPixels(true);
                 } else {
-                    frame = new Frame(frameConverter.toRgb(planes, crop, rotation), width, height, image.getTimestamp());
+                    frame = new Frame(frameConverter.toRgb(planes, crop, rotation), width, height,
+                            image.getTimestamp(), receivedAt, captureTime);
                 }
             } catch (IllegalStateException error) {
                 if (isCurrent()) fail("相机画面已中断，请重新连接");

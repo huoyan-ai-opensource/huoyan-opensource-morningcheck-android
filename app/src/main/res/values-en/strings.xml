@@ -147,6 +147,14 @@
     <string name="record_row_missing">Not recorded</string>
     <string name="rules_hat">Work cap</string>
     <string name="rules_mask">Mask</string>
+    <string name="rules_sample_count_title">Detection sample counts</string>
+    <string name="rules_face_detection">Face detection</string>
+    <string name="rules_head_detection">Head detection</string>
+    <string name="rules_hand_detection">Hand detection</string>
+    <plurals name="rules_sample_count">
+        <item quantity="one">%1$d sample</item>
+        <item quantity="other">%1$d samples</item>
+    </plurals>
     <string name="rules_wear">Must wear</string>
     <string name="rules_do_not_wear">Must not wear</string>
     <string name="rules_enabled">On</string>

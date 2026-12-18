@@ -7,6 +7,9 @@ import android.widget.EditText;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 晨检规则设置：独立 Activity 直接绑定对应 XML。
  */
@@ -49,6 +52,9 @@ public final class CheckRulesSettingsActivity extends BaseDeviceSettingsActivity
         bindRule(form, R.id.settings_head, R.id.rules_head_row, "head");
         bindRule(form, R.id.settings_hat, R.id.rules_hat_row, "hat");
         bindRule(form, R.id.settings_mask, R.id.rules_mask_row, "mask");
+        bindSamples(form, R.id.rules_face_samples_row, R.id.rules_face_samples, R.string.rules_face_detection, CheckSampleRule.FACE);
+        bindSamples(form, R.id.rules_head_samples_row, R.id.rules_head_samples, R.string.rules_head_detection, CheckSampleRule.HEAD);
+        bindSamples(form, R.id.rules_hand_samples_row, R.id.rules_hand_samples, R.string.rules_hand_detection, CheckSampleRule.HAND);
         bindRule(form, R.id.settings_temperature, R.id.rules_temperature_row, "temperature");
         temperatureInput = settingsInput(form, R.id.settings_temperature_limit, "temperature_limit", "37.3");
         EditText input = temperatureInput;
@@ -75,6 +81,30 @@ public final class CheckRulesSettingsActivity extends BaseDeviceSettingsActivity
         input.addTextChangedListener(temperatureWatcher);
         refreshRuleStates(form);
         updateTemperatureStatus(form, false);
+    }
+
+    private void bindSamples(View form, int rowId, int valueId, int titleId, CheckSampleRule rule) {
+        TextView value = form.findViewById(valueId);
+        value.setText(sampleLabel(rule.read(prefs)));
+        settingsAction(form, rowId, () -> {
+            if (form != formView) return;
+            dismissFormDialog();
+            List<String> options = new ArrayList<>();
+            for (int count = CheckSampleRule.MIN_COUNT; count <= CheckSampleRule.MAX_COUNT; count++)
+                options.add(sampleLabel(count));
+            formDialog = ImmersiveUi.show(DesignChoiceDialog.create(this, getString(titleId),
+                    getString(R.string.rules_sample_count_title), options,
+                    rule.read(prefs) - CheckSampleRule.MIN_COUNT, position -> {
+                        if (form != formView || !uiReady()) return;
+                        int count = position + CheckSampleRule.MIN_COUNT;
+                        rule.save(prefs, count);
+                        value.setText(sampleLabel(count));
+                    }));
+        });
+    }
+
+    private String sampleLabel(int count) {
+        return getResources().getQuantityString(R.plurals.rules_sample_count, count, count);
     }
 
     private void bindRule(View form, int switchId, int rowId, String key) {

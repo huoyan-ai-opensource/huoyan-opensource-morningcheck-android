@@ -4,18 +4,28 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
 import android.util.AttributeSet;
-import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 
 /**
- * 统一裁切人脸卡片的照片背景、图片和编号，保留整张卡片的圆角。
+ * 照片与右上角删除按钮共用图片区域，统一裁切四角。
  */
-public final class FaceSampleCardLayout extends LinearLayout {
+public final class FaceSampleCardLayout extends FrameLayout {
     private final Path cardClip = new Path();
     private final float cornerRadius;
 
     public FaceSampleCardLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
         cornerRadius = getResources().getDimension(R.dimen.mc_corner_control);
+    }
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        // 按网格列宽统一为 3:4 竖图，图片加载和复用时不改变行高。
+        if (MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY) {
+            int height = Math.round(MeasureSpec.getSize(widthSpec) * 4f / 3f);
+            heightSpec = MeasureSpec.makeMeasureSpec(resolveSize(height, heightSpec), MeasureSpec.EXACTLY);
+        }
+        super.onMeasure(widthSpec, heightSpec);
     }
 
     @Override

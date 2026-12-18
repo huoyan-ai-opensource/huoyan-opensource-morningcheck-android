@@ -2,6 +2,7 @@ package cc.huoyan.opensource.morningcheck;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -20,7 +21,12 @@ import java.io.InputStream;
  */
 @SuppressWarnings("deprecation")
 public final class FaceAlignmentGuideView extends View {
+    private static final int GUIDE_WIDTH = 648;
+    private static final int GUIDE_HEIGHT = 420;
+    // 横屏只收掉动图两边各 54 像素的空白，保留中英文提示和完整示意动作。
+    private static final int LANDSCAPE_GUIDE_WIDTH = 540;
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private int guideWidth = GUIDE_WIDTH;
     private Movie animation;
     private Bitmap still;
     private long started;
@@ -34,7 +40,13 @@ public final class FaceAlignmentGuideView extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
-        int height = Math.round(width * 420f / 648f);
+        boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        guideWidth = landscape ? LANDSCAPE_GUIDE_WIDTH : GUIDE_WIDTH;
+        int height = Math.round(width * (float) GUIDE_HEIGHT / guideWidth);
+        if (landscape && MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.AT_MOST) {
+            // 横屏右栏还需为姓名、体温和异常提示留出至少一半空间。
+            height = Math.min(height, Math.round(MeasureSpec.getSize(heightMeasureSpec) * .47f));
+        }
         setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec));
     }
 
@@ -63,8 +75,10 @@ public final class FaceAlignmentGuideView extends View {
         int width = animate ? animation.width() : still == null ? 0 : still.getWidth();
         int height = animate ? animation.height() : still == null ? 0 : still.getHeight();
         if (width <= 0 || height <= 0) return;
-        float scale = Math.min((float) getWidth() / width, (float) getHeight() / height);
+        float visibleWidth = width * (float) guideWidth / GUIDE_WIDTH;
+        float scale = Math.min(getWidth() / visibleWidth, (float) getHeight() / height);
         int saved = canvas.save();
+        canvas.clipRect(0, 0, getWidth(), getHeight());
         canvas.translate((getWidth() - width * scale) / 2, (getHeight() - height * scale) / 2);
         canvas.scale(scale, scale);
         if (animate) {
