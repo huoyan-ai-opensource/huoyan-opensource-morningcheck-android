@@ -20,6 +20,11 @@ interface ClientTransport extends AutoCloseable {
 
     String request(String command, JSONObject params, byte[] image, HuoyanClient.Callback callback);
 
+    /** 仅已异步切回主线程的通道可直接交付本次图像回执。 */
+    default boolean isMainThreadDelivery() {
+        return false;
+    }
+
     void cancel(String requestId);
 
     @Override

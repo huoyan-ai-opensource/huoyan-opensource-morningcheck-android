@@ -556,6 +556,11 @@ final class AidlSdkClient implements ClientTransport {
                 callback, code, message, data);
     }
 
+    @Override
+    public boolean isMainThreadDelivery() {
+        return Looper.myLooper() == main.getLooper();
+    }
+
     private void post(Runnable callback) {
         long epoch = generation;
         if (!destroyed) main.post(() -> {

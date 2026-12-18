@@ -512,6 +512,8 @@ public final class HuoyanClient implements AutoCloseable {
     }
 
     private void dispatch(String id, RequestState state, String command, JSONObject params, byte[] image) {
+        state.liveFrame = "identify".equals(command) || "detectFace".equals(command)
+                || "checkHead".equals(command) || "checkHand".equals(command);
         state.transportId = transport.request(command, params, image,
                 (code, message, data) -> complete(id, state, code, message, data));
     }
@@ -526,6 +528,12 @@ public final class HuoyanClient implements AutoCloseable {
     private synchronized void complete(String id, RequestState state, int code, String message, JSONObject data) {
         if (requests.get(id) != state) return;
         requests.remove(id);
+        // AIDL 已释放图片槽并异步投递到主线程。实时帧在这次投递中交付，避免排到下一次界面绘制后。
+        if (state.liveFrame && state.callback != null && !destroyed && state.generation == generation
+                && transport != null && transport.isMainThreadDelivery()) {
+            state.callback.onResult(code, message, MorningWsProtocol.copy(data));
+            return;
+        }
         postResult(state.generation, state.callback, code, message, data);
     }
 
@@ -661,6 +669,7 @@ public final class HuoyanClient implements AutoCloseable {
         final long generation;
         final Callback callback;
         String transportId;
+        boolean liveFrame;
         boolean waitingInitialization;
         JSONObject params;
         byte[] image;
