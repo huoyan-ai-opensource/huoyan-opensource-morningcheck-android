@@ -271,6 +271,20 @@ final class AidlSdkClient implements ClientTransport {
         ISdkCommService sdk = op.service;
         JSONObject p = op.params;
         switch (op.command) {
+            case "openScope":
+                return sdk.openScope(p.getString("scope"));
+            case "identifyInScope":
+                return sdk.identifyInScope(p.getString("scope"), carrier.frame);
+            case "registerInScope":
+                return sdk.registerInScope(p.getString("scope"), carrier.frame, p.getLong("person_id"));
+            case "forgetInScope":
+                return sdk.forgetInScope(p.getString("scope"), p.getLong("person_id"));
+            case "forgetByUidInScope":
+                return sdk.forgetByUidInScope(p.getString("scope"), p.getLong("uid"));
+            case "userCountInScope":
+                return sdk.userCountInScope(p.getString("scope"));
+            case "userDetailInScope":
+                return sdk.userDetailInScope(p.getString("scope"), p.getLong("person_id"));
             case "checkAppUpdate":
                 return AidlUpdateCalls.query(sdk.asBinder(), p, language);
             case "configureLanguage":

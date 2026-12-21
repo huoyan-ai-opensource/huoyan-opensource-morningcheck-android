@@ -25,7 +25,8 @@ final class MorningWsProtocol {
     }
 
     static boolean requiresImage(String command) {
-        return "identify".equals(command) || "detectFace".equals(command) || "checkHead".equals(command)
+        return "identifyInScope".equals(command) || "registerInScope".equals(command)
+                || "identify".equals(command) || "detectFace".equals(command) || "checkHead".equals(command)
                 || "checkHand".equals(command) || "register".equals(command)
                 || "uploadPhoto".equals(command);
     }
@@ -54,6 +55,13 @@ final class MorningWsProtocol {
     static void validate(String command, JSONObject params, byte[] image) {
         if (command == null || command.trim().isEmpty()) {
             throw new IllegalArgumentException("命令不能为空");
+        }
+        if ("openScope".equals(command) || command.endsWith("InScope")) {
+            Object scope = params == null ? null : params.opt("scope");
+            if (!(scope instanceof String) || !((String) scope).matches("[0-9a-f]{64}"))
+                throw new IllegalArgumentException("人脸分区标识无效");
+        } else if (params != null && params.has("scope")) {
+            throw new IllegalArgumentException("分区请求须使用对应的分区命令");
         }
         boolean required = requiresImage(command);
         if (!required && image != null) {

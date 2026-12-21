@@ -381,6 +381,35 @@ public final class HuoyanClient implements AutoCloseable {
         return submit("userDetail", params("person_id", personId), null, callback);
     }
 
+    /** 预先打开指定人脸库。后续每次操作仍需携带相同分区，未指定分区的旧接口始终使用默认库。 */
+    public String openScope(String scope, Callback callback) {
+        return submit("openScope", params("scope", scope), null, callback);
+    }
+
+    public String identifyInScope(String scope, byte[] image, int width, int height, String format, Callback callback) {
+        return submit("identifyInScope", encodedFrameParams(width, height, format, "scope", scope), image, callback);
+    }
+
+    public String registerInScope(String scope, byte[] rgb, int width, int height, long personId, Callback callback) {
+        return submit("registerInScope", frameParams(width, height, "scope", scope, "person_id", personId), rgb, callback);
+    }
+
+    public String forgetInScope(String scope, long personId, Callback callback) {
+        return submit("forgetInScope", params("scope", scope, "person_id", personId), null, callback);
+    }
+
+    public String forgetByUidInScope(String scope, long uid, Callback callback) {
+        return submit("forgetByUidInScope", params("scope", scope, "uid", uid), null, callback);
+    }
+
+    public String userCountInScope(String scope, Callback callback) {
+        return submit("userCountInScope", params("scope", scope), null, callback);
+    }
+
+    public String userDetailInScope(String scope, long personId, Callback callback) {
+        return submit("userDetailInScope", params("scope", scope, "person_id", personId), null, callback);
+    }
+
     /**
      * 查询当前模型的头部与手部类别表，结果更新 getClassTable 缓存。
      */
@@ -512,7 +541,7 @@ public final class HuoyanClient implements AutoCloseable {
     }
 
     private void dispatch(String id, RequestState state, String command, JSONObject params, byte[] image) {
-        state.liveFrame = "identify".equals(command) || "detectFace".equals(command)
+        state.liveFrame = "identify".equals(command) || "identifyInScope".equals(command) || "detectFace".equals(command)
                 || "checkHead".equals(command) || "checkHand".equals(command);
         state.transportId = transport.request(command, params, image,
                 (code, message, data) -> complete(id, state, code, message, data));

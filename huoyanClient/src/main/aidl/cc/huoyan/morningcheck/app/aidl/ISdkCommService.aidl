@@ -103,4 +103,13 @@ interface ISdkCommService {
     BaseResultParcel configureLanguage(String language);
     // 宿主周期提供本机客户端资料，由 SDK Core 保存，既有心跳只更新 app_version。
     BaseResultParcel reportClientAppInfo(String appPackage, String appName, String appVersion, String sn);
+
+    // 追加事务，保留旧客户端的事务序号。每次读写携带分区，不能依赖另一请求选中的库。
+    BaseResultParcel openScope(String scope);
+    IdentityResultParcel identifyInScope(String scope, in FrameParcel frame);
+    RegisterResultParcel registerInScope(String scope, in FrameParcel frame, long personId);
+    BaseResultParcel forgetInScope(String scope, long personId);
+    BaseResultParcel forgetByUidInScope(String scope, long uid);
+    UserCountParcel userCountInScope(String scope);
+    UserDetailParcel userDetailInScope(String scope, long personId);
 }

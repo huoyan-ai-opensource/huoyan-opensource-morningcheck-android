@@ -55,11 +55,15 @@ final class RequestParameters {
                 requiredString(p, "url");
                 break;
             case "register":
+            case "registerInScope":
+            case "forgetInScope":
+            case "userDetailInScope":
             case "forget":
             case "userDetail":
                 positiveId(p, "person_id");
                 break;
             case "forgetByUid":
+            case "forgetByUidInScope":
                 positiveId(p, "uid");
                 break;
             case "bindDevice":
@@ -83,6 +87,9 @@ final class RequestParameters {
             case "getCertInfo":
             case "getDownloadProgress":
             case "identify":
+            case "identifyInScope":
+            case "userCountInScope":
+            case "openScope":
             case "checkHead":
             case "checkHand":
             case "userCount":
